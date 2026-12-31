@@ -27,7 +27,7 @@ article.drop-target{outline:2px solid #bfe58d}
 input[type=range]{width:100%}input[type=number],select{box-sizing:border-box;width:100%;padding:8px;background:#111916;border:1px solid #62786a;border-radius:6px;color:inherit;font:inherit}
 .weight input[type=number]{width:105px;flex:none}label{display:block}small{color:#bdcbbf}
 #budget{font-weight:700;color:#c7efa0;margin:0}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.cards{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 h3{margin:0}.count{color:#c7efa0;font-size:1.65rem;margin-top:8px;font-weight:700}
 .stats{font-size:.88rem;color:#bdcbbf}dl{margin:14px 0 0}dl div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #35463b;padding:5px 0}dd{margin:0;font-variant-numeric:tabular-nums;font-weight:650}
 details{margin-top:24px;color:#bdcbbf}summary{cursor:pointer;color:#e8eee8}details p{margin:10px 0}
@@ -48,7 +48,8 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 .durability-pair input[type=number]{display:block;width:76px;margin-top:4px;color:#e8eee8}
 .durability-pair .slash{padding-bottom:8px;color:#bdcbbf;font-size:1.1rem}
 .durability-pair button{padding:8px;white-space:nowrap}
-.card-actions{display:flex;justify-content:flex-end;margin-top:8px}
+.cards article{padding-bottom:9px}
+.card-actions{display:flex;justify-content:flex-end;margin-top:15px}
 .card-actions button{color:#bdcbbf;background:transparent;border-color:#465a4c;font-size:.75rem;line-height:1.25;padding:3px 6px}
 #completion-status:not(:empty){margin-top:10px}
 @media(max-width:760px){.skill-settings{grid-template-columns:1fr}}
