@@ -3,6 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BDO crafting sessions</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.6/dist/katex.min.css" integrity="sha384-BEr4uE5jhhMZajMxrUuiDsUH3oYU4Sa5CAHJFgwRcgDPPGPQYWen85GahgSWzGOr" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.6/dist/katex.min.js" integrity="sha384-XiaKOUE+Icv8TQR/khDY2VqGlKBvSNShT4Fj7d5e+K0XvRjP1jhIpNN18oG+Vvd/" crossorigin="anonymous"></script>
 <style>
 :root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;background:#111916;color:#e8eee8;accent-color:#bfe58d}
 body{margin:0 auto;padding:clamp(16px,4vw,58px);max-width:1120px}
@@ -111,6 +113,13 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 .pin-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .tabs button.alarm-attention{color:#ffe29e;border-color:#ffe29e;animation:timer-glow 3.5s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.tabs button.alarm-attention{animation:none}}
+.footer-tool{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-right:auto;font-size:.85rem}
+.footer-tool input[type=number]{width:66px;padding:2px 4px}
+.footer-projection{position:relative;color:#ffe29e;font-variant-numeric:tabular-nums;cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+.projection-tooltip{display:none;position:absolute;bottom:calc(100% + 10px);left:0;z-index:1;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 10px;background:#1a2520;color:#e8eee8;border:1px solid #465a4c;border-radius:8px;text-decoration:none}
+.footer-projection:hover .projection-tooltip,.footer-projection:focus .projection-tooltip{display:block}
+.projection-tooltip>span{display:block}
+@media(max-width:700px){.projection-tooltip{position:fixed;bottom:var(--alarm-footer-height,48px);left:12px}}
 </style>
 <main>
 <header class="page-header">
@@ -168,6 +177,19 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 </main>
 <footer class="alarm-footer" aria-label="Batch timer and alert settings">
 <div class="alarm-footer-inner">
+<div class="footer-tool" role="group" aria-labelledby="footer-skill">
+<strong id="footer-skill"></strong><label for="footer-current-durability">Durability</label>
+<input id="footer-current-durability" type="number" min="0" step="1" aria-label="Current tool durability">
+<span class="footer-projection" id="footer-projection" tabindex="0" aria-describedby="projection-tooltip" hidden>
+<output id="footer-projected-durability"></output>
+<span class="projection-tooltip" id="projection-tooltip" role="tooltip">
+<span id="projection-equation">Projected = current − elapsed seconds ÷ seconds per cycle</span>
+<span id="projection-rate"></span>
+<span id="projection-elapsed"></span>
+</span>
+</span>
+<span aria-hidden="true">/</span><output id="footer-max-durability" aria-label="Max tool durability"></output>
+</div>
 <div id="alarm-status" class="stats" role="status"></div>
 <div class="footer-batch-row" role="group" aria-label="Active batch">
 <span id="footer-durability-warning" class="budget-warning" role="status"></span>
@@ -363,7 +385,7 @@ function expectedCycles(crafts, mass) {
   return estimateBatch(modeledCrafts, Infinity, mass).cycles + (crafts - modeledCrafts) / (1 + 9 * mass);
 }
 
-const batchTimers = recipes.map(() => ({estimate: 0, estimatedCost: 0, startWeight: 0, batchStartWeight: null, batchCost: null, remaining: null, endsAt: null, expiredAt: null}));
+const batchTimers = recipes.map(() => ({estimate: 0, batchDuration: null, estimatedCost: 0, startWeight: 0, batchStartWeight: null, batchCost: null, remaining: null, endsAt: null, expiredAt: null}));
 let alarmAudio;
 let footerTimer = -1;
 let usableWeight = 0;
@@ -458,6 +480,30 @@ function refreshAlarmAttention(now) {
   if (document.title !== title) document.title = title;
 }
 
+function refreshFooterDurability(now) {
+  const batch = batchTimers[footerTimer];
+  const tool = timing[activeSkill];
+  const locked = Boolean(batch && recipes[footerTimer][0] === activeSkill);
+  const field = element('footer-current-durability');
+  element('footer-skill').textContent = activeSkill === 'cooking' ? 'Cooking' : 'Alchemy';
+  field.max = tool.max;
+  if (locked || document.activeElement !== field) field.value = tool.current;
+  element('footer-max-durability').textContent = format(tool.max);
+  field.disabled = locked;
+  element('durability').disabled = locked;
+  element('max-durability').disabled = locked;
+  element('reset-durability').disabled = locked;
+  element('footer-projection').hidden = !locked;
+  if (!locked) return;
+  const elapsed = batch.expiredAt !== null ? batch.batchDuration + now - batch.expiredAt :
+    batch.batchDuration - (batch.endsAt === null ? batch.remaining : batch.endsAt - now);
+  const seconds = Math.max(0, elapsed / 1000);
+  const projected = Math.max(0, tool.current - seconds / tool.seconds);
+  element('footer-projected-durability').textContent = '(' + format(projected) + ')';
+  element('projection-rate').textContent = format(1 / tool.seconds) + ' cycles/sec (' + format(tool.seconds) + ' sec per cycle)';
+  element('projection-elapsed').textContent = format(seconds) + ' elapsed seconds';
+}
+
 function refreshTimers() {
   const now = Date.now();
   const finished = [];
@@ -515,6 +561,7 @@ function refreshTimers() {
   if (finished.length) {
     element('alarm-status').textContent = finished.join(', ') + ' · Timer finished';
   }
+  refreshFooterDurability(now);
   refreshAlarmAttention(now);
   if (finished.length || (ringingTimers.size && now >= nextAlarmAt)) {
     playAlarm();
@@ -527,6 +574,7 @@ function resetBatchTimer(index) {
   timer.endsAt = null;
   timer.remaining = null;
   timer.batchCost = null;
+  timer.batchDuration = null;
   timer.batchStartWeight = null;
   timer.expiredAt = null;
   if (footerTimer === index) footerTimer = -1;
@@ -543,6 +591,7 @@ function changeTimer(action, index) {
     if (remaining <= 0 || timerBlockReason(index)) return;
     enableAlarmAudio();
     timer.batchCost ??= timer.estimatedCost;
+    timer.batchDuration ??= remaining;
     timer.batchStartWeight ??= timer.startWeight;
     footerTimer = index;
     timer.endsAt = Date.now() + remaining;
@@ -839,7 +888,8 @@ element('reserve').addEventListener('change', event => {
   render();
 });
 const timingInputs = {
-  seconds: 'seconds', mastery: 'mastery', durability: 'current', 'max-durability': 'max'
+  seconds: 'seconds', mastery: 'mastery', durability: 'current', 'max-durability': 'max',
+  'footer-current-durability': 'current'
 };
 function showToolSettings() {
   const tool = timing[activeSkill];
@@ -876,7 +926,7 @@ for (const skill of skills) {
 for (const [id, key] of Object.entries(timingInputs)) {
   const input = element(id);
   input.addEventListener('input', () => {
-    if (input.value === '' || !Number.isFinite(Number(input.value))) return;
+    if (input.disabled || input.value === '' || !Number.isFinite(Number(input.value))) return;
     const tool = timing[activeSkill];
     const value = Number(input.value);
     if (key === 'max') {
@@ -887,6 +937,7 @@ for (const [id, key] of Object.entries(timingInputs)) {
     } else if (key === 'current') {
       tool.current = clamp(Math.floor(value), 0, tool.max);
       if (value !== tool.current) input.value = tool.current;
+      if (id !== 'durability') element('durability').value = tool.current;
     } else if (key === 'mastery') {
       tool.mastery = clamp(Math.floor(value), 0, 3000);
     } else {
@@ -897,11 +948,19 @@ for (const [id, key] of Object.entries(timingInputs)) {
   input.addEventListener('change', showToolSettings);
 }
 element('reset-durability').addEventListener('click', () => {
+  if (element('reset-durability').disabled) return;
   const tool = timing[activeSkill];
   tool.current = tool.max;
   element('completion-status').textContent = '';
   showToolSettings();
   render();
+});
+document.addEventListener('DOMContentLoaded', () => {
+  window.katex?.render(
+    String.raw`D_{\mathrm{projected}} = \max\left(0, D_{\mathrm{current}} - \frac{t_{\mathrm{elapsed}}}{t_{\mathrm{cycle}}}\right)`,
+    element('projection-equation'),
+    {throwOnError: false}
+  );
 });
 selectSkill(activeSkill);
 for (const id of ['alert-sound', 'alert-repeat']) {
