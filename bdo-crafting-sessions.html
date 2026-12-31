@@ -49,7 +49,10 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 .durability-pair .slash{padding-bottom:8px;color:#bdcbbf;font-size:1.1rem}
 .durability-pair button{padding:8px;white-space:nowrap}
 .cards article{padding-bottom:9px}
-.card-actions{display:flex;justify-content:flex-end;margin-top:15px}
+.card-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:15px}
+.card-timer{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.card-timer output{min-width:5ch;font-size:.82rem;font-variant-numeric:tabular-nums;color:#ffe29e}
+.card-timer output[data-finished="true"]{font-weight:700}
 .card-actions button{color:#bdcbbf;background:transparent;border-color:#465a4c;font-size:.75rem;line-height:1.25;padding:3px 6px}
 #completion-status:not(:empty){margin-top:10px}
 @media(max-width:760px){.skill-settings{grid-template-columns:1fr}}
@@ -107,6 +110,7 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 </fieldset>
 </div>
 <div id="completion-status" role="status"></div>
+<div id="alarm-status" class="stats" role="status"></div>
 <h2>Pinned recipes</h2>
 <div class="cards" id="cards"></div>
 <h2>Recipes</h2>
@@ -279,6 +283,85 @@ function estimateBatch(weightLimit, durability, mass) {
   return best;
 }
 
+const batchTimers = recipes.map(() => ({estimate: 0, remaining: null, endsAt: null}));
+let alarmAudio;
+
+function enableAlarmAudio() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  try {
+    alarmAudio ??= new Audio();
+    alarmAudio.resume().catch(() => {});
+  } catch {
+    // The timer still announces completion on the page.
+  }
+}
+
+function playAlarm() {
+  if (alarmAudio?.state !== 'running') return;
+  const start = alarmAudio.currentTime;
+  for (const offset of [0, 0.32, 0.64]) {
+    const tone = alarmAudio.createOscillator();
+    const volume = alarmAudio.createGain();
+    tone.frequency.value = 880;
+    volume.gain.setValueAtTime(0, start + offset);
+    volume.gain.linearRampToValueAtTime(0.18, start + offset + 0.02);
+    volume.gain.linearRampToValueAtTime(0, start + offset + 0.24);
+    tone.connect(volume);
+    volume.connect(alarmAudio.destination);
+    tone.start(start + offset);
+    tone.stop(start + offset + 0.24);
+  }
+}
+
+function refreshTimers() {
+  const now = Date.now();
+  const finished = [];
+  batchTimers.forEach((timer, index) => {
+    if (timer.endsAt !== null && now >= timer.endsAt) {
+      timer.endsAt = null;
+      timer.remaining = 0;
+      finished.push(recipeNames[index]);
+    }
+    const output = element('timer-' + index);
+    if (!output) return;
+    const running = timer.endsAt !== null;
+    const remaining = running ? timer.endsAt - now : timer.remaining ?? timer.estimate;
+    const seconds = Math.ceil(remaining / 1000);
+    output.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    output.dataset.finished = String(timer.remaining === 0 && !running);
+    const start = element('timer-start-' + index);
+    start.textContent = timer.remaining > 0 && !running ? 'Resume' : 'Start';
+    start.disabled = running || (timer.remaining ?? timer.estimate) === 0;
+    element('timer-pause-' + index).disabled = !running;
+    element('timer-reset-' + index).disabled = !running && timer.remaining === null;
+  });
+  if (finished.length) {
+    element('alarm-status').textContent = finished.join(', ') + ' · Timer finished';
+    playAlarm();
+  }
+}
+
+function changeTimer(action, index) {
+  refreshTimers();
+  const timer = batchTimers[index];
+  if (action === 'start' && timer.endsAt === null) {
+    const remaining = timer.remaining ?? timer.estimate;
+    if (remaining <= 0) return;
+    enableAlarmAudio();
+    timer.endsAt = Date.now() + remaining;
+    timer.remaining = null;
+  } else if (action === 'pause' && timer.endsAt !== null) {
+    timer.remaining = Math.max(0, timer.endsAt - Date.now());
+    timer.endsAt = null;
+  } else if (action === 'reset') {
+    timer.endsAt = null;
+    timer.remaining = null;
+  }
+  element('alarm-status').textContent = '';
+  refreshTimers();
+}
+
 function renderCards() {
   element('cards').innerHTML = pinned.map(name => {
     const index = recipeNames.indexOf(name);
@@ -293,7 +376,14 @@ function renderCards() {
       <tbody>${ingredients.map(([item, count, weight], itemIndex) =>
         `<tr><td tabindex="0" id="ingredient-${index}-${itemIndex}">${item}</td>
         <td>${count}</td><td id="total-${index}-${itemIndex}"></td></tr>`).join('')}</tbody></table>
-      <footer class="card-actions"><button id="done-${index}" type="button" data-done="${index}" aria-label="Batch completed for ${name}">Batch completed</button></footer></article>`;
+      <footer class="card-actions">
+        <div class="card-timer" role="group" aria-label="${name} batch timer">
+          <output id="timer-${index}" aria-label="Time remaining" aria-live="off"></output>
+          <button type="button" id="timer-start-${index}" data-timer="start" data-recipe="${index}">Start</button>
+          <button type="button" id="timer-pause-${index}" data-timer="pause" data-recipe="${index}">Pause</button>
+          <button type="button" id="timer-reset-${index}" data-timer="reset" data-recipe="${index}">Reset</button>
+        </div>
+        <button id="done-${index}" type="button" data-done="${index}" aria-label="Batch completed for ${name}">Batch completed</button></footer></article>`;
   }).join('');
 }
 
@@ -328,6 +418,7 @@ function render() {
     done.disabled = durabilityUsed === 0;
     done.title = `Deduct ${format(durabilityUsed)} estimated durability`;
     const seconds = Math.round(cycles * tool.seconds);
+    batchTimers[index].estimate = seconds * 1000;
     element('duration-' + index).textContent = `${format(Math.floor(seconds / 60))}m ${seconds % 60}s`;
     const limitNote = crafts < weightLimit ? ` · Tool limit (weight fits ${format(weightLimit)})` : '';
     const higherNote = higher ? ` + ${format(higher)} higher-grade` : '';
@@ -343,6 +434,7 @@ function render() {
       element(`total-${index}-${itemIndex}`).textContent = format(count * crafts);
     });
   });
+  refreshTimers();
   try {
     localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, timing, starred: [...starred]}));
   } catch {
@@ -408,6 +500,11 @@ element('recipe-list').addEventListener('click', event => {
 
 const cards = element('cards');
 cards.addEventListener('click', event => {
+  const timerControl = event.target.closest('[data-timer]');
+  if (timerControl) {
+    changeTimer(timerControl.dataset.timer, Number(timerControl.dataset.recipe));
+    return;
+  }
   const button = event.target.closest('[data-unpin]');
   if (button) togglePin(recipeNames[button.dataset.unpin]);
   const done = event.target.closest('[data-done]');
@@ -531,4 +628,6 @@ element('reset-durability').addEventListener('click', () => {
   render();
 });
 selectSkill(activeSkill);
+setInterval(refreshTimers, 250);
+document.addEventListener('visibilitychange', refreshTimers);
 </script>
