@@ -36,26 +36,57 @@ table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:12px}
 th,td{text-align:right;padding:5px;border-top:1px solid #35463b}
 th:first-child,td:first-child{text-align:left;padding-left:0}
 td[title]{text-decoration:underline dotted;text-underline-offset:3px}
+.tabs{display:flex;gap:8px;margin:24px 0 12px}
+.tabs button[aria-selected=true]{background:#bfe58d;color:#111916;border-color:#bfe58d}
+.instrument{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:end}
+.instrument button{padding:8px}
+.page-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,290px);gap:20px;align-items:start}
+.weight-controls{padding:12px;gap:8px 10px;font-size:.8rem}
+.weight-controls input[type=number],.weight-controls select{padding:4px}
+.weight-controls .weight{gap:7px;margin-top:3px}
+.weight-controls .weight input[type=number]{width:68px}
+.weight-controls .weight input[type=range]{flex:1;min-width:0;margin:0}
+.weight-controls #budget{font-size:.78rem}
+.weight-controls .reserve-label{min-width:0}
+@media(max-width:600px){
+  .page-header{grid-template-columns:minmax(0,1fr);gap:6px}
+  .weight-controls{width:min(100%,290px);box-sizing:border-box;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 <main>
-<h1>BDO crafting sessions</h1>
-<p>Set your displayed weight with buffs active. Ingredient counts update for each recipe.</p>
-<section class="controls" aria-label="Weight settings">
+<header class="page-header">
+<div><h1>BDO crafting sessions</h1>
+<p>Plan a batch around your weight, recipe yield, and tool durability.</p></div>
+<section class="controls weight-controls" aria-label="Weight settings">
 <div class="wide"><label for="weight-slider">Displayed max weight (LT)</label><div class="weight"><input id="weight-slider" type="range" min="0" max="15000" value="5990"><input id="weight" aria-label="Displayed max weight in LT" type="number" min="0" max="15000" value="5990"></div></div>
-<label>Weight threshold<select id="fairy"><option value="100">100% · normal limit</option><option value="105">105% · Feathery Steps I</option><option value="110">110% · Feathery Steps II</option><option value="115">115% · Feathery Steps III</option><option value="120" selected>120% · Feathery Steps IV</option><option value="125">125% · Feathery Steps V</option></select></label>
-<label>Inventory + byproduct reserve (LT)<input id="reserve" type="number" min="0" value="300"></label>
+<label>Weight threshold<select id="fairy"><option value="100">100% · normal limit</option><option value="105">105% · Fairy I</option><option value="110">110% · Fairy II</option><option value="115">115% · Fairy III</option><option value="120" selected>120% · Fairy IV</option><option value="125">125% · Fairy V</option></select></label>
+<label class="reserve-label" title="Inventory and byproduct reserve in LT">Reserve (LT)<input id="reserve" type="number" min="0" value="300"></label>
 
 <p id="budget" class="wide" aria-live="polite"></p>
+</section>
+</header>
+<div class="tabs" role="tablist" aria-label="Crafting skill">
+<button id="cooking-tab" type="button" role="tab" aria-controls="skill-panel" data-skill="cooking">Cooking</button>
+<button id="alchemy-tab" type="button" role="tab" aria-controls="skill-panel" data-skill="alchemy">Alchemy</button>
+</div>
+<section id="skill-panel" role="tabpanel">
+<section class="controls" aria-label="Timing and durability">
+<label><span id="time-label">Cooking time per cycle (seconds)</span><input id="seconds" type="number" min="0.1" step="0.1"></label>
+<label>Average crafts per cycle<input id="crafts-per-cycle" type="number" min="1" step="0.1"></label>
+<label>Current tool durability<input id="durability" type="number" min="0" step="1"></label>
+<label>Max tool durability<input id="max-durability" type="number" min="1" step="1"></label>
+<div class="instrument"><small id="tool-summary"></small><button id="reset-durability" type="button">Reset to max</button></div>
 </section>
 <h2>Pinned recipes</h2>
 <div class="cards" id="cards"></div>
 <h2>Recipes</h2>
 <p id="pin-count" aria-live="polite"></p>
 <ul id="recipe-list" class="recipe-list"></ul>
+</section>
 <details open><summary>How the limits work</summary>
 <p>The calculator divides the usable weight by whichever is heavier per craft, the raw ingredients or the modeled output. Each recipe can fill a separate session. Output estimates exclude byproducts, which are covered by the reserve you set.</p>
 <p>Each output slider estimates the average total of regular and higher-grade items per craft. It starts at 3 and goes up to the listed recipe maximum. Select 100% if crafting stops at your normal limit.</p>
-<p>Your 30,000 Chicken Meat run was 15,000 crafts. The full load starts at 2,250 LT and ends at about 4,500 LT at three servings per craft, before byproducts. That fits under 5,990 LT even before Feathery Steps. Cooking times use your 15,000 crafts in about 25 minutes. Alchemy may run at a different rate.</p>
+<p>Your 30,000 Chicken Meat run was 15,000 crafts. The full load starts at 2,250 LT and ends at about 4,500 LT at three servings per craft, before byproducts. That fits under 5,990 LT even before Feathery Steps. The cooking defaults use one second and ten crafts per cycle, matching your 15,000 crafts in about 25 minutes. The alchemy default uses one craft per cycle. Adjust the averages to match your runs. Each cycle uses one durability. Durability is a planning input you update manually.</p>
 </details>
 </main>
 <script>
@@ -87,17 +118,37 @@ const recipeNames = recipes.map(([, name]) => name);
 function restoreNames(names, fallback = []) {
   return [...new Set(Array.isArray(names) ? names.filter(name => recipeNames.includes(name)) : fallback)];
 }
-const pinned = restoreNames(saved.pinned, [recipeNames[0], recipeNames[2], recipeNames[3]]).slice(0, 3);
+const skills = ['cooking', 'alchemy'];
+const defaults = [recipeNames[0], recipeNames[2], recipeNames[3]];
+const pinnedBySkill = Object.fromEntries(skills.map(skill => {
+  const names = recipes.filter(([group]) => group === skill).map(([, name]) => name);
+  return [skill, restoreNames(saved.pinnedBySkill?.[skill] ?? saved.pinned, defaults)
+    .filter(name => names.includes(name)).slice(0, 3)];
+}));
+const timing = Object.fromEntries(skills.map(skill => {
+  const previous = saved.timing?.[skill];
+  const max = Math.max(1, Math.floor(Number(previous?.max ?? 5000) || 1));
+  return [skill, {
+    seconds: Math.max(0.1, Number(previous?.seconds ?? 1) || 0.1),
+    perCycle: Math.max(1, Number(previous?.perCycle ?? (skill === 'cooking' ? 10 : 1)) || 1),
+    max,
+    current: clamp(Math.floor(Number(previous?.current ?? max) || 0), 0, max)
+  }];
+}));
+let activeSkill = saved.activeSkill === 'alchemy' ? 'alchemy' : 'cooking';
+let pinned = pinnedBySkill[activeSkill];
 const starred = new Set(restoreNames(saved.starred));
 const yields = Object.fromEntries(recipes.map(([, name, , maxYield]) =>
   [name, clamp(Number(saved.yields?.[name] ?? 3) || 3, 1, maxYield)]));
 let draggedRecipe = null;
 
-function calculate(recipe, budget, estimatedYield) {
+function calculate(recipe, budget, estimatedYield, tool) {
   const [, , unitWeight, , ingredients] = recipe;
   const input = ingredients.reduce((sum, [, count, weight]) => sum + count * weight, 0);
   const output = Math.round(unitWeight * estimatedYield * 10);
-  return {input: input * 10, output, crafts: Math.floor(budget / Math.max(input * 10, output))};
+  const weightLimit = Math.floor(budget / Math.max(input * 10, output));
+  const toolLimit = Math.floor(tool.current * tool.perCycle + 1e-9);
+  return {input: input * 10, output, crafts: Math.min(weightLimit, toolLimit)};
 }
 
 function renderCards() {
@@ -126,15 +177,20 @@ function render() {
   const budget = Math.max(0, limit - Math.round(1000 * reserve));
   element('budget').textContent = format(limit / 1000) + ' LT threshold · ' + format(budget / 1000) + ' LT usable';
   recipes.forEach((recipe, index) => {
-    const [group, name, , , ingredients] = recipe;
+    const [, name, , , ingredients] = recipe;
     if (!pinned.includes(name)) return;
     const estimate = yields[name];
-    const {input, output, crafts} = calculate(recipe, budget, estimate);
-    const time = group === 'cooking' ? ' · ~' + format(Math.round(crafts / 600)) + ' min' : '';
+    const {input, output, crafts} = calculate(recipe, budget, estimate, timing[activeSkill]);
+    const tool = timing[activeSkill];
+    const weightLimit = Math.floor(budget / Math.max(input, output));
+    const cycles = Math.ceil(crafts / tool.perCycle);
+    const seconds = Math.round(cycles * tool.seconds);
+    const time = ` · ~${format(Math.floor(seconds / 60))}m ${seconds % 60}s · ~${format(cycles)} durability`;
+    const limitNote = crafts < weightLimit ? ` · Tool limit (weight fits ${format(weightLimit)})` : '';
     element('estimate-' + index).textContent = format(estimate);
     element('count-' + index).textContent = format(crafts) + ' crafts';
     element('stats-' + index).textContent = 'Start ' + format(crafts * input / 1000) + ' LT · End ' +
-      format(crafts * output / 1000) + ' LT' + time;
+      format(crafts * output / 1000) + ' LT' + time + limitNote;
     ingredients.forEach(([item, count, itemWeight], itemIndex) => {
       const cell = element(`ingredient-${index}-${itemIndex}`);
       const capacity = Math.floor(budget / (itemWeight * 10));
@@ -144,7 +200,7 @@ function render() {
     });
   });
   try {
-    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, yields, pinned, starred: [...starred]}));
+    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, yields, activeSkill, pinnedBySkill, timing, starred: [...starred]}));
   } catch {
     // The calculator still works when storage is unavailable.
   }
@@ -159,7 +215,7 @@ element('weight').addEventListener('input', event => {
   render();
 });
 function renderRecipeList() {
-  const ordered = [...recipeNames].sort((a, b) => Number(starred.has(b)) - Number(starred.has(a)));
+  const ordered = recipes.filter(([group]) => group === activeSkill).map(([, name]) => name).sort((a, b) => Number(starred.has(b)) - Number(starred.has(a)));
   element('pin-count').textContent = `${pinned.length} of 3 recipes pinned`;
   element('recipe-list').innerHTML = ordered.map(name => {
     const index = recipeNames.indexOf(name);
@@ -256,5 +312,70 @@ cards.addEventListener('dragend', () => {
   clearDropTarget();
 });
 for (const id of ['fairy', 'reserve']) element(id).addEventListener('input', render);
-refreshCards();
+const timingInputs = {
+  seconds: 'seconds', 'crafts-per-cycle': 'perCycle', durability: 'current', 'max-durability': 'max'
+};
+function showToolSettings() {
+  const tool = timing[activeSkill];
+  for (const [id, key] of Object.entries(timingInputs)) element(id).value = tool[key];
+  element('durability').max = tool.max;
+  showToolSummary();
+}
+function showToolSummary() {
+  const {current, max} = timing[activeSkill];
+  element('tool-summary').textContent = `${format(current)} / ${format(max)} durability`;
+}
+function selectSkill(skill) {
+  activeSkill = skill;
+  pinned = pinnedBySkill[skill];
+  for (const name of skills) {
+    const tab = element(name + '-tab');
+    tab.setAttribute('aria-selected', String(name === skill));
+    tab.tabIndex = name === skill ? 0 : -1;
+  }
+  element('skill-panel').setAttribute('aria-labelledby', skill + '-tab');
+  element('time-label').textContent = `${skill === 'cooking' ? 'Cooking' : 'Alchemy'} time per cycle (seconds)`;
+  showToolSettings();
+  refreshCards();
+}
+for (const skill of skills) {
+  const tab = element(skill + '-tab');
+  tab.addEventListener('click', () => selectSkill(skill));
+  tab.addEventListener('keydown', event => {
+    const other = skills.find(name => name !== skill);
+    const target = {ArrowLeft: other, ArrowRight: other, Home: skills[0], End: skills[1]}[event.key];
+    if (!target) return;
+    event.preventDefault();
+    selectSkill(target);
+    element(target + '-tab').focus();
+  });
+}
+for (const [id, key] of Object.entries(timingInputs)) {
+  const input = element(id);
+  input.addEventListener('input', () => {
+    if (input.value === '' || !Number.isFinite(Number(input.value))) return;
+    const tool = timing[activeSkill];
+    const value = Number(input.value);
+    if (key === 'max') {
+      tool.max = Math.max(1, Math.floor(value));
+      tool.current = Math.min(tool.current, tool.max);
+      element('durability').max = tool.max;
+      element('durability').value = tool.current;
+    } else if (key === 'current') {
+      tool.current = clamp(Math.floor(value), 0, tool.max);
+    } else {
+      tool[key] = Math.max(key === 'seconds' ? 0.1 : 1, value);
+    }
+    showToolSummary();
+    render();
+  });
+  input.addEventListener('change', showToolSettings);
+}
+element('reset-durability').addEventListener('click', () => {
+  const tool = timing[activeSkill];
+  tool.current = tool.max;
+  showToolSettings();
+  render();
+});
+selectSkill(activeSkill);
 </script>
