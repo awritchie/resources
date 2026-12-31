@@ -87,19 +87,22 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 .batch-summary .count{margin:0;font-size:1.35rem}
 .duration{font-weight:750;font-size:1.35rem;color:#ffe29e;font-variant-numeric:tabular-nums;white-space:nowrap}
 .duration small{font-size:.75rem;font-weight:600}
-body{padding-bottom:calc(var(--alarm-footer-height, 210px) + 16px)}
-.alarm-footer{position:fixed;z-index:3;left:0;right:0;bottom:0;background:#111916;border-top:1px solid #35463b;padding:6px 12px max(8px,env(safe-area-inset-bottom));box-sizing:border-box;max-height:65vh;overflow:auto}
-.alarm-footer-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;max-width:1120px;margin:0 auto}
-.alarm-footer fieldset{min-width:0;margin:0;padding:6px 10px 8px;border:1px solid #35463b;border-radius:8px;background:#1a2520}
-.alarm-footer legend{padding:0 5px;font-weight:700;font-size:.875rem}
-.alarm-footer .alert-controls{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:.8rem}
-.alarm-footer .alert-controls .wide{grid-column:auto}
-.alarm-footer select{padding:3px;min-width:0}
-.footer-batch-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:.85rem}
-.footer-batch-row output{flex:1 1 100%;color:#ffe29e;font-variant-numeric:tabular-nums}
+body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
+.alarm-footer{position:fixed;z-index:3;left:0;right:0;bottom:0;background:#111916;border-top:1px solid #35463b;padding:5px 12px max(5px,env(safe-area-inset-bottom));box-sizing:border-box}
+.alarm-footer-inner,.footer-batch-row,.alert-controls>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 10px}
+.footer-batch-row{font-size:.85rem}
+.footer-batch-row output{color:#ffe29e;font-variant-numeric:tabular-nums}
 .alarm-footer .timer-icon{display:inline-grid;place-items:center;width:25px;height:25px;padding:0}
 #footer-done{font-size:.78rem;padding:3px 6px}
-@media(max-width:700px){.alarm-footer-inner{grid-template-columns:1fr;gap:4px}}
+.alert-controls{position:relative;font-size:.8rem}
+.alert-controls summary{list-style:none;padding:3px 7px;border-radius:5px;border:1px solid #465a4c;line-height:1.25}
+.alert-controls>div{position:absolute;bottom:calc(100% + 8px);right:0;background:#1a2520;border:1px solid #465a4c;border-radius:8px;padding:8px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box}
+.alert-controls select{width:auto;padding:3px}
+.alert-controls input[type=range]{width:76px;margin:0}
+#alarm-status:empty{display:none}
+.batch-summary .count{display:flex;align-items:baseline;gap:4px}
+.batch-summary input[type=text],td input.session-quantity{width:8ch;text-align:right;padding:2px 4px;color:inherit;background:#111916;border:1px solid #465a4c;border-radius:5px;font:inherit;font-variant-numeric:tabular-nums}
+.batch-summary input[type=text]{width:8ch;text-align:left}
 </style>
 <main>
 <header class="page-header">
@@ -157,16 +160,8 @@ body{padding-bottom:calc(var(--alarm-footer-height, 210px) + 16px)}
 </main>
 <footer class="alarm-footer" aria-label="Batch timer and alert settings">
 <div class="alarm-footer-inner">
-<fieldset class="controls alert-controls">
-<legend>Alert settings</legend>
-<label>Timer alert<select id="alert-sound"><option value="beeps">Three beeps</option><option value="tone">Long beep</option><option value="visual">Visual only</option></select></label>
-<label>Alarm repeat<select id="alert-repeat"><option value="once">Play once</option><option value="repeat">Until reset</option></select></label>
-<label class="wide" for="alert-volume"><span>Alarm volume · <output id="alert-volume-value" for="alert-volume"></output></span><input id="alert-volume" type="range" min="0" max="100" step="1" value="100"></label>
-</fieldset>
-
-<fieldset class="footer-batch">
-<legend>Active batch</legend>
-<div class="footer-batch-row">
+<div id="alarm-status" class="stats" role="status"></div>
+<div class="footer-batch-row" role="group" aria-label="Active batch">
 <output id="footer-batch-name" aria-live="off">No active batch</output>
 <div class="card-timer" role="group" aria-label="Active batch timer">
 <button type="button" class="timer-icon" data-footer-timer="start" id="footer-start" title="Start" aria-label="Start" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg></button>
@@ -175,8 +170,15 @@ body{padding-bottom:calc(var(--alarm-footer-height, 210px) + 16px)}
 </div>
 <button type="button" id="footer-done" disabled>Batch completed</button>
 </div>
-<div id="alarm-status" class="stats" role="status"></div>
-</fieldset>
+<details class="alert-controls">
+<summary title="Alert settings" aria-label="Alert settings">⚙</summary>
+<div>
+<select id="alert-sound" title="Alert sound" aria-label="Alert sound"><option value="beeps">Three beeps</option><option value="tone">Long beep</option><option value="visual">Visual only</option></select>
+<select id="alert-repeat" title="Alarm repeat" aria-label="Alarm repeat"><option value="once">Play once</option><option value="repeat">Until reset</option></select>
+<input id="alert-volume" type="range" min="0" max="100" step="1" value="100" title="Alarm volume" aria-label="Alarm volume">
+<output id="alert-volume-value" for="alert-volume"></output>
+</div>
+</details>
 </div>
 </footer>
 <script>
@@ -338,7 +340,17 @@ function estimateBatch(weightLimit, durability, mass) {
   return best;
 }
 
-const batchTimers = recipes.map(() => ({estimate: 0, estimatedCost: 0, batchCost: null, remaining: null, endsAt: null}));
+const customCrafts = Object.fromEntries(Object.entries(saved.customCrafts ?? {})
+  .filter(([name, count]) => recipeNames.includes(name) && Number.isSafeInteger(count) && count >= 0));
+
+function expectedCycles(crafts, mass) {
+  if (mass === 0) return crafts;
+  if (mass === 1) return Math.floor(crafts / 10) + crafts % 10;
+  const modeledCrafts = Math.min(crafts, 10000);
+  return estimateBatch(modeledCrafts, Infinity, mass).cycles + (crafts - modeledCrafts) / (1 + 9 * mass);
+}
+
+const batchTimers = recipes.map(() => ({estimate: 0, estimatedCost: 0, batchCost: null, remaining: null, endsAt: null, expiredAt: null}));
 let alarmAudio;
 let footerTimer = -1;
 let alarmGain;
@@ -403,11 +415,20 @@ function confirmTimerNavigation(event) {
   event.returnValue = true;
 }
 
+function timerClock(timer, now) {
+  const overtime = timer.expiredAt !== null;
+  const milliseconds = overtime ? now - timer.expiredAt :
+    timer.endsAt !== null ? timer.endsAt - now : timer.remaining ?? timer.estimate;
+  const seconds = Math.max(0, overtime ? Math.floor(milliseconds / 1000) : Math.ceil(milliseconds / 1000));
+  return (overtime && seconds > 0 ? '−' : '') + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
 function refreshTimers() {
   const now = Date.now();
   const finished = [];
   batchTimers.forEach((timer, index) => {
     if (timer.endsAt !== null && now >= timer.endsAt) {
+      timer.expiredAt = timer.endsAt;
       timer.endsAt = null;
       timer.remaining = 0;
       finished.push(recipeNames[index]);
@@ -421,36 +442,31 @@ function refreshTimers() {
     const output = element('timer-' + index);
     if (!output) return;
     const running = index === runningTimer;
+    const locked = footerTimer !== -1 && footerTimer !== index;
     element('recipe-card-' + index).classList.toggle('timer-running', running);
     element('unpin-' + index).disabled = running;
     element('pin-' + index).disabled = running;
-    const remaining = running ? timer.endsAt - now : timer.remaining ?? timer.estimate;
-    const seconds = Math.ceil(remaining / 1000);
-    output.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    output.textContent = timerClock(timer, now);
     output.dataset.finished = String(timer.remaining === 0 && !running);
     const start = element('timer-start-' + index);
     start.title = timer.remaining > 0 && !running ? 'Resume' : 'Start';
     start.setAttribute('aria-label', start.title);
-    start.disabled = runningTimer !== -1 || (timer.remaining ?? timer.estimate) === 0;
+    start.disabled = locked || running || (timer.remaining ?? timer.estimate) === 0;
     element('timer-pause-' + index).disabled = !running;
     element('timer-reset-' + index).disabled = !running && timer.remaining === null;
   });
-  const paused = batchTimers[footerTimer]?.remaining > 0;
-  footerTimer = runningTimer !== -1 ? runningTimer : paused ? footerTimer : -1;
   const footerBatch = batchTimers[footerTimer];
   const footerStart = element('footer-start');
-  footerStart.disabled = !footerBatch || runningTimer !== -1;
+  footerStart.disabled = !footerBatch || !(footerBatch.remaining > 0) || runningTimer !== -1;
   footerStart.title = footerBatch?.remaining > 0 ? 'Resume' : 'Start';
   footerStart.setAttribute('aria-label', footerStart.title);
   element('footer-pause').disabled = runningTimer === -1;
   element('footer-reset').disabled = !footerBatch;
-  element('footer-done').disabled = !footerBatch ||
-    Math.min(footerBatch.batchCost ?? 0, timing[recipes[footerTimer][0]].current) === 0;
+  element('footer-done').disabled = !footerBatch;
   const footerOutput = element('footer-batch-name');
   if (footerBatch) {
-    const seconds = Math.ceil((footerBatch.endsAt === null ? footerBatch.remaining : footerBatch.endsAt - now) / 1000);
-    const clock = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-    footerOutput.textContent = recipeNames[footerTimer] + ' · ' + clock + (runningTimer === -1 ? ' · Paused' : '');
+    const clock = timerClock(footerBatch, now);
+    footerOutput.textContent = recipeNames[footerTimer] + ' · ' + clock + (runningTimer === -1 ? (footerBatch.remaining === 0 ? ' · Finished' : ' · Paused') : '');
   } else {
     footerOutput.textContent = 'No active batch';
   }
@@ -468,6 +484,8 @@ function resetBatchTimer(index) {
   timer.endsAt = null;
   timer.remaining = null;
   timer.batchCost = null;
+  timer.expiredAt = null;
+  if (footerTimer === index) footerTimer = -1;
   ringingTimers.delete(index);
   if (!ringingTimers.size) stopAlarmSound();
   element('alarm-status').textContent = [...ringingTimers].map(id => recipeNames[id] + ' · Timer finished').join(' · ');
@@ -476,7 +494,7 @@ function resetBatchTimer(index) {
 function changeTimer(action, index) {
   refreshTimers();
   const timer = batchTimers[index];
-  if (action === 'start' && batchTimers.every(batchTimer => batchTimer.endsAt === null)) {
+  if (action === 'start' && timer.endsAt === null && (footerTimer === -1 || footerTimer === index)) {
     const remaining = timer.remaining ?? timer.estimate;
     if (remaining <= 0) return;
     enableAlarmAudio();
@@ -499,14 +517,14 @@ function renderCards() {
     const [, , , , ingredients] = recipes[index];
     return `<article id="recipe-card-${index}" data-card="${index}"><header class="card-header">
       <button class="drag" id="drag-${index}" draggable="true" aria-label="Reorder ${name}" title="Drag to reorder or use arrow keys">⠿</button>
-      <h3>${name}</h3><button id="unpin-${index}" data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">×</button></header>
-      <div class="batch-summary"><div class="count" id="count-${index}"></div><div class="duration"><small>Est.</small> <span id="duration-${index}"></span></div></div>
+      <h3>${name}</h3><button type="button" data-maximize="${index}" title="Recompute max crafts from weight, yield, and durability" aria-label="Recompute max crafts for ${name}">↻</button><button id="unpin-${index}" data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">×</button></header>
+      <div class="batch-summary"><label class="count"><input type="text" inputmode="numeric" id="count-${index}" data-crafts="${index}" aria-label="${name} crafts"> crafts</label><div class="duration"><small>Est.</small> <span id="duration-${index}"></span></div></div>
       <div class="stats" id="stats-${index}"></div>
       <p class="stats output-estimate" id="estimate-${index}"></p>
       <table aria-label="${name} ingredients"><thead><tr><th>Ingredient</th><th>Per craft</th><th>Session</th></tr></thead>
       <tbody>${ingredients.map(([item, count, weight], itemIndex) =>
         `<tr><td tabindex="0" id="ingredient-${index}-${itemIndex}">${item}</td>
-        <td>${count}</td><td id="total-${index}-${itemIndex}"></td></tr>`).join('')}</tbody></table>
+        <td>${count}</td><td><input class="session-quantity" type="text" inputmode="numeric" id="total-${index}-${itemIndex}" data-quantity="${index}" data-item="${itemIndex}" aria-label="${item} session quantity for ${name}"></td></tr>`).join('')}</tbody></table>
       <footer class="card-actions">
         <div class="card-timer" role="group" aria-label="${name} batch timer">
           <output id="timer-${index}" aria-label="Time remaining" aria-live="off"></output>
@@ -518,7 +536,7 @@ function renderCards() {
   }).join('');
 }
 
-function render() {
+function render(editing = null) {
   const weight = clamp(Number(element('weight').value) || 0, 0, 15000);
   const fairy = Number(element('fairy').value);
   const limit = Math.floor(weight * fairy * 10);
@@ -542,20 +560,26 @@ function render() {
     const input = ingredients.reduce((sum, [, count, weight]) => sum + count * weight * 10, 0);
     const output = unitWeight * 10 * (regular + higher);
     const weightLimit = Math.floor(budget / Math.max(input, output));
-    const {crafts, cycles} = estimateBatch(weightLimit, tool.current, rates.mass);
-    const durabilityUsed = Math.min(tool.current, Math.ceil(cycles - 1e-9));
+    const maximum = estimateBatch(weightLimit, tool.current, rates.mass);
+    const manual = Object.hasOwn(customCrafts, name);
+    const crafts = manual ? customCrafts[name] : maximum.crafts;
+    const cycles = manual ? expectedCycles(crafts, rates.mass) : maximum.cycles;
+    const durabilityUsed = Math.max(0, Math.ceil(cycles - 1e-9));
     const done = element('done-' + index);
     batchTimers[index].estimatedCost = durabilityUsed;
     const completionCost = Math.min(tool.current, batchTimers[index].batchCost ?? durabilityUsed);
-    done.disabled = completionCost === 0;
+    done.disabled = completionCost === 0 && footerTimer !== index;
     done.title = `Deduct ${format(completionCost)} estimated durability`;
     const seconds = Math.round(cycles * tool.seconds);
     batchTimers[index].estimate = seconds * 1000;
     element('duration-' + index).textContent = `${format(Math.floor(seconds / 60))}m ${seconds % 60}s`;
-    const limitNote = crafts < weightLimit ? ` · Tool limit (weight fits ${format(weightLimit)})` : '';
+    const over = [crafts > weightLimit ? 'weight' : '', durabilityUsed > tool.current ? 'durability' : ''].filter(Boolean);
+    const limitNote = manual && over.length ? ' · Over ' + over.join(' and ') + ' budget' :
+      !manual && crafts < weightLimit ? ` · Tool limit (weight fits ${format(weightLimit)})` : '';
     const higherNote = higher ? ` + ${format(higher)} higher-grade` : '';
     element('estimate-' + index).textContent = `Avg. ${format(regular)} regular${higherNote} per craft · ~${format(Math.round(crafts * (regular + higher)))} items total · Max ${format(crafts * maxYield)} items (${format(crafts * maxYield * unitWeight / 100)} LT)`;
-    element('count-' + index).textContent = format(crafts) + ' crafts';
+    const craftField = element('count-' + index);
+    if (editing !== craftField && document.activeElement !== craftField) craftField.value = format(crafts);
     element('stats-' + index).textContent = 'Start ' + format(crafts * input / 1000) + ' LT · Est. end ' +
       format(crafts * output / 1000) + ' LT · ~' + format(durabilityUsed) + ' durability' + limitNote;
     ingredients.forEach(([item, count, itemWeight], itemIndex) => {
@@ -563,12 +587,13 @@ function render() {
       const capacity = Math.floor(budget / (itemWeight * 10));
       cell.title = `${format(itemWeight / 100)} LT each · Up to ${format(capacity)} if carried alone`;
       cell.setAttribute('aria-label', `${item}, ${cell.title}`);
-      element(`total-${index}-${itemIndex}`).textContent = format(count * crafts);
+      const quantityField = element(`total-${index}-${itemIndex}`);
+      if (editing !== quantityField && document.activeElement !== quantityField) quantityField.value = format(count * crafts);
     });
   });
   refreshTimers();
   try {
-    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, timing, starred: [...starred], alertSound: element('alert-sound').value, alertRepeat: element('alert-repeat').value, alertVolume: Number(element('alert-volume').value)}));
+    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, timing, customCrafts, starred: [...starred], alertSound: element('alert-sound').value, alertRepeat: element('alert-repeat').value, alertVolume: Number(element('alert-volume').value)}));
   } catch {
     // The calculator still works when storage is unavailable.
   }
@@ -632,7 +657,30 @@ element('recipe-list').addEventListener('click', event => {
 });
 
 const cards = element('cards');
+function editBatchQuantity(event) {
+  const field = event.target;
+  const index = field.dataset.crafts ?? field.dataset.quantity;
+  if (index === undefined) return;
+  const value = field.value.replace(/[\s,]/g, '');
+  if (value === '' || !/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) return;
+  const recipe = recipes[index];
+  const units = field.dataset.item === undefined ? 1 : recipe[4][field.dataset.item][1];
+  const crafts = Math.floor(Number(value) / units);
+  if (!recipe[4].every(([, count]) => Number.isSafeInteger(count * crafts))) return;
+  customCrafts[recipe[1]] = crafts;
+  render(field);
+}
+cards.addEventListener('input', editBatchQuantity);
+cards.addEventListener('focusout', event => {
+  if (event.target.dataset.crafts !== undefined || event.target.dataset.quantity !== undefined) render();
+});
 cards.addEventListener('click', event => {
+  const maximize = event.target.closest('[data-maximize]');
+  if (maximize) {
+    delete customCrafts[recipeNames[maximize.dataset.maximize]];
+    render();
+    return;
+  }
   const timerControl = event.target.closest('[data-timer]');
   if (timerControl) {
     changeTimer(timerControl.dataset.timer, Number(timerControl.dataset.recipe));
@@ -650,7 +698,7 @@ function completeBatch(index) {
   const tool = timing[skill];
   const timer = batchTimers[index];
   const used = Math.min(tool.current, timer.batchCost ?? timer.estimatedCost);
-  if (used <= 0) return;
+  if (used <= 0 && footerTimer !== index) return;
   tool.current -= used;
   resetBatchTimer(index);
   if (skill === activeSkill) element('durability').value = tool.current;
