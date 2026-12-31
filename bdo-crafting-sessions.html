@@ -183,7 +183,7 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 <span class="footer-projection" id="footer-projection" tabindex="0" aria-describedby="projection-tooltip" hidden>
 <output id="footer-projected-durability"></output>
 <span class="projection-tooltip" id="projection-tooltip" role="tooltip">
-<span id="projection-equation">Projected = current − elapsed seconds ÷ seconds per cycle</span>
+<span id="projection-equation">Projected = current − completed cycles (rounded down, minimum 0)</span>
 <span id="projection-rate"></span>
 <span id="projection-elapsed"></span>
 </span>
@@ -498,8 +498,10 @@ function refreshFooterDurability(now) {
   const elapsed = batch.expiredAt !== null ? batch.batchDuration + now - batch.expiredAt :
     batch.batchDuration - (batch.endsAt === null ? batch.remaining : batch.endsAt - now);
   const seconds = Math.max(0, elapsed / 1000);
-  const projected = Math.max(0, tool.current - seconds / tool.seconds);
-  element('footer-projected-durability').textContent = '(' + format(projected) + ')';
+  const completedCycles = Math.floor(seconds / tool.seconds + 1e-9);
+  const projected = '(' + format(Math.max(0, tool.current - completedCycles)) + ')';
+  const display = element('footer-projected-durability');
+  if (display.textContent !== projected) display.textContent = projected;
   element('projection-rate').textContent = format(1 / tool.seconds) + ' cycles/sec (' + format(tool.seconds) + ' sec per cycle)';
   element('projection-elapsed').textContent = format(seconds) + ' elapsed seconds';
 }
@@ -957,7 +959,7 @@ element('reset-durability').addEventListener('click', () => {
 });
 document.addEventListener('DOMContentLoaded', () => {
   window.katex?.render(
-    String.raw`D_{\mathrm{projected}} = \max\left(0, D_{\mathrm{current}} - \frac{t_{\mathrm{elapsed}}}{t_{\mathrm{cycle}}}\right)`,
+    String.raw`D_{\mathrm{projected}} = \max\left(0, D_{\mathrm{current}} - \left\lfloor\frac{t_{\mathrm{elapsed}}}{t_{\mathrm{cycle}}}\right\rfloor\right)`,
     element('projection-equation'),
     {throwOnError: false}
   );
