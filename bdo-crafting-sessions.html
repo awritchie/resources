@@ -38,13 +38,21 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 .tabs{display:flex;gap:8px;margin:24px 0 12px}
 .tabs button[aria-selected=true]{background:#bfe58d;color:#111916;border-color:#bfe58d}
-.instrument{grid-column:1/-1;justify-self:start;min-inline-size:0;margin:0;padding:6px 10px 10px;border:1px solid #35463b;border-radius:8px}
-.instrument legend{padding:0 4px;font-weight:650;font-size:.875rem}
-.durability-pair{display:flex;align-items:end;gap:6px}
-.durability-pair label{font-size:.75rem;color:#bdcbbf}
-.durability-pair input[type=number]{display:block;width:66px;padding:3px 5px;margin-top:2px;color:#e8eee8}
-.durability-pair .slash{padding-bottom:4px;color:#bdcbbf}
-.durability-pair button{font-size:.75rem;padding:4px 6px;white-space:nowrap}
+.skill-settings{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+.skill-settings .controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.skill-settings label{font-size:1rem}
+.skill-settings input[type=number]{font-size:1.1rem}
+.instrument{min-inline-size:0;margin:0;padding:0 18px 16px;border:1px solid #35463b;border-radius:14px;background:#1a2520}
+.instrument legend{padding:0 5px;font-weight:700;font-size:1.15rem}
+.durability-pair{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.durability-pair input[type=number]{display:block;width:76px;margin-top:4px;color:#e8eee8}
+.durability-pair .slash{padding-bottom:8px;color:#bdcbbf;font-size:1.1rem}
+.durability-pair button{padding:8px;white-space:nowrap}
+.card-actions{display:flex;justify-content:flex-end;margin-top:12px}
+.card-actions button{color:#111916;background:#bfe58d;border-color:#bfe58d;font-weight:700;padding:5px 12px}
+#completion-status:not(:empty){margin-top:10px}
+@media(max-width:760px){.skill-settings{grid-template-columns:1fr}}
+@media(max-width:380px){.skill-settings .controls{grid-template-columns:1fr}}
 .page-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,290px);gap:20px;align-items:start}
 .weight-controls{padding:12px;gap:8px 10px;font-size:.8rem}
 .weight-controls input[type=number],.weight-controls select{padding:4px}
@@ -80,11 +88,13 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 <button id="alchemy-tab" type="button" role="tab" aria-controls="skill-panel" data-skill="alchemy">Alchemy</button>
 </div>
 <section id="skill-panel" role="tabpanel">
-<section class="controls" aria-label="Timing and durability">
+<div class="skill-settings">
+<section class="controls" aria-label="Timing and mastery">
 <label><span id="time-label">Cooking time per cycle (seconds)</span><input id="seconds" type="number" min="1.2" step="0.1" aria-describedby="time-note"></label>
 <label><span id="mastery-label">Cooking Mastery</span><input id="mastery" type="number" min="0" max="3000" step="1"></label>
 <small id="time-note" class="wide">The 1.2-second minimum accounts for server lag.</small>
 <small id="mastery-summary" class="wide"></small>
+</section>
 <fieldset class="instrument">
 <legend>Tool durability</legend>
 <div class="durability-pair">
@@ -94,7 +104,8 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 <button id="reset-durability" type="button" title="Reset current durability to max">Reset to max</button>
 </div>
 </fieldset>
-</section>
+</div>
+<div id="completion-status" role="status"></div>
 <h2>Pinned recipes</h2>
 <div class="cards" id="cards"></div>
 <h2>Recipes</h2>
@@ -102,7 +113,7 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 <ul id="recipe-list" class="recipe-list"></ul>
 </section>
 <details open><summary>How the limits work</summary>
-<p>Batch sizes keep starting weight and estimated average ending weight below your weight threshold. Actual yields can vary. The minimum reserve is 0.5% of your weight threshold after Feathery Steps. Increase it to cover everything else you will carry, including starting inventory and byproducts.</p>
+<p>Use Done after a batch to deduct its estimated durability use. Batch sizes keep starting weight and estimated average ending weight below your weight threshold. Actual yields can vary. The minimum reserve is 0.5% of your weight threshold after Feathery Steps. Increase it to cover everything else you will carry, including starting inventory and byproducts.</p>
 <p>Mastery uses the bracket at or below your entered value. A mass cook uses one cycle and one durability for ten crafts when at least ten crafts remain. Alchemy uses one craft per cycle. Time and durability use expected crafting cycles.</p>
 <p>Yield estimates assume your skill level unlocks the full recipe yield. The model starts at 2.5 regular items and a 20% higher-grade chance where applicable, then applies mastery bonuses where available. The maximum output is the recipe ceiling. Byproducts count against your reserve.</p>
 <p><a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/cooking-bdo-en/cooking-mastery/">Cooking Mastery table</a> · <a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/alchemy-bdo-en/alchemy-mastery/">Alchemy Mastery table</a></p>
@@ -280,7 +291,8 @@ function renderCards() {
       <table aria-label="${name} ingredients"><thead><tr><th>Ingredient</th><th>Per craft</th><th>Session</th></tr></thead>
       <tbody>${ingredients.map(([item, count, weight], itemIndex) =>
         `<tr><td tabindex="0" id="ingredient-${index}-${itemIndex}">${item}</td>
-        <td>${count}</td><td id="total-${index}-${itemIndex}"></td></tr>`).join('')}</tbody></table></article>`;
+        <td>${count}</td><td id="total-${index}-${itemIndex}"></td></tr>`).join('')}</tbody></table>
+      <footer class="card-actions"><button id="done-${index}" type="button" data-done="${index}" aria-label="Mark ${name} batch done">Done</button></footer></article>`;
   }).join('');
 }
 
@@ -309,6 +321,11 @@ function render() {
     const output = unitWeight * 10 * (regular + higher);
     const weightLimit = Math.floor(budget / Math.max(input, output));
     const {crafts, cycles} = estimateBatch(weightLimit, tool.current, rates.mass);
+    const durabilityUsed = Math.min(tool.current, Math.ceil(cycles - 1e-9));
+    const done = element('done-' + index);
+    done.dataset.cost = durabilityUsed;
+    done.disabled = durabilityUsed === 0;
+    done.title = `Deduct ${format(durabilityUsed)} estimated durability`;
     const seconds = Math.round(cycles * tool.seconds);
     element('duration-' + index).textContent = `${format(Math.floor(seconds / 60))}m ${seconds % 60}s`;
     const limitNote = crafts < weightLimit ? ` · Tool limit (weight fits ${format(weightLimit)})` : '';
@@ -316,7 +333,7 @@ function render() {
     element('estimate-' + index).textContent = `Avg. ${format(regular)} regular${higherNote} per craft · ~${format(Math.round(crafts * (regular + higher)))} items total · Max ${format(crafts * maxYield)} items (${format(crafts * maxYield * unitWeight / 100)} LT)`;
     element('count-' + index).textContent = format(crafts) + ' crafts';
     element('stats-' + index).textContent = 'Start ' + format(crafts * input / 1000) + ' LT · Est. end ' +
-      format(crafts * output / 1000) + ' LT · ~' + format(Math.ceil(cycles)) + ' durability' + limitNote;
+      format(crafts * output / 1000) + ' LT · ~' + format(durabilityUsed) + ' durability' + limitNote;
     ingredients.forEach(([item, count, itemWeight], itemIndex) => {
       const cell = element(`ingredient-${index}-${itemIndex}`);
       const capacity = Math.floor(budget / (itemWeight * 10));
@@ -392,6 +409,15 @@ const cards = element('cards');
 cards.addEventListener('click', event => {
   const button = event.target.closest('[data-unpin]');
   if (button) togglePin(recipeNames[button.dataset.unpin]);
+  const done = event.target.closest('[data-done]');
+  if (!done || done.disabled) return;
+  const tool = timing[activeSkill];
+  const used = Math.min(tool.current, Number(done.dataset.cost) || 0);
+  if (used <= 0) return;
+  tool.current -= used;
+  element('durability').value = tool.current;
+  element('completion-status').textContent = `${recipeNames[done.dataset.done]} done · ${format(used)} durability deducted · ${format(tool.current)} left`;
+  render();
 });
 cards.addEventListener('keydown', event => {
   const handle = event.target.closest('.drag');
@@ -448,6 +474,7 @@ function showToolSettings() {
 }
 function selectSkill(skill) {
   activeSkill = skill;
+  element('completion-status').textContent = '';
   pinned = pinnedBySkill[skill];
   for (const name of skills) {
     const tab = element(name + '-tab');
@@ -498,6 +525,7 @@ for (const [id, key] of Object.entries(timingInputs)) {
 element('reset-durability').addEventListener('click', () => {
   const tool = timing[activeSkill];
   tool.current = tool.max;
+  element('completion-status').textContent = '';
   showToolSettings();
   render();
 });
