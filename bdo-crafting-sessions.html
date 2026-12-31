@@ -38,8 +38,13 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 .tabs{display:flex;gap:8px;margin:24px 0 12px}
 .tabs button[aria-selected=true]{background:#bfe58d;color:#111916;border-color:#bfe58d}
-.instrument{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:end}
-.instrument button{padding:8px}
+.instrument{grid-column:1/-1;justify-self:start;min-inline-size:0;margin:0;padding:6px 10px 10px;border:1px solid #35463b;border-radius:8px}
+.instrument legend{padding:0 4px;font-weight:650;font-size:.875rem}
+.durability-pair{display:flex;align-items:end;gap:6px}
+.durability-pair label{font-size:.75rem;color:#bdcbbf}
+.durability-pair input[type=number]{display:block;width:66px;padding:3px 5px;margin-top:2px;color:#e8eee8}
+.durability-pair .slash{padding-bottom:4px;color:#bdcbbf}
+.durability-pair button{font-size:.75rem;padding:4px 6px;white-space:nowrap}
 .page-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,290px);gap:20px;align-items:start}
 .weight-controls{padding:12px;gap:8px 10px;font-size:.8rem}
 .weight-controls input[type=number],.weight-controls select{padding:4px}
@@ -80,9 +85,15 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 <label><span id="mastery-label">Cooking Mastery</span><input id="mastery" type="number" min="0" max="3000" step="1"></label>
 <small id="time-note" class="wide">The 1.2-second minimum accounts for server lag.</small>
 <small id="mastery-summary" class="wide"></small>
-<label>Current tool durability<input id="durability" type="number" min="0" step="1"></label>
-<label>Max tool durability<input id="max-durability" type="number" min="1" step="1"></label>
-<div class="instrument"><small id="tool-summary"></small><button id="reset-durability" type="button">Reset to max</button></div>
+<fieldset class="instrument">
+<legend>Tool durability</legend>
+<div class="durability-pair">
+<label>Current<input id="durability" type="number" min="0" step="1"></label>
+<span class="slash" aria-hidden="true">/</span>
+<label>Max<input id="max-durability" type="number" min="1" step="1"></label>
+<button id="reset-durability" type="button" title="Reset current durability to max">Reset to max</button>
+</div>
+</fieldset>
 </section>
 <h2>Pinned recipes</h2>
 <div class="cards" id="cards"></div>
@@ -104,6 +115,7 @@ const recipes = [
   ['cooking', 'Grilled Bird Meat', 10, 6, [['Chicken Meat', 2, 3], ['Deep Frying Oil', 6, 1], ['Salt', 1, 1], ['Cooking Wine', 2, 1]]],
   ['cooking', 'Date Palm Wine', 10, 6, [['Date Palm', 5, 10], ['Essence of Liquor', 2, 1], ['Sugar', 1, 1], ['Leavening Agent', 4, 1]]],
   ['cooking', 'Beer', 10, 6, [['Wheat', 5, 10], ['Mineral Water', 6, 1], ['Leavening Agent', 2, 1], ['Sugar', 1, 1]]],
+  ['cooking', 'Vinegar', 1, 4, [['Wheat', 1, 10], ['Strawberry', 1, 10], ['Leavening Agent', 1, 1], ['Sugar', 1, 1]]],
   ['alchemy', 'Clear Liquid Reagent', 10, 4, [['Sunrise Herb', 1, 10], ['Purified Water', 1, 10], ['Wild Grass or Weeds', 1, 10], ['Salt', 1, 1]]],
   ['alchemy', 'Pure Powder Reagent', 10, 4, [['Silver Azalea', 1, 10], ['Purified Water', 1, 10], ['Wild Grass or Weeds', 1, 10], ['Sugar', 1, 1]]],
   ['alchemy', 'Resurrection Elixir', 20, 6, [['Sunrise Herb', 3, 10], ['Purified Water', 3, 10], ['Clear Liquid Reagent', 1, 10], ['HP Potion (Small)', 2, 20]]]
@@ -433,11 +445,6 @@ function showToolSettings() {
   const tool = timing[activeSkill];
   for (const [id, key] of Object.entries(timingInputs)) element(id).value = tool[key];
   element('durability').max = tool.max;
-  showToolSummary();
-}
-function showToolSummary() {
-  const {current, max} = timing[activeSkill];
-  element('tool-summary').textContent = `${format(current)} / ${format(max)} durability`;
 }
 function selectSkill(skill) {
   activeSkill = skill;
@@ -478,12 +485,12 @@ for (const [id, key] of Object.entries(timingInputs)) {
       element('durability').value = tool.current;
     } else if (key === 'current') {
       tool.current = clamp(Math.floor(value), 0, tool.max);
+      if (value !== tool.current) input.value = tool.current;
     } else if (key === 'mastery') {
       tool.mastery = clamp(Math.floor(value), 0, 3000);
     } else {
       tool.seconds = Math.max(minimumCycleSeconds, value);
     }
-    showToolSummary();
     render();
   });
   input.addEventListener('change', showToolSettings);
