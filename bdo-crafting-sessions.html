@@ -88,6 +88,7 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 
 <label>Timer alert<select id="alert-sound"><option value="beeps">Three beeps</option><option value="tone">Long beep</option><option value="visual">Visual only</option></select></label>
 <label>Alarm repeat<select id="alert-repeat"><option value="once">Play once</option><option value="repeat">Until reset</option></select></label>
+<label class="wide" for="alert-volume"><span>Alarm volume · <output id="alert-volume-value" for="alert-volume"></output></span><input id="alert-volume" type="range" min="0" max="100" step="1" value="100"></label>
 <p id="budget" class="wide" aria-live="polite"></p>
 <small id="reserve-minimum" class="wide"></small>
 </section>
@@ -290,17 +291,31 @@ function estimateBatch(weightLimit, durability, mass) {
 
 const batchTimers = recipes.map(() => ({estimate: 0, remaining: null, endsAt: null}));
 let alarmAudio;
+let alarmGain;
 const activeTones = new Set();
 const ringingTimers = new Set();
 let nextAlarmAt = 0;
 element('alert-sound').value = ['beeps', 'tone', 'visual'].includes(saved.alertSound) ? saved.alertSound : 'beeps';
 element('alert-repeat').value = saved.alertRepeat === 'repeat' ? 'repeat' : 'once';
 
+element('alert-volume').value = clamp(Number(saved.alertVolume ?? 100) || 0, 0, 100);
+
+function syncAlarmVolume() {
+  const percent = Number(element('alert-volume').value);
+  element('alert-volume-value').textContent = percent + '%';
+  if (alarmGain) alarmGain.gain.value = percent / 100;
+}
+
 function enableAlarmAudio() {
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) return;
   try {
-    alarmAudio ??= new Audio();
+    if (!alarmAudio) {
+      alarmAudio = new Audio();
+      alarmGain = alarmAudio.createGain();
+      alarmGain.connect(alarmAudio.destination);
+      syncAlarmVolume();
+    }
     alarmAudio.resume().catch(() => {});
   } catch {
     // The timer still announces completion on the page.
@@ -325,7 +340,7 @@ function playAlarm() {
     volume.gain.linearRampToValueAtTime(0.18, start + offset + 0.02);
     volume.gain.linearRampToValueAtTime(0, start + offset + duration);
     tone.connect(volume);
-    volume.connect(alarmAudio.destination);
+    volume.connect(alarmGain);
     activeTones.add(tone);
     tone.onended = () => activeTones.delete(tone);
     tone.start(start + offset);
@@ -467,7 +482,7 @@ function render() {
   });
   refreshTimers();
   try {
-    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, timing, starred: [...starred], alertSound: element('alert-sound').value, alertRepeat: element('alert-repeat').value}));
+    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, timing, starred: [...starred], alertSound: element('alert-sound').value, alertRepeat: element('alert-repeat').value, alertVolume: Number(element('alert-volume').value)}));
   } catch {
     // The calculator still works when storage is unavailable.
   }
@@ -667,6 +682,11 @@ for (const id of ['alert-sound', 'alert-repeat']) {
     render();
   });
 }
+element('alert-volume').addEventListener('input', () => {
+  syncAlarmVolume();
+  render();
+});
+syncAlarmVolume();
 setInterval(refreshTimers, 250);
 document.addEventListener('visibilitychange', refreshTimers);
 </script>
