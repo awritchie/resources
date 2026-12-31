@@ -31,7 +31,7 @@ input[type=range]{width:100%}input[type=number],select{box-sizing:border-box;wid
 h3{margin:0}.count{color:#c7efa0;font-size:1.65rem;margin-top:8px;font-weight:700}
 .stats{font-size:.88rem;color:#bdcbbf}dl{margin:14px 0 0}dl div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #35463b;padding:5px 0}dd{margin:0;font-variant-numeric:tabular-nums;font-weight:650}
 details{margin-top:24px;color:#bdcbbf}summary{cursor:pointer;color:#e8eee8}details p{margin:10px 0}
-.yield{margin:12px 0}.yield input{display:block}
+.output-estimate{margin-top:8px}
 table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:12px}
 th,td{text-align:right;padding:5px;border-top:1px solid #35463b}
 th:first-child,td:first-child{text-align:left;padding-left:0}
@@ -72,7 +72,8 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 <section id="skill-panel" role="tabpanel">
 <section class="controls" aria-label="Timing and durability">
 <label><span id="time-label">Cooking time per cycle (seconds)</span><input id="seconds" type="number" min="0.1" step="0.1"></label>
-<label>Average crafts per cycle<input id="crafts-per-cycle" type="number" min="1" step="0.1"></label>
+<label><span id="mastery-label">Cooking Mastery</span><input id="mastery" type="number" min="0" max="3000" step="1"></label>
+<small id="mastery-summary" class="wide"></small>
 <label>Current tool durability<input id="durability" type="number" min="0" step="1"></label>
 <label>Max tool durability<input id="max-durability" type="number" min="1" step="1"></label>
 <div class="instrument"><small id="tool-summary"></small><button id="reset-durability" type="button">Reset to max</button></div>
@@ -85,8 +86,9 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 </section>
 <details open><summary>How the limits work</summary>
 <p>The calculator divides the usable weight by whichever is heavier per craft, the raw ingredients or the modeled output. Each recipe can fill a separate session. Output estimates exclude byproducts, which are covered by the reserve you set.</p>
-<p>Each output slider estimates the average total of regular and higher-grade items per craft. It starts at 3 and goes up to the listed recipe maximum. Select 100% if crafting stops at your normal limit.</p>
-<p>Your 30,000 Chicken Meat run was 15,000 crafts. The full load starts at 2,250 LT and ends at about 4,500 LT at three servings per craft, before byproducts. That fits under 5,990 LT even before Feathery Steps. The cooking defaults use one second and ten crafts per cycle, matching your 15,000 crafts in about 25 minutes. The alchemy default uses one craft per cycle. Adjust the averages to match your runs. Each cycle uses one durability. Durability is a planning input you update manually.</p>
+<p>Mastery uses the bracket at or below your entered value. A mass cook uses one cycle and one durability for ten crafts when at least ten crafts remain. Alchemy uses one craft per cycle. Batch sizes and durability use expected results.</p>
+<p>Yield estimates assume your skill level unlocks the full recipe yield. The model starts at 2.5 regular items and a 20% higher-grade chance where applicable, then applies mastery bonuses where available. The maximum output is the recipe ceiling. Byproducts count against your reserve.</p>
+<p><a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/cooking-bdo-en/cooking-mastery/">Cooking Mastery table</a> · <a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/alchemy-bdo-en/alchemy-mastery/">Alchemy Mastery table</a></p>
 </details>
 </main>
 <script>
@@ -116,6 +118,73 @@ const fairy = String(saved.fairy ?? 120);
 element('fairy').value = ['100', '105', '110', '115', '120', '125'].includes(fairy) ? fairy : '120';
 element('reserve').value = Math.max(0, Number(saved.reserve ?? 300) || 0);
 
+// Mastery brackets from 0 to 3000 in increments of 50. Entries are percentages.
+// Cooking columns: mass cook, max regular, higher-grade bonus, max higher-grade.
+const cookingMastery = [
+  [0, 0, 0, 0],
+  [10.89, 0.64, 0.25, 0.64],
+  [11.76, 0.96, 0.36, 0.96],
+  [12.67, 1.35, 0.49, 1.35],
+  [13.62, 1.8, 0.64, 1.8],
+  [14.59, 2.31, 0.81, 2.31],
+  [15.6, 2.89, 1, 2.89],
+  [16.65, 3.53, 1.21, 3.53],
+  [17.72, 4.24, 1.44, 4.24],
+  [18.84, 5.02, 1.69, 5.02],
+  [19.98, 5.86, 1.96, 5.86],
+  [21.16, 6.76, 2.25, 6.76],
+  [22.37, 7.73, 2.56, 7.73],
+  [23.62, 8.76, 2.89, 8.76],
+  [24.9, 9.86, 3.24, 9.86],
+  [26.21, 11.02, 3.61, 11.02],
+  [27.56, 12.25, 4, 12.25],
+  [28.94, 13.54, 4.41, 13.54],
+  [30.58, 14.9, 4.84, 14.9],
+  [32.26, 16.32, 5.29, 16.32],
+  [33.99, 17.81, 5.76, 17.81],
+  [35.76, 19.36, 6.25, 19.36],
+  [37.58, 20.98, 6.76, 20.98],
+  [39.44, 22.66, 7.29, 22.66],
+  [41.34, 24.4, 7.84, 24.4],
+  [44.22, 26.21, 8.41, 26.21],
+  [47.2, 28.09, 9, 28.09],
+  [50.27, 30.03, 9.61, 30.03],
+  [53.44, 32.04, 10.24, 32.04],
+  [56.7, 34.11, 10.89, 34.11],
+  [60.06, 36.24, 11.56, 36.24],
+  [63.52, 38.44, 12.25, 38.44],
+  [67.08, 40.7, 12.96, 40.7],
+  [70.73, 43.03, 13.69, 43.03],
+  [74.48, 45.43, 14.44, 45.43],
+  [78.32, 47.89, 15.21, 47.89],
+  [82.26, 50.41, 16, 50.41],
+  [86.3, 53, 16.81, 53],
+  [90.44, 55.65, 17.64, 55.65],
+  [99.5, 58.37, 18.49, 58.37],
+  [100, 61.15, 19.36, 61.15],
+  [100, 61.92, 19.6, 61.92],
+  [100, 62.68, 19.84, 62.68],
+  [100, 63.45, 20.09, 63.45],
+  [100, 64.21, 20.33, 64.21],
+  [100, 64.98, 20.57, 64.98],
+  [100, 65.74, 20.81, 65.74],
+  [100, 66.51, 21.05, 66.51],
+  [100, 67.27, 21.3, 67.27],
+  [100, 68.04, 21.54, 68.04],
+  [100, 68.8, 21.78, 68.8],
+  [100, 69.57, 22.02, 69.57],
+  [100, 70.33, 22.26, 70.33],
+  [100, 71.09, 22.51, 71.09],
+  [100, 71.86, 22.75, 71.86],
+  [100, 72.62, 22.99, 72.62],
+  [100, 73.39, 23.23, 73.39],
+  [100, 74.15, 23.47, 74.15],
+  [100, 74.92, 23.72, 74.92],
+  [100, 75.68, 23.96, 75.68],
+  [100, 76.45, 24.2, 76.45]
+];
+const alchemyMastery = [0, 5.76, 6.35, 6.97, 7.62, 8.29, 9, 9.73, 10.5, 11.29, 12.11, 12.96, 13.84, 14.75, 15.68, 16.65, 17.64, 18.66, 19.71, 20.79, 21.9, 23.04, 24.21, 25.4, 26.63, 27.88, 29.16, 30.47, 31.81, 33.18, 34.57, 36, 37.45, 38.94, 40.45, 41.99, 43.56, 45.16, 46.79, 48.44, 50, 50.63, 51.25, 51.88, 52.5, 53.13, 53.75, 54.38, 55, 55.63, 56.25, 56.88, 57.5, 58.13, 58.75, 59.38, 60, 60.63, 61.25, 61.88, 62.5];
+
 const recipeNames = recipes.map(([, name]) => name);
 function restoreNames(names, fallback = []) {
   return [...new Set(Array.isArray(names) ? names.filter(name => recipeNames.includes(name)) : fallback)];
@@ -132,7 +201,7 @@ const timing = Object.fromEntries(skills.map(skill => {
   const max = Math.max(1, Math.floor(Number(previous?.max ?? 5000) || 1));
   return [skill, {
     seconds: Math.max(0.1, Number(previous?.seconds ?? 1) || 0.1),
-    perCycle: Math.max(1, Number(previous?.perCycle ?? (skill === 'cooking' ? 10 : 1)) || 1),
+    mastery: clamp(Math.floor(Number(previous?.mastery ?? (skill === 'cooking' ? 2000 : 0)) || 0), 0, 3000),
     max,
     current: clamp(Math.floor(Number(previous?.current ?? max) || 0), 0, max)
   }];
@@ -140,30 +209,53 @@ const timing = Object.fromEntries(skills.map(skill => {
 let activeSkill = saved.activeSkill === 'alchemy' ? 'alchemy' : 'cooking';
 let pinned = pinnedBySkill[activeSkill];
 const starred = new Set(restoreNames(saved.starred));
-const yields = Object.fromEntries(recipes.map(([, name, , maxYield]) =>
-  [name, clamp(Number(saved.yields?.[name] ?? 3) || 3, 1, maxYield)]));
 let draggedRecipe = null;
 
-function calculate(recipe, budget, estimatedYield, tool) {
-  const [, , unitWeight, , ingredients] = recipe;
-  const input = ingredients.reduce((sum, [, count, weight]) => sum + count * weight, 0);
-  const output = Math.round(unitWeight * estimatedYield * 10);
-  const weightLimit = Math.floor(budget / Math.max(input * 10, output));
-  const toolLimit = Math.floor(tool.current * tool.perCycle + 1e-9);
-  return {input: input * 10, output, crafts: Math.min(weightLimit, toolLimit)};
+function masteryRates(skill, mastery) {
+  const bracket = Math.floor(mastery / 50);
+  if (skill === 'alchemy') return {mass: 0, maxRegular: alchemyMastery[bracket] / 100, higher: 0, maxHigher: 0};
+  const [mass, maxRegular, higher, maxHigher] = cookingMastery[bracket];
+  return {mass: mass / 100, maxRegular: maxRegular / 100, higher: higher / 100, maxHigher: maxHigher / 100};
+}
+
+function estimateYield(maxYield, rates) {
+  const regular = 2.5 + 1.5 * rates.maxRegular;
+  const higher = maxYield > 4 ? Math.min(1, 0.2 + rates.higher) * (1.5 + 0.5 * rates.maxHigher) : 0;
+  return {regular, higher};
+}
+
+function estimateBatch(weightLimit, durability, mass) {
+  if (mass === 0) {
+    const crafts = Math.min(weightLimit, durability);
+    return {crafts, cycles: crafts};
+  }
+  if (mass === 1) {
+    const groups = Math.min(Math.floor(weightLimit / 10), durability);
+    const singles = Math.min(weightLimit % 10, durability - groups);
+    return {crafts: groups * 10 + singles, cycles: groups + singles};
+  }
+  // Expected cycles for n crafts: one cycle, then n-1 or n-10 remaining.
+  const history = new Float64Array(10);
+  let cycles = 0;
+  let best = {crafts: 0, cycles: 0};
+  for (let crafts = 1; crafts <= weightLimit; crafts++) {
+    const slot = crafts % 10;
+    cycles = crafts < 10 ? crafts : 1 + (1 - mass) * cycles + mass * history[slot];
+    history[slot] = cycles;
+    if (cycles <= durability + 1e-9) best = {crafts, cycles};
+  }
+  return best;
 }
 
 function renderCards() {
   element('cards').innerHTML = pinned.map(name => {
     const index = recipeNames.indexOf(name);
-    const [, , , maxYield, ingredients] = recipes[index];
-    const estimate = yields[name];
+    const [, , , , ingredients] = recipes[index];
     return `<article data-card="${index}"><header class="card-header">
       <button class="drag" id="drag-${index}" draggable="true" aria-label="Reorder ${name}" title="Drag to reorder or use arrow keys">⠿</button>
       <h3>${name}</h3><button data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">×</button></header>
       <div class="count" id="count-${index}"></div><div class="stats" id="stats-${index}"></div>
-      <label class="yield" for="yield-${index}">Output per craft · <output id="estimate-${index}"></output></label>
-      <input aria-label="${name} output per craft" id="yield-${index}" type="range" min="1" max="${maxYield}" step="0.1" value="${estimate}">
+      <p class="stats output-estimate" id="estimate-${index}"></p>
       <table aria-label="${name} ingredients"><thead><tr><th>Ingredient</th><th>Per craft</th><th>Session</th></tr></thead>
       <tbody>${ingredients.map(([item, count, weight], itemIndex) =>
         `<tr><td tabindex="0" id="ingredient-${index}-${itemIndex}">${item}</td>
@@ -178,21 +270,25 @@ function render() {
   const limit = Math.round(weight * fairy * 10);
   const budget = Math.max(0, limit - Math.round(1000 * reserve));
   element('budget').textContent = format(limit / 1000) + ' LT threshold · ' + format(budget / 1000) + ' LT usable';
-  recipes.forEach((recipe, index) => {
-    const [, name, , , ingredients] = recipe;
+  const tool = timing[activeSkill];
+  const rates = masteryRates(activeSkill, tool.mastery);
+  const massNote = activeSkill === 'cooking' ? ` · ${format(rates.mass * 100)}% mass cooking` : '';
+  element('mastery-summary').textContent = `${format(rates.maxRegular * 100)}% max-output bonus${massNote}`;
+  recipes.forEach(([, name, unitWeight, maxYield, ingredients], index) => {
     if (!pinned.includes(name)) return;
-    const estimate = yields[name];
-    const {input, output, crafts} = calculate(recipe, budget, estimate, timing[activeSkill]);
-    const tool = timing[activeSkill];
+    const {regular, higher} = estimateYield(maxYield, rates);
+    const input = ingredients.reduce((sum, [, count, weight]) => sum + count * weight * 10, 0);
+    const output = unitWeight * 10 * (regular + higher);
     const weightLimit = Math.floor(budget / Math.max(input, output));
-    const cycles = Math.ceil(crafts / tool.perCycle);
+    const {crafts, cycles} = estimateBatch(weightLimit, tool.current, rates.mass);
     const seconds = Math.round(cycles * tool.seconds);
-    const time = ` · ~${format(Math.floor(seconds / 60))}m ${seconds % 60}s · ~${format(cycles)} durability`;
+    const time = `~${format(Math.floor(seconds / 60))}m ${seconds % 60}s · ~${format(Math.ceil(cycles))} durability`;
     const limitNote = crafts < weightLimit ? ` · Tool limit (weight fits ${format(weightLimit)})` : '';
-    element('estimate-' + index).textContent = format(estimate);
+    const higherNote = higher ? ` + ${format(higher)} higher-grade` : '';
+    element('estimate-' + index).textContent = `Avg. ${format(regular)} regular${higherNote} per craft · ~${format(Math.round(crafts * (regular + higher)))} items total · Max ${format(crafts * maxYield)} items (${format(crafts * maxYield * unitWeight / 100)} LT)`;
     element('count-' + index).textContent = format(crafts) + ' crafts';
-    element('stats-' + index).textContent = 'Start ' + format(crafts * input / 1000) + ' LT · End ' +
-      format(crafts * output / 1000) + ' LT' + time + limitNote;
+    element('stats-' + index).textContent = 'Start ' + format(crafts * input / 1000) + ' LT · Est. end ' +
+      format(crafts * output / 1000) + ' LT · ' + time + limitNote;
     ingredients.forEach(([item, count, itemWeight], itemIndex) => {
       const cell = element(`ingredient-${index}-${itemIndex}`);
       const capacity = Math.floor(budget / (itemWeight * 10));
@@ -202,7 +298,7 @@ function render() {
     });
   });
   try {
-    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, yields, activeSkill, pinnedBySkill, timing, starred: [...starred]}));
+    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, timing, starred: [...starred]}));
   } catch {
     // The calculator still works when storage is unavailable.
   }
@@ -269,11 +365,6 @@ cards.addEventListener('click', event => {
   const button = event.target.closest('[data-unpin]');
   if (button) togglePin(recipeNames[button.dataset.unpin]);
 });
-cards.addEventListener('input', event => {
-  if (!event.target.id.startsWith('yield-')) return;
-  yields[recipeNames[event.target.id.slice(6)]] = Number(event.target.value);
-  render();
-});
 cards.addEventListener('keydown', event => {
   const handle = event.target.closest('.drag');
   const direction = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1}[event.key];
@@ -315,7 +406,7 @@ cards.addEventListener('dragend', () => {
 });
 for (const id of ['fairy', 'reserve']) element(id).addEventListener('input', render);
 const timingInputs = {
-  seconds: 'seconds', 'crafts-per-cycle': 'perCycle', durability: 'current', 'max-durability': 'max'
+  seconds: 'seconds', mastery: 'mastery', durability: 'current', 'max-durability': 'max'
 };
 function showToolSettings() {
   const tool = timing[activeSkill];
@@ -337,6 +428,7 @@ function selectSkill(skill) {
   }
   element('skill-panel').setAttribute('aria-labelledby', skill + '-tab');
   element('time-label').textContent = `${skill === 'cooking' ? 'Cooking' : 'Alchemy'} time per cycle (seconds)`;
+  element('mastery-label').textContent = skill === 'cooking' ? 'Cooking Mastery' : 'Alchemy Mastery';
   showToolSettings();
   refreshCards();
 }
@@ -365,8 +457,10 @@ for (const [id, key] of Object.entries(timingInputs)) {
       element('durability').value = tool.current;
     } else if (key === 'current') {
       tool.current = clamp(Math.floor(value), 0, tool.max);
+    } else if (key === 'mastery') {
+      tool.mastery = clamp(Math.floor(value), 0, 3000);
     } else {
-      tool[key] = Math.max(key === 'seconds' ? 0.1 : 1, value);
+      tool.seconds = Math.max(0.1, value);
     }
     showToolSummary();
     render();
