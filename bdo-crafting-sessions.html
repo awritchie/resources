@@ -132,8 +132,6 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 #batch-summary-dialog p{margin:8px 0}
 .batch-summary-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 #accept-cycle-time{color:#c7efa0}
-.recipe-cycle-override{font-size:.78rem;color:#bdcbbf}
-.recipe-cycle-override button{font-size:inherit}
 .durability-refresh{display:inline-grid;place-items:center;box-sizing:border-box;width:27px;height:27px;flex:0 0 27px;padding:0}
 .durability-refresh svg{width:15px;height:15px}
 .cards article.recipe-selected{border-color:#bfe58d;box-shadow:0 0 10px rgba(191,229,141,.36)}
@@ -243,7 +241,7 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 <p id="batch-summary-proposed"></p>
 <form method="dialog" class="batch-summary-actions">
 <button value="dismiss" autofocus>Keep current time</button>
-<button id="accept-cycle-time" type="button">Accept for this recipe</button>
+<button id="accept-cycle-time" type="button">Accept cycle time</button>
 </form>
 </dialog>
 <dialog id="delayed-start-dialog" aria-labelledby="delayed-start-label">
@@ -435,8 +433,6 @@ function expectedCycles(crafts, mass) {
   return estimateBatch(modeledCrafts, Infinity, mass).cycles + (crafts - modeledCrafts) / (1 + 9 * mass);
 }
 
-const recipeCycleTimes = Object.fromEntries(Object.entries(saved.recipeCycleTimes ?? {})
-  .filter(([name, seconds]) => recipeNames.includes(name) && Number.isFinite(seconds) && seconds >= minimumCycleSeconds));
 const batchHistory = Array.isArray(saved.batchHistory) ? saved.batchHistory : [];
 let pendingCalibration = null;
 
@@ -770,7 +766,7 @@ function renderCards() {
       <h3><button type="button" class="recipe-title-button" id="select-recipe-${index}" data-select-recipe="${index}" title="Select ${name} for footer controls" aria-pressed="false">${name}</button></h3><button type="button" class="durability-refresh" data-maximize="${index}" title="Recompute max crafts from weight, yield, and durability" aria-label="Recompute max crafts for ${name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(24 0) scale(-1 1)" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg></button><button type="button" class="pin-icon" id="unpin-${index}" data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">${pinIcon(true)}</button></header>
       <div class="batch-summary"><label class="count"><input type="text" inputmode="numeric" id="count-${index}" data-crafts="${index}" aria-label="${name} crafts"> crafts</label><div class="duration"><small>Est.</small> <span id="duration-${index}"></span></div></div>
       <div class="stats" id="stats-${index}"></div>
-      <div class="recipe-cycle-override" id="cycle-override-${index}" hidden><span id="cycle-override-value-${index}"></span> <button type="button" data-clear-cycle="${index}">Use tab time</button></div>
+
       <div class="stats budget-warning" id="warning-${index}" role="status"></div>
       <p class="stats output-estimate" id="estimate-${index}"></p>
       <table aria-label="${name} ingredients"><thead><tr><th>Ingredient</th><th>Per craft</th><th>Session</th></tr></thead>
@@ -837,15 +833,12 @@ function render(editing = null) {
     const completionCost = Math.min(tool.current, batchTimers[index].batchCost ?? durabilityUsed);
     done.disabled = completionCost === 0 && footerTimer !== index;
     done.title = `Deduct ${format(completionCost)} estimated durability`;
-    const override = recipeCycleTimes[name];
-    const cycleTime = override ?? tool.seconds;
+    const cycleTime = tool.seconds;
     const timer = batchTimers[index];
     timer.cycleTime = cycleTime;
     timer.estimatedCycles = runnable.cycles;
     timer.estimate = Math.round(runnable.cycles * cycleTime * 1000);
     const seconds = Math.round(timer.estimate / 1000);
-    element('cycle-override-' + index).hidden = override === undefined;
-    element('cycle-override-value-' + index).textContent = override === undefined ? '' : format(override) + ' s/cycle for this recipe';
     element('duration-' + index).textContent = `${format(Math.floor(seconds / 60))}m ${seconds % 60}s`;
     const over = [crafts > weightLimit ? 'weight' : '', requestedDurability > tool.current ? 'durability' : ''].filter(Boolean);
     element('warning-' + index).textContent = manual && over.length ? 'Over ' + over.join(' and ') + ' budget' : '';
@@ -874,7 +867,7 @@ function render(editing = null) {
   });
   refreshTimers();
   try {
-    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, selectedBySkill, timing, customCrafts, recipeCycleTimes, batchHistory, starred: [...starred], alertSound: element('alert-sound').value, alertRepeat: element('alert-repeat').value, alertVolume: Number(element('alert-volume').value), startDelay: startDelaySeconds()}));
+    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, selectedBySkill, timing, customCrafts, batchHistory, starred: [...starred], alertSound: element('alert-sound').value, alertRepeat: element('alert-repeat').value, alertVolume: Number(element('alert-volume').value), startDelay: startDelaySeconds()}));
   } catch {
     // The calculator still works when storage is unavailable.
   }
@@ -973,12 +966,6 @@ cards.addEventListener('click', event => {
     render();
     return;
   }
-  const clearCycle = event.target.closest('[data-clear-cycle]');
-  if (clearCycle) {
-    delete recipeCycleTimes[recipeNames[clearCycle.dataset.clearCycle]];
-    render();
-    return;
-  }
   const maximize = event.target.closest('[data-maximize]');
   if (maximize) {
     delete customCrafts[recipeNames[maximize.dataset.maximize]];
@@ -1024,7 +1011,9 @@ function completeBatch(index, trigger) {
 function showBatchSummary(record, trigger) {
   const measured = record.elapsed / record.cycles;
   const proposal = Math.max(minimumCycleSeconds, Math.round(measured * 1000) / 1000);
-  pendingCalibration = record.elapsed > 0 ? {recipe: record.recipe, proposal} : null;
+  const skill = recipes[recipeNames.indexOf(record.recipe)][0];
+  pendingCalibration = record.elapsed > 0 ? {skill, proposal} : null;
+  element('accept-cycle-time').textContent = skill === 'cooking' ? 'Use for Cooking' : 'Use for Alchemy';
   const offset = Math.round(Math.abs(record.difference));
   const difference = offset === 0 ? 'On time' : format(offset) + 's ' + (record.difference < 0 ? 'early' : 'over');
   element('batch-summary-name').textContent = record.recipe + ' completed';
@@ -1053,8 +1042,9 @@ function showBatchSummary(record, trigger) {
 
 element('accept-cycle-time').addEventListener('click', () => {
   if (!pendingCalibration) return;
-  const {recipe, proposal} = pendingCalibration;
-  recipeCycleTimes[recipe] = proposal;
+  const {skill, proposal} = pendingCalibration;
+  timing[skill].seconds = proposal;
+  if (activeSkill === skill) element('seconds').value = proposal;
   element('batch-summary-dialog').close();
   render();
 });
