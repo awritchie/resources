@@ -114,7 +114,7 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 <ul id="recipe-list" class="recipe-list"></ul>
 </section>
 <details open><summary>How the limits work</summary>
-<p>Use Batch completed after a batch to deduct its estimated durability use. Batch sizes keep starting weight and estimated average ending weight below your weight threshold. Actual yields can vary. The minimum reserve is 0.5% of your weight threshold after Feathery Steps. Increase it to cover everything else you will carry, including starting inventory and byproducts.</p>
+<p>Use Batch completed after a batch to deduct its estimated durability use. Batch sizes keep starting weight and estimated average ending weight below your weight threshold. Actual yields can vary. The minimum reserve is 1% of your weight threshold after Feathery Steps. Increase it to cover everything else you will carry, including starting inventory and byproducts.</p>
 <p>Mastery uses the bracket at or below your entered value. A mass cook uses one cycle and one durability for ten crafts when at least ten crafts remain. Alchemy uses one craft per cycle. Time and durability use expected crafting cycles.</p>
 <p>Yield estimates assume your skill level unlocks the full recipe yield. The model starts at 2.5 regular items and a 20% higher-grade chance where applicable, then applies mastery bonuses where available. The maximum output is the recipe ceiling. Byproducts count against your reserve.</p>
 <p><a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/cooking-bdo-en/cooking-mastery/">Cooking Mastery table</a> · <a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/alchemy-bdo-en/alchemy-mastery/">Alchemy Mastery table</a></p>
@@ -301,13 +301,13 @@ function render() {
   const weight = clamp(Number(element('weight').value) || 0, 0, 15000);
   const fairy = Number(element('fairy').value);
   const limit = Math.floor(weight * fairy * 10);
-  // Round the half-percent reserve up to a hundredth of an LT.
-  const minimumReserve = Math.ceil(limit / 2000) / 100;
+  // Round the one-percent reserve up to a hundredth of an LT.
+  const minimumReserve = Math.ceil(limit / 1000) / 100;
   const reserveInput = element('reserve');
   reserveInput.min = minimumReserve;
   const reserve = Math.max(minimumReserve, Number(reserveInput.value) || 0);
   if (document.activeElement !== reserveInput) reserveInput.value = reserve;
-  element('reserve-minimum').textContent = `Minimum reserve ${format(minimumReserve)} LT (0.5%)`;
+  element('reserve-minimum').textContent = `Minimum reserve ${format(minimumReserve)} LT (1%)`;
   // Weight is tracked in thousandths of an LT. The threshold itself is unusable.
   const budget = Math.max(0, limit - Math.ceil(1000 * reserve) - 1);
   element('budget').textContent = format(limit / 1000) + ' LT threshold · ' + format(budget / 1000) + ' LT usable';
