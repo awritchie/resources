@@ -91,7 +91,7 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 <ul id="recipe-list" class="recipe-list"></ul>
 </section>
 <details open><summary>How the limits work</summary>
-<p>Batch sizes stay strictly below your weight threshold, even if every craft produces the maximum recipe output. The minimum reserve is 0.5% of your weight threshold after Feathery Steps. Increase it to cover everything else you will carry, including starting inventory and byproducts.</p>
+<p>Batch sizes keep starting weight and estimated average ending weight below your weight threshold. Actual yields can vary. The minimum reserve is 0.5% of your weight threshold after Feathery Steps. Increase it to cover everything else you will carry, including starting inventory and byproducts.</p>
 <p>Mastery uses the bracket at or below your entered value. A mass cook uses one cycle and one durability for ten crafts when at least ten crafts remain. Alchemy uses one craft per cycle. Time and durability use expected crafting cycles.</p>
 <p>Yield estimates assume your skill level unlocks the full recipe yield. The model starts at 2.5 regular items and a 20% higher-grade chance where applicable, then applies mastery bonuses where available. The maximum output is the recipe ceiling. Byproducts count against your reserve.</p>
 <p><a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/cooking-bdo-en/cooking-mastery/">Cooking Mastery table</a> · <a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/alchemy-bdo-en/alchemy-mastery/">Alchemy Mastery table</a></p>
@@ -295,8 +295,7 @@ function render() {
     const {regular, higher} = estimateYield(maxYield, rates);
     const input = ingredients.reduce((sum, [, count, weight]) => sum + count * weight * 10, 0);
     const output = unitWeight * 10 * (regular + higher);
-    const maximumOutput = unitWeight * 10 * maxYield;
-    const weightLimit = Math.floor(budget / Math.max(input, maximumOutput));
+    const weightLimit = Math.floor(budget / Math.max(input, output));
     const {crafts, cycles} = estimateBatch(weightLimit, tool.current, rates.mass);
     const seconds = Math.round(cycles * tool.seconds);
     element('duration-' + index).textContent = `${format(Math.floor(seconds / 60))}m ${seconds % 60}s`;
