@@ -94,6 +94,7 @@ const recipes = [
   ['cooking', 'Fruit Juice', 10, 6, [['Strawberry', 4, 10], ['Sugar', 3, 1], ['Mineral Water', 5, 1], ['Salt', 1, 1]]],
   ['cooking', 'Essence of Liquor', 1, 4, [['Strawberry', 1, 10], ['Wheat Flour', 1, 10], ['Leavening Agent', 1, 1]]],
   ['cooking', 'Grilled Bird Meat', 10, 6, [['Chicken Meat', 2, 3], ['Deep Frying Oil', 6, 1], ['Salt', 1, 1], ['Cooking Wine', 2, 1]]],
+  ['cooking', 'Date Palm Wine', 10, 6, [['Date Palm', 5, 10], ['Essence of Liquor', 2, 1], ['Sugar', 1, 1], ['Leavening Agent', 4, 1]]],
   ['alchemy', 'Clear Liquid Reagent', 10, 4, [['Sunrise Herb', 1, 10], ['Purified Water', 1, 10], ['Wild Grass or Weeds', 1, 10], ['Salt', 1, 1]]],
   ['alchemy', 'Pure Powder Reagent', 10, 4, [['Silver Azalea', 1, 10], ['Purified Water', 1, 10], ['Wild Grass or Weeds', 1, 10], ['Sugar', 1, 1]]],
   ['alchemy', 'Resurrection Elixir', 20, 6, [['Sunrise Herb', 3, 10], ['Purified Water', 3, 10], ['Clear Liquid Reagent', 1, 10], ['HP Potion (Small)', 2, 20]]]
@@ -119,7 +120,7 @@ function restoreNames(names, fallback = []) {
   return [...new Set(Array.isArray(names) ? names.filter(name => recipeNames.includes(name)) : fallback)];
 }
 const skills = ['cooking', 'alchemy'];
-const defaults = [recipeNames[0], recipeNames[2], recipeNames[3]];
+const defaults = ['Fruit Juice', 'Grilled Bird Meat', 'Clear Liquid Reagent'];
 const pinnedBySkill = Object.fromEntries(skills.map(skill => {
   const names = recipes.filter(([group]) => group === skill).map(([, name]) => name);
   return [skill, restoreNames(saved.pinnedBySkill?.[skill] ?? saved.pinned, defaults)
