@@ -604,7 +604,13 @@ function refreshAlarmAttention(now) {
   }
   const hiddenAlarm = expired && document.hidden;
   const showAlert = hiddenAlarm && Math.floor((now - batch.expiredAt) / 1000) % 2 === 0;
-  const title = showAlert ? '⏰ ' + recipeNames[footerTimer] + ' finished' : normalPageTitle;
+  let title = normalPageTitle;
+  if (showAlert) {
+    title = '⏰ ' + recipeNames[footerTimer] + ' finished';
+  } else if (batch) {
+    const paused = !expired && batch.endsAt === null ? 'Paused · ' : '';
+    title = paused + timerClock(batch, now) + ' · ' + recipeNames[footerTimer];
+  }
   if (document.title !== title) document.title = title;
 }
 
