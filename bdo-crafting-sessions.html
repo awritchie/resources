@@ -115,7 +115,7 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 <div class="header-settings">
 <fieldset class="controls weight-controls">
 <legend>Weight settings</legend>
-<div class="wide"><label for="weight-slider">Displayed max weight (LT)</label><div class="weight"><input id="weight-slider" type="range" min="0" max="15000" value="5990"><input id="weight" aria-label="Displayed max weight in LT" type="number" min="0" max="15000" value="5990"></div></div>
+<div class="wide"><label for="weight-slider">Displayed max weight (LT)</label><div class="weight"><input id="weight-slider" type="range" min="500" max="10000" value="5990"><input id="weight" aria-label="Displayed max weight in LT" type="number" min="500" max="10000" value="5990"></div></div>
 <label>Weight threshold<select id="fairy"><option value="100">100% · normal limit</option><option value="105">105% · Fairy I</option><option value="110">110% · Fairy II</option><option value="115">115% · Fairy III</option><option value="120" selected>120% · Fairy IV</option><option value="125">125% · Fairy V</option></select></label>
 <label class="reserve-label" title="Inventory and byproduct reserve in LT">Reserve (LT)<input id="reserve" type="number" min="0" step="0.01" value="300" aria-describedby="reserve-minimum"></label>
 
@@ -208,7 +208,11 @@ try {
   // The calculator still works when storage is unavailable.
 }
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-element('weight').value = clamp(Number(saved.weight ?? 5990) || 0, 0, 15000);
+function clampWeight(value) {
+  const field = element('weight');
+  return clamp(Number(value) || Number(field.min), Number(field.min), Number(field.max));
+}
+element('weight').value = clampWeight(saved.weight ?? 5990);
 element('weight-slider').value = element('weight').value;
 const fairy = String(saved.fairy ?? 120);
 element('fairy').value = ['100', '105', '110', '115', '120', '125'].includes(fairy) ? fairy : '120';
@@ -560,7 +564,7 @@ function renderCards() {
 }
 
 function render(editing = null) {
-  const weight = clamp(Number(element('weight').value) || 0, 0, 15000);
+  const weight = clampWeight(element('weight').value);
   const fairy = Number(element('fairy').value);
   const limit = Math.floor(weight * fairy * 10);
   // Round the one-percent reserve up to a hundredth of an LT.
@@ -642,6 +646,11 @@ element('weight-slider').addEventListener('input', event => {
   render();
 });
 element('weight').addEventListener('input', event => {
+  element('weight-slider').value = clampWeight(event.target.value);
+  render();
+});
+element('weight').addEventListener('change', event => {
+  event.target.value = clampWeight(event.target.value);
   element('weight-slider').value = event.target.value;
   render();
 });
