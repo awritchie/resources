@@ -67,14 +67,14 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 #completion-status:not(:empty){margin-top:10px}
 @media(max-width:760px){.skill-settings{grid-template-columns:1fr}}
 @media(max-width:380px){.skill-settings .controls{grid-template-columns:1fr}}
-.page-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(460px,560px);gap:20px;align-items:start}
-.header-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.page-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,290px);gap:20px;align-items:start}
+.header-settings{display:grid;grid-template-columns:minmax(0,1fr)}
 .header-settings fieldset{min-inline-size:0;margin:0;padding:8px 12px 12px;gap:8px 10px;font-size:.8rem;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
 .header-settings legend{padding:0 5px;font-weight:700;font-size:1rem}
 .header-settings select{padding:4px}
 .header-settings label{min-width:0}
 @media(max-width:840px){.page-header{grid-template-columns:minmax(0,1fr);gap:10px}}
-@media(max-width:520px){.header-settings{grid-template-columns:minmax(0,1fr)}}
+
 
 .weight-controls input[type=number],.weight-controls select{padding:4px}
 .weight-controls .weight{gap:7px;margin-top:3px}
@@ -87,6 +87,19 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 .batch-summary .count{margin:0;font-size:1.35rem}
 .duration{font-weight:750;font-size:1.35rem;color:#ffe29e;font-variant-numeric:tabular-nums;white-space:nowrap}
 .duration small{font-size:.75rem;font-weight:600}
+body{padding-bottom:calc(var(--alarm-footer-height, 210px) + 16px)}
+.alarm-footer{position:fixed;z-index:3;left:0;right:0;bottom:0;background:#111916;border-top:1px solid #35463b;padding:6px 12px max(8px,env(safe-area-inset-bottom));box-sizing:border-box;max-height:65vh;overflow:auto}
+.alarm-footer-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;max-width:1120px;margin:0 auto}
+.alarm-footer fieldset{min-width:0;margin:0;padding:6px 10px 8px;border:1px solid #35463b;border-radius:8px;background:#1a2520}
+.alarm-footer legend{padding:0 5px;font-weight:700;font-size:.875rem}
+.alarm-footer .alert-controls{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:.8rem}
+.alarm-footer .alert-controls .wide{grid-column:auto}
+.alarm-footer select{padding:3px;min-width:0}
+.footer-batch-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:.85rem}
+.footer-batch-row output{flex:1 1 100%;color:#ffe29e;font-variant-numeric:tabular-nums}
+.alarm-footer .timer-icon{display:inline-grid;place-items:center;width:25px;height:25px;padding:0}
+#footer-done{font-size:.78rem;padding:3px 6px}
+@media(max-width:700px){.alarm-footer-inner{grid-template-columns:1fr;gap:4px}}
 </style>
 <main>
 <header class="page-header">
@@ -101,12 +114,6 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 
 <p id="budget" class="wide" aria-live="polite"></p>
 <small id="reserve-minimum" class="wide"></small>
-</fieldset>
-<fieldset class="controls alert-controls">
-<legend>Alert settings</legend>
-<label>Timer alert<select id="alert-sound"><option value="beeps">Three beeps</option><option value="tone">Long beep</option><option value="visual">Visual only</option></select></label>
-<label>Alarm repeat<select id="alert-repeat"><option value="once">Play once</option><option value="repeat">Until reset</option></select></label>
-<label class="wide" for="alert-volume"><span>Alarm volume · <output id="alert-volume-value" for="alert-volume"></output></span><input id="alert-volume" type="range" min="0" max="100" step="1" value="100"></label>
 </fieldset>
 </div>
 </header>
@@ -134,7 +141,7 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 </fieldset>
 </div>
 <div id="completion-status" role="status"></div>
-<div id="alarm-status" class="stats" role="status"></div>
+
 <h2>Pinned recipes</h2>
 <div class="cards" id="cards"></div>
 <h2>Recipes</h2>
@@ -148,6 +155,30 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 <p><a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/cooking-bdo-en/cooking-mastery/">Cooking Mastery table</a> · <a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/alchemy-bdo-en/alchemy-mastery/">Alchemy Mastery table</a></p>
 </details>
 </main>
+<footer class="alarm-footer" aria-label="Batch timer and alert settings">
+<div class="alarm-footer-inner">
+<fieldset class="controls alert-controls">
+<legend>Alert settings</legend>
+<label>Timer alert<select id="alert-sound"><option value="beeps">Three beeps</option><option value="tone">Long beep</option><option value="visual">Visual only</option></select></label>
+<label>Alarm repeat<select id="alert-repeat"><option value="once">Play once</option><option value="repeat">Until reset</option></select></label>
+<label class="wide" for="alert-volume"><span>Alarm volume · <output id="alert-volume-value" for="alert-volume"></output></span><input id="alert-volume" type="range" min="0" max="100" step="1" value="100"></label>
+</fieldset>
+
+<fieldset class="footer-batch">
+<legend>Active batch</legend>
+<div class="footer-batch-row">
+<output id="footer-batch-name" aria-live="off">No active batch</output>
+<div class="card-timer" role="group" aria-label="Active batch timer">
+<button type="button" class="timer-icon" data-footer-timer="start" id="footer-start" title="Start" aria-label="Start" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg></button>
+<button type="button" class="timer-icon" data-footer-timer="pause" id="footer-pause" title="Pause" aria-label="Pause" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+<button type="button" class="timer-icon" data-footer-timer="reset" id="footer-reset" title="Reset" aria-label="Reset" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg></button>
+</div>
+<button type="button" id="footer-done" disabled>Batch completed</button>
+</div>
+<div id="alarm-status" class="stats" role="status"></div>
+</fieldset>
+</div>
+</footer>
 <script>
 const recipes = [
   ['cooking', 'Fruit Juice', 10, 6, [['Strawberry', 4, 10], ['Sugar', 3, 1], ['Mineral Water', 5, 1], ['Salt', 1, 1]]],
@@ -307,8 +338,9 @@ function estimateBatch(weightLimit, durability, mass) {
   return best;
 }
 
-const batchTimers = recipes.map(() => ({estimate: 0, remaining: null, endsAt: null}));
+const batchTimers = recipes.map(() => ({estimate: 0, estimatedCost: 0, batchCost: null, remaining: null, endsAt: null}));
 let alarmAudio;
+let footerTimer = -1;
 let alarmGain;
 const activeTones = new Set();
 const ringingTimers = new Set();
@@ -366,6 +398,11 @@ function playAlarm() {
   }
 }
 
+function confirmTimerNavigation(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+
 function refreshTimers() {
   const now = Date.now();
   const finished = [];
@@ -378,11 +415,15 @@ function refreshTimers() {
     }
   });
   const runningTimer = batchTimers.findIndex(timer => timer.endsAt !== null);
+  if (runningTimer === -1) window.removeEventListener('beforeunload', confirmTimerNavigation);
+  else window.addEventListener('beforeunload', confirmTimerNavigation);
   batchTimers.forEach((timer, index) => {
     const output = element('timer-' + index);
     if (!output) return;
     const running = index === runningTimer;
     element('recipe-card-' + index).classList.toggle('timer-running', running);
+    element('unpin-' + index).disabled = running;
+    element('pin-' + index).disabled = running;
     const remaining = running ? timer.endsAt - now : timer.remaining ?? timer.estimate;
     const seconds = Math.ceil(remaining / 1000);
     output.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -394,6 +435,25 @@ function refreshTimers() {
     element('timer-pause-' + index).disabled = !running;
     element('timer-reset-' + index).disabled = !running && timer.remaining === null;
   });
+  const paused = batchTimers[footerTimer]?.remaining > 0;
+  footerTimer = runningTimer !== -1 ? runningTimer : paused ? footerTimer : -1;
+  const footerBatch = batchTimers[footerTimer];
+  const footerStart = element('footer-start');
+  footerStart.disabled = !footerBatch || runningTimer !== -1;
+  footerStart.title = footerBatch?.remaining > 0 ? 'Resume' : 'Start';
+  footerStart.setAttribute('aria-label', footerStart.title);
+  element('footer-pause').disabled = runningTimer === -1;
+  element('footer-reset').disabled = !footerBatch;
+  element('footer-done').disabled = !footerBatch ||
+    Math.min(footerBatch.batchCost ?? 0, timing[recipes[footerTimer][0]].current) === 0;
+  const footerOutput = element('footer-batch-name');
+  if (footerBatch) {
+    const seconds = Math.ceil((footerBatch.endsAt === null ? footerBatch.remaining : footerBatch.endsAt - now) / 1000);
+    const clock = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    footerOutput.textContent = recipeNames[footerTimer] + ' · ' + clock + (runningTimer === -1 ? ' · Paused' : '');
+  } else {
+    footerOutput.textContent = 'No active batch';
+  }
   if (finished.length) {
     element('alarm-status').textContent = finished.join(', ') + ' · Timer finished';
   }
@@ -407,6 +467,7 @@ function resetBatchTimer(index) {
   const timer = batchTimers[index];
   timer.endsAt = null;
   timer.remaining = null;
+  timer.batchCost = null;
   ringingTimers.delete(index);
   if (!ringingTimers.size) stopAlarmSound();
   element('alarm-status').textContent = [...ringingTimers].map(id => recipeNames[id] + ' · Timer finished').join(' · ');
@@ -419,6 +480,8 @@ function changeTimer(action, index) {
     const remaining = timer.remaining ?? timer.estimate;
     if (remaining <= 0) return;
     enableAlarmAudio();
+    timer.batchCost ??= timer.estimatedCost;
+    footerTimer = index;
     timer.endsAt = Date.now() + remaining;
     timer.remaining = null;
   } else if (action === 'pause' && timer.endsAt !== null) {
@@ -436,7 +499,7 @@ function renderCards() {
     const [, , , , ingredients] = recipes[index];
     return `<article id="recipe-card-${index}" data-card="${index}"><header class="card-header">
       <button class="drag" id="drag-${index}" draggable="true" aria-label="Reorder ${name}" title="Drag to reorder or use arrow keys">⠿</button>
-      <h3>${name}</h3><button data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">×</button></header>
+      <h3>${name}</h3><button id="unpin-${index}" data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">×</button></header>
       <div class="batch-summary"><div class="count" id="count-${index}"></div><div class="duration"><small>Est.</small> <span id="duration-${index}"></span></div></div>
       <div class="stats" id="stats-${index}"></div>
       <p class="stats output-estimate" id="estimate-${index}"></p>
@@ -482,9 +545,10 @@ function render() {
     const {crafts, cycles} = estimateBatch(weightLimit, tool.current, rates.mass);
     const durabilityUsed = Math.min(tool.current, Math.ceil(cycles - 1e-9));
     const done = element('done-' + index);
-    done.dataset.cost = durabilityUsed;
-    done.disabled = durabilityUsed === 0;
-    done.title = `Deduct ${format(durabilityUsed)} estimated durability`;
+    batchTimers[index].estimatedCost = durabilityUsed;
+    const completionCost = Math.min(tool.current, batchTimers[index].batchCost ?? durabilityUsed);
+    done.disabled = completionCost === 0;
+    done.title = `Deduct ${format(completionCost)} estimated durability`;
     const seconds = Math.round(cycles * tool.seconds);
     batchTimers[index].estimate = seconds * 1000;
     element('duration-' + index).textContent = `${format(Math.floor(seconds / 60))}m ${seconds % 60}s`;
@@ -527,7 +591,7 @@ function renderRecipeList() {
     const favorite = starred.has(name);
     return `<li><span>${name}</span>
       <button class="star" data-star="${index}" aria-pressed="${favorite}" aria-label="Star ${name}">${favorite ? '★' : '☆'}</button>
-      <button data-pin="${index}" aria-label="${active ? 'Unpin' : 'Pin'} ${name}" ${!active && pinned.length >= 3 ? 'disabled' : ''}>${active ? 'Unpin' : 'Pin'}</button></li>`;
+      <button id="pin-${index}" data-pin="${index}" aria-label="${active ? 'Unpin' : 'Pin'} ${name}" ${!active && pinned.length >= 3 ? 'disabled' : ''}>${active ? 'Unpin' : 'Pin'}</button></li>`;
   }).join('');
 }
 
@@ -538,6 +602,7 @@ function refreshCards() {
 }
 
 function togglePin(name) {
+  if (batchTimers[recipeNames.indexOf(name)].endsAt !== null) return;
   const index = pinned.indexOf(name);
   if (index >= 0) pinned.splice(index, 1);
   else if (pinned.length < 3) pinned.push(name);
@@ -577,14 +642,29 @@ cards.addEventListener('click', event => {
   if (button) togglePin(recipeNames[button.dataset.unpin]);
   const done = event.target.closest('[data-done]');
   if (!done || done.disabled) return;
-  const tool = timing[activeSkill];
-  const used = Math.min(tool.current, Number(done.dataset.cost) || 0);
+  completeBatch(Number(done.dataset.done));
+});
+
+function completeBatch(index) {
+  const skill = recipes[index][0];
+  const tool = timing[skill];
+  const timer = batchTimers[index];
+  const used = Math.min(tool.current, timer.batchCost ?? timer.estimatedCost);
   if (used <= 0) return;
   tool.current -= used;
-  resetBatchTimer(Number(done.dataset.done));
-  element('durability').value = tool.current;
-  element('completion-status').textContent = `${recipeNames[done.dataset.done]} done · ${format(used)} durability deducted · ${format(tool.current)} left`;
+  resetBatchTimer(index);
+  if (skill === activeSkill) element('durability').value = tool.current;
+  element('completion-status').textContent = `${recipeNames[index]} done · ${format(used)} durability deducted · ${format(tool.current)} left`;
   render();
+}
+
+for (const action of ['start', 'pause', 'reset']) {
+  element('footer-' + action).addEventListener('click', () => {
+    if (footerTimer !== -1 && !element('footer-' + action).disabled) changeTimer(action, footerTimer);
+  });
+}
+element('footer-done').addEventListener('click', () => {
+  if (footerTimer !== -1 && !element('footer-done').disabled) completeBatch(footerTimer);
 });
 cards.addEventListener('keydown', event => {
   const handle = event.target.closest('.drag');
@@ -709,6 +789,10 @@ element('alert-volume').addEventListener('input', () => {
   render();
 });
 syncAlarmVolume();
+const alarmFooter = document.querySelector('.alarm-footer');
+new ResizeObserver(() => {
+  document.body.style.setProperty('--alarm-footer-height', alarmFooter.offsetHeight + 'px');
+}).observe(alarmFooter);
 setInterval(refreshTimers, 250);
 document.addEventListener('visibilitychange', refreshTimers);
 </script>
