@@ -380,6 +380,10 @@ const selectedBySkill = Object.fromEntries(skills.map(skill => {
   return [skill, pinnedBySkill[skill].includes(name) ? name : null];
 }));
 
+function lockedRecipeIndex() {
+  return delayedStart?.index ?? footerTimer;
+}
+
 function footerStartTarget() {
   return footerTimer !== -1 ? footerTimer : recipeNames.indexOf(selectedBySkill[activeSkill]);
 }
@@ -521,6 +525,7 @@ function beginTimer(index, startedAt) {
   timer.batchCycleTime ??= timer.cycleTime;
   timer.batchStartWeight ??= timer.startWeight;
   footerTimer = index;
+  selectedBySkill[recipes[index][0]] = recipeNames[index];
   timer.endsAt = startedAt + remaining;
   timer.remaining = null;
 }
@@ -657,12 +662,15 @@ function refreshTimers() {
     if (!output) return;
     const running = index === runningTimer;
     const card = element('recipe-card-' + index);
-    const selected = selectedBySkill[activeSkill] === recipeNames[index];
-    card.classList.toggle('timer-running', running);
+    const locked = lockedRecipeIndex();
+    const selected = locked === -1 ? selectedBySkill[activeSkill] === recipeNames[index] : locked === index;
+    card.classList.toggle('timer-running', running || (footerTimer === index && timer.expiredAt !== null));
     card.classList.toggle('recipe-selected', selected);
-    element('select-recipe-' + index).setAttribute('aria-pressed', String(selected));
-    element('unpin-' + index).disabled = running;
-    element('pin-' + index).disabled = running;
+    const select = element('select-recipe-' + index);
+    select.setAttribute('aria-pressed', String(selected));
+    select.disabled = locked !== -1;
+    element('unpin-' + index).disabled = locked === index;
+    element('pin-' + index).disabled = locked === index;
     output.textContent = timerClock(timer, now);
     output.dataset.finished = String(timer.remaining === 0 && !running);
     const start = element('timer-start-' + index);
@@ -906,7 +914,7 @@ function refreshCards() {
 }
 
 function togglePin(name) {
-  if (batchTimers[recipeNames.indexOf(name)].endsAt !== null) return;
+  if (lockedRecipeIndex() === recipeNames.indexOf(name)) return;
   const index = pinned.indexOf(name);
   if (index >= 0) {
     pinned.splice(index, 1);
@@ -960,6 +968,7 @@ cards.addEventListener('click', event => {
   const select = event.target.closest('[data-select-recipe]');
   const card = select || (!event.target.closest('button, input, a, label, [tabindex]') && event.target.closest('[data-card]'));
   if (card) {
+    if (lockedRecipeIndex() !== -1) return;
     const name = recipeNames[card.dataset.selectRecipe ?? card.dataset.card];
     selectedBySkill[activeSkill] = selectedBySkill[activeSkill] === name ? null : name;
     render();
