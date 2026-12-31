@@ -90,8 +90,8 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 <ul id="recipe-list" class="recipe-list"></ul>
 </section>
 <details open><summary>How the limits work</summary>
-<p>The calculator divides the usable weight by whichever is heavier per craft, the raw ingredients or the modeled output. Each recipe can fill a separate session. Output estimates exclude byproducts, which are covered by the reserve you set.</p>
-<p>Mastery uses the bracket at or below your entered value. A mass cook uses one cycle and one durability for ten crafts when at least ten crafts remain. Alchemy uses one craft per cycle. Batch sizes and durability use expected results.</p>
+<p>Batch sizes stay strictly below your weight threshold, even if every craft produces the maximum recipe output. Set the reserve to cover everything else you will carry, including starting inventory and byproducts.</p>
+<p>Mastery uses the bracket at or below your entered value. A mass cook uses one cycle and one durability for ten crafts when at least ten crafts remain. Alchemy uses one craft per cycle. Time and durability use expected crafting cycles.</p>
 <p>Yield estimates assume your skill level unlocks the full recipe yield. The model starts at 2.5 regular items and a 20% higher-grade chance where applicable, then applies mastery bonuses where available. The maximum output is the recipe ceiling. Byproducts count against your reserve.</p>
 <p><a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/cooking-bdo-en/cooking-mastery/">Cooking Mastery table</a> · <a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/alchemy-bdo-en/alchemy-mastery/">Alchemy Mastery table</a></p>
 </details>
@@ -108,7 +108,7 @@ const recipes = [
   ['alchemy', 'Resurrection Elixir', 20, 6, [['Sunrise Herb', 3, 10], ['Purified Water', 3, 10], ['Clear Liquid Reagent', 1, 10], ['HP Potion (Small)', 2, 20]]]
 ];
 const element = id => document.getElementById(id);
-const format = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2}).format;
+const format = new Intl.NumberFormat('en-US', {maximumFractionDigits: 3}).format;
 const storageKey = 'bdo-crafting-sessions-settings';
 let saved = {};
 try {
@@ -275,8 +275,9 @@ function render() {
   const weight = clamp(Number(element('weight').value) || 0, 0, 15000);
   const fairy = Number(element('fairy').value);
   const reserve = Math.max(0, Number(element('reserve').value) || 0);
-  const limit = Math.round(weight * fairy * 10);
-  const budget = Math.max(0, limit - Math.round(1000 * reserve));
+  const limit = Math.floor(weight * fairy * 10);
+  // Weight is tracked in thousandths of an LT. The threshold itself is unusable.
+  const budget = Math.max(0, limit - Math.ceil(1000 * reserve) - 1);
   element('budget').textContent = format(limit / 1000) + ' LT threshold · ' + format(budget / 1000) + ' LT usable';
   const tool = timing[activeSkill];
   const rates = masteryRates(activeSkill, tool.mastery);
@@ -287,7 +288,8 @@ function render() {
     const {regular, higher} = estimateYield(maxYield, rates);
     const input = ingredients.reduce((sum, [, count, weight]) => sum + count * weight * 10, 0);
     const output = unitWeight * 10 * (regular + higher);
-    const weightLimit = Math.floor(budget / Math.max(input, output));
+    const maximumOutput = unitWeight * 10 * maxYield;
+    const weightLimit = Math.floor(budget / Math.max(input, maximumOutput));
     const {crafts, cycles} = estimateBatch(weightLimit, tool.current, rates.mass);
     const seconds = Math.round(cycles * tool.seconds);
     element('duration-' + index).textContent = `${format(Math.floor(seconds / 60))}m ${seconds % 60}s`;
