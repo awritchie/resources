@@ -56,7 +56,6 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 .durability-pair{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
 .durability-pair input[type=number]{display:block;width:76px;margin-top:4px;color:#e8eee8}
 .durability-pair .slash{padding-bottom:8px;color:#bdcbbf;font-size:1.1rem}
-.durability-pair button{padding:8px;white-space:nowrap}
 .cards article{padding-bottom:9px}
 .card-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:15px}
 .card-timer{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
@@ -135,7 +134,7 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 #accept-cycle-time{color:#c7efa0}
 .recipe-cycle-override{font-size:.78rem;color:#bdcbbf}
 .recipe-cycle-override button{font-size:inherit}
-.durability-refresh{display:inline-grid;place-items:center;width:27px;height:27px;padding:0}
+.durability-refresh{display:inline-grid;place-items:center;box-sizing:border-box;width:27px;height:27px;flex:0 0 27px;padding:0}
 .durability-refresh svg{width:15px;height:15px}
 .cards article.recipe-selected{border-color:#bfe58d;box-shadow:0 0 10px rgba(191,229,141,.36)}
 .recipe-title-button{background:none;border:0;padding:0;text-align:left;font:inherit}
@@ -768,7 +767,7 @@ function renderCards() {
     const [, , , , ingredients] = recipes[index];
     return `<article id="recipe-card-${index}" data-card="${index}"><header class="card-header">
       <button class="drag" id="drag-${index}" draggable="true" aria-label="Reorder ${name}" title="Drag to reorder or use arrow keys">⠿</button>
-      <h3><button type="button" class="recipe-title-button" id="select-recipe-${index}" data-select-recipe="${index}" title="Select ${name} for footer controls" aria-pressed="false">${name}</button></h3><button type="button" data-maximize="${index}" title="Recompute max crafts from weight, yield, and durability" aria-label="Recompute max crafts for ${name}">↻</button><button type="button" class="pin-icon" id="unpin-${index}" data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">${pinIcon(true)}</button></header>
+      <h3><button type="button" class="recipe-title-button" id="select-recipe-${index}" data-select-recipe="${index}" title="Select ${name} for footer controls" aria-pressed="false">${name}</button></h3><button type="button" class="durability-refresh" data-maximize="${index}" title="Recompute max crafts from weight, yield, and durability" aria-label="Recompute max crafts for ${name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(24 0) scale(-1 1)" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg></button><button type="button" class="pin-icon" id="unpin-${index}" data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">${pinIcon(true)}</button></header>
       <div class="batch-summary"><label class="count"><input type="text" inputmode="numeric" id="count-${index}" data-crafts="${index}" aria-label="${name} crafts"> crafts</label><div class="duration"><small>Est.</small> <span id="duration-${index}"></span></div></div>
       <div class="stats" id="stats-${index}"></div>
       <div class="recipe-cycle-override" id="cycle-override-${index}" hidden><span id="cycle-override-value-${index}"></span> <button type="button" data-clear-cycle="${index}">Use tab time</button></div>
