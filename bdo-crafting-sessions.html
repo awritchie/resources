@@ -53,6 +53,9 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 .card-timer{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .card-timer output{min-width:5ch;font-size:.82rem;font-variant-numeric:tabular-nums;color:#ffe29e}
 .card-timer output[data-finished="true"]{font-weight:700}
+.card-actions .timer-icon{display:inline-grid;place-items:center;width:24px;height:24px;padding:0}
+.timer-icon svg{width:13px;height:13px;fill:currentColor}
+.timer-icon:hover:enabled{color:#e8eee8;border-color:#8ba695}
 .card-actions button{color:#bdcbbf;background:transparent;border-color:#465a4c;font-size:.75rem;line-height:1.25;padding:3px 6px}
 #completion-status:not(:empty){margin-top:10px}
 @media(max-width:760px){.skill-settings{grid-template-columns:1fr}}
@@ -83,6 +86,8 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 <label>Weight threshold<select id="fairy"><option value="100">100% · normal limit</option><option value="105">105% · Fairy I</option><option value="110">110% · Fairy II</option><option value="115">115% · Fairy III</option><option value="120" selected>120% · Fairy IV</option><option value="125">125% · Fairy V</option></select></label>
 <label class="reserve-label" title="Inventory and byproduct reserve in LT">Reserve (LT)<input id="reserve" type="number" min="0" step="0.01" value="300" aria-describedby="reserve-minimum"></label>
 
+<label>Timer alert<select id="alert-sound"><option value="beeps">Three beeps</option><option value="tone">Long beep</option><option value="visual">Visual only</option></select></label>
+<label>Alarm repeat<select id="alert-repeat"><option value="once">Play once</option><option value="repeat">Until reset</option></select></label>
 <p id="budget" class="wide" aria-live="polite"></p>
 <small id="reserve-minimum" class="wide"></small>
 </section>
@@ -285,6 +290,11 @@ function estimateBatch(weightLimit, durability, mass) {
 
 const batchTimers = recipes.map(() => ({estimate: 0, remaining: null, endsAt: null}));
 let alarmAudio;
+const activeTones = new Set();
+const ringingTimers = new Set();
+let nextAlarmAt = 0;
+element('alert-sound').value = ['beeps', 'tone', 'visual'].includes(saved.alertSound) ? saved.alertSound : 'beeps';
+element('alert-repeat').value = saved.alertRepeat === 'repeat' ? 'repeat' : 'once';
 
 function enableAlarmAudio() {
   const Audio = window.AudioContext || window.webkitAudioContext;
@@ -297,20 +307,29 @@ function enableAlarmAudio() {
   }
 }
 
+function stopAlarmSound() {
+  for (const tone of activeTones) tone.stop();
+  activeTones.clear();
+}
+
 function playAlarm() {
-  if (alarmAudio?.state !== 'running') return;
+  const sound = element('alert-sound').value;
+  if (sound === 'visual' || alarmAudio?.state !== 'running') return;
   const start = alarmAudio.currentTime;
-  for (const offset of [0, 0.32, 0.64]) {
+  const duration = sound === 'tone' ? 0.8 : 0.24;
+  for (const offset of sound === 'tone' ? [0] : [0, 0.32, 0.64]) {
     const tone = alarmAudio.createOscillator();
     const volume = alarmAudio.createGain();
     tone.frequency.value = 880;
     volume.gain.setValueAtTime(0, start + offset);
     volume.gain.linearRampToValueAtTime(0.18, start + offset + 0.02);
-    volume.gain.linearRampToValueAtTime(0, start + offset + 0.24);
+    volume.gain.linearRampToValueAtTime(0, start + offset + duration);
     tone.connect(volume);
     volume.connect(alarmAudio.destination);
+    activeTones.add(tone);
+    tone.onended = () => activeTones.delete(tone);
     tone.start(start + offset);
-    tone.stop(start + offset + 0.24);
+    tone.stop(start + offset + duration);
   }
 }
 
@@ -322,6 +341,7 @@ function refreshTimers() {
       timer.endsAt = null;
       timer.remaining = 0;
       finished.push(recipeNames[index]);
+      if (element('alert-repeat').value === 'repeat') ringingTimers.add(index);
     }
     const output = element('timer-' + index);
     if (!output) return;
@@ -331,15 +351,28 @@ function refreshTimers() {
     output.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
     output.dataset.finished = String(timer.remaining === 0 && !running);
     const start = element('timer-start-' + index);
-    start.textContent = timer.remaining > 0 && !running ? 'Resume' : 'Start';
+    start.title = timer.remaining > 0 && !running ? 'Resume' : 'Start';
+    start.setAttribute('aria-label', start.title);
     start.disabled = running || (timer.remaining ?? timer.estimate) === 0;
     element('timer-pause-' + index).disabled = !running;
     element('timer-reset-' + index).disabled = !running && timer.remaining === null;
   });
   if (finished.length) {
     element('alarm-status').textContent = finished.join(', ') + ' · Timer finished';
-    playAlarm();
   }
+  if (finished.length || (ringingTimers.size && now >= nextAlarmAt)) {
+    playAlarm();
+    nextAlarmAt = now + 2000;
+  }
+}
+
+function resetBatchTimer(index) {
+  const timer = batchTimers[index];
+  timer.endsAt = null;
+  timer.remaining = null;
+  ringingTimers.delete(index);
+  if (!ringingTimers.size) stopAlarmSound();
+  element('alarm-status').textContent = [...ringingTimers].map(id => recipeNames[id] + ' · Timer finished').join(' · ');
 }
 
 function changeTimer(action, index) {
@@ -355,10 +388,8 @@ function changeTimer(action, index) {
     timer.remaining = Math.max(0, timer.endsAt - Date.now());
     timer.endsAt = null;
   } else if (action === 'reset') {
-    timer.endsAt = null;
-    timer.remaining = null;
+    resetBatchTimer(index);
   }
-  element('alarm-status').textContent = '';
   refreshTimers();
 }
 
@@ -379,9 +410,9 @@ function renderCards() {
       <footer class="card-actions">
         <div class="card-timer" role="group" aria-label="${name} batch timer">
           <output id="timer-${index}" aria-label="Time remaining" aria-live="off"></output>
-          <button type="button" id="timer-start-${index}" data-timer="start" data-recipe="${index}">Start</button>
-          <button type="button" id="timer-pause-${index}" data-timer="pause" data-recipe="${index}">Pause</button>
-          <button type="button" id="timer-reset-${index}" data-timer="reset" data-recipe="${index}">Reset</button>
+          <button type="button" id="timer-start-${index}" class="timer-icon" data-timer="start" data-recipe="${index}" title="Start" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg></button>
+          <button type="button" id="timer-pause-${index}" class="timer-icon" data-timer="pause" data-recipe="${index}" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+          <button type="button" id="timer-reset-${index}" class="timer-icon" data-timer="reset" data-recipe="${index}" title="Reset" aria-label="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg></button>
         </div>
         <button id="done-${index}" type="button" data-done="${index}" aria-label="Batch completed for ${name}">Batch completed</button></footer></article>`;
   }).join('');
@@ -436,7 +467,7 @@ function render() {
   });
   refreshTimers();
   try {
-    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, timing, starred: [...starred]}));
+    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, timing, starred: [...starred], alertSound: element('alert-sound').value, alertRepeat: element('alert-repeat').value}));
   } catch {
     // The calculator still works when storage is unavailable.
   }
@@ -513,6 +544,7 @@ cards.addEventListener('click', event => {
   const used = Math.min(tool.current, Number(done.dataset.cost) || 0);
   if (used <= 0) return;
   tool.current -= used;
+  resetBatchTimer(Number(done.dataset.done));
   element('durability').value = tool.current;
   element('completion-status').textContent = `${recipeNames[done.dataset.done]} done · ${format(used)} durability deducted · ${format(tool.current)} left`;
   render();
@@ -628,6 +660,13 @@ element('reset-durability').addEventListener('click', () => {
   render();
 });
 selectSkill(activeSkill);
+for (const id of ['alert-sound', 'alert-repeat']) {
+  element(id).addEventListener('change', () => {
+    stopAlarmSound();
+    if (element('alert-repeat').value === 'once') ringingTimers.clear();
+    render();
+  });
+}
 setInterval(refreshTimers, 250);
 document.addEventListener('visibilitychange', refreshTimers);
 </script>
