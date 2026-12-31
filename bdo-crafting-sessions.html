@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BDO crafting sessions</title>
+<style>
+:root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;background:#111916;color:#e8eee8;accent-color:#bfe58d}
+body{margin:0 auto;padding:clamp(16px,4vw,58px);max-width:1120px}
+h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.05;margin:0 0 16px;letter-spacing:-.045em}
+h2{margin:28px 0 12px}p{color:#bdcbbf;margin:0 0 18px}
+.controls,article{background:#1a2520;border:1px solid #35463b;border-radius:14px;padding:20px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.wide{grid-column:1/-1}.weight{display:flex;align-items:center;gap:14px;margin-top:8px}
+input[type=range]{width:100%}input[type=number],select{box-sizing:border-box;width:100%;padding:8px;background:#111916;border:1px solid #62786a;border-radius:6px;color:inherit;font:inherit}
+.weight input[type=number]{width:105px;flex:none}label{display:block}small{color:#bdcbbf}
+#budget{font-weight:700;color:#c7efa0;margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+h3{margin:0}.count{color:#c7efa0;font-size:1.65rem;margin-top:8px;font-weight:700}
+.stats{font-size:.88rem;color:#bdcbbf}dl{margin:14px 0 0}dl div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #35463b;padding:5px 0}dd{margin:0;font-variant-numeric:tabular-nums;font-weight:650}
+details{margin-top:24px;color:#bdcbbf}summary{cursor:pointer;color:#e8eee8}details p{margin:10px 0}
+.yield{margin:12px 0}.yield input{display:block}
+table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:12px}
+th,td{text-align:right;padding:5px;border-top:1px solid #35463b}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td[title]{text-decoration:underline dotted;text-underline-offset:3px}
+</style>
+<main>
+<h1>BDO crafting sessions</h1>
+<p>Set your displayed weight with buffs active. Ingredient counts update for each recipe.</p>
+<section class="controls" aria-label="Weight settings">
+<div class="wide"><label for="weight-slider">Displayed max weight (LT)</label><div class="weight"><input id="weight-slider" type="range" min="0" max="15000" value="5990"><input id="weight" aria-label="Displayed max weight in LT" type="number" min="0" max="15000" value="5990"></div></div>
+<label>Weight threshold<select id="fairy"><option value="100">100% · normal limit</option><option value="105">105% · Feathery Steps I</option><option value="110">110% · Feathery Steps II</option><option value="115">115% · Feathery Steps III</option><option value="120" selected>120% · Feathery Steps IV</option><option value="125">125% · Feathery Steps V</option></select></label>
+<label>Inventory + byproduct reserve (LT)<input id="reserve" type="number" min="0" value="300"></label>
+
+<p id="budget" class="wide" aria-live="polite"></p>
+</section>
+<h2>Cooking</h2><div class="cards" id="cooking"></div>
+<h2>Alchemy</h2><div class="cards" id="alchemy"></div>
+<details open><summary>How the limits work</summary>
+<p>The calculator divides the usable weight by whichever is heavier per craft, the raw ingredients or the modeled output. Each recipe can fill a separate session. Output estimates exclude byproducts, which are covered by the reserve you set.</p>
+<p>Each output slider estimates the average total of regular and higher-grade items per craft. It starts at 3 and goes up to the listed recipe maximum. Select 100% if crafting stops at your normal limit.</p>
+<p>Your 30,000 Chicken Meat run was 15,000 crafts. The full load starts at 2,250 LT and ends at about 4,500 LT at three servings per craft, before byproducts. That fits under 5,990 LT even before Feathery Steps. Cooking times use your 15,000 crafts in about 25 minutes. Alchemy may run at a different rate.</p>
+</details>
+</main>
+<script>
+const recipes = [
+  ['cooking', 'Fruit Juice', 10, 6, [['Strawberry', 4, 10], ['Sugar', 3, 1], ['Mineral Water', 5, 1], ['Salt', 1, 1]]],
+  ['cooking', 'Essence of Liquor', 1, 4, [['Strawberry', 1, 10], ['Wheat Flour', 1, 10], ['Leavening Agent', 1, 1]]],
+  ['cooking', 'Grilled Bird Meat', 10, 6, [['Chicken Meat', 2, 3], ['Deep Frying Oil', 6, 1], ['Salt', 1, 1], ['Cooking Wine', 2, 1]]],
+  ['alchemy', 'Clear Liquid Reagent', 10, 4, [['Sunrise Herb', 1, 10], ['Purified Water', 1, 10], ['Wild Grass or Weeds', 1, 10], ['Salt', 1, 1]]],
+  ['alchemy', 'Pure Powder Reagent', 10, 4, [['Silver Azalea', 1, 10], ['Purified Water', 1, 10], ['Wild Grass or Weeds', 1, 10], ['Sugar', 1, 1]]],
+  ['alchemy', 'Resurrection Elixir', 20, 6, [['Sunrise Herb', 3, 10], ['Purified Water', 3, 10], ['Clear Liquid Reagent', 1, 10], ['HP Potion (Small)', 2, 20]]]
+];
+const element = id => document.getElementById(id);
+const format = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2}).format;
+const storageKey = 'bdo-crafting-sessions-settings';
+let saved = {};
+try {
+  saved = JSON.parse(localStorage.getItem(storageKey)) || {};
+} catch {
+  // The calculator still works when storage is unavailable.
+}
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+element('weight').value = clamp(Number(saved.weight ?? 5990) || 0, 0, 15000);
+element('weight-slider').value = element('weight').value;
+const fairy = String(saved.fairy ?? 120);
+element('fairy').value = ['100', '105', '110', '115', '120', '125'].includes(fairy) ? fairy : '120';
+element('reserve').value = Math.max(0, Number(saved.reserve ?? 300) || 0);
+
+function calculate(recipe, budget, estimatedYield) {
+  const [, , unitWeight, , ingredients] = recipe;
+  const input = ingredients.reduce((sum, [, count, weight]) => sum + count * weight, 0);
+  const output = Math.round(unitWeight * estimatedYield * 10);
+  return {input: input * 10, output, crafts: Math.floor(budget / Math.max(input * 10, output))};
+}
+
+for (const group of ['cooking', 'alchemy']) {
+  element(group).innerHTML = recipes.map(([category, name, , maxYield, ingredients], index) => {
+    if (category !== group) return '';
+    const estimate = clamp(Number(saved.yields?.[name] ?? 3) || 3, 1, maxYield);
+    return `<article><h3>${name}</h3>
+      <div class="count" id="count-${index}"></div><div class="stats" id="stats-${index}"></div>
+      <label class="yield" for="yield-${index}">Output per craft · <output id="estimate-${index}"></output></label>
+      <input aria-label="${name} output per craft" id="yield-${index}" type="range" min="1" max="${maxYield}" step="0.1" value="${estimate}">
+      <table aria-label="${name} ingredients"><thead><tr><th>Ingredient</th><th>Per craft</th><th>Session</th></tr></thead>
+      <tbody>${ingredients.map(([item, count, weight], itemIndex) =>
+        `<tr><td tabindex="0" title="${format(weight / 100)} LT each" aria-label="${item}, ${format(weight / 100)} LT each">${item}</td>
+        <td>${count}</td><td id="total-${index}-${itemIndex}"></td></tr>`).join('')}</tbody></table></article>`;
+  }).join('');
+}
+
+function render() {
+  const weight = clamp(Number(element('weight').value) || 0, 0, 15000);
+  const fairy = Number(element('fairy').value);
+  const reserve = Math.max(0, Number(element('reserve').value) || 0);
+  const limit = Math.round(weight * fairy * 10);
+  const budget = Math.max(0, limit - Math.round(1000 * reserve));
+  const yields = {};
+  element('budget').textContent = format(limit / 1000) + ' LT threshold · ' + format(budget / 1000) + ' LT usable';
+  recipes.forEach((recipe, index) => {
+    const [group, name, , , ingredients] = recipe;
+    const estimate = Number(element('yield-' + index).value);
+    yields[name] = estimate;
+    const {input, output, crafts} = calculate(recipe, budget, estimate);
+    const time = group === 'cooking' ? ' · ~' + format(Math.round(crafts / 600)) + ' min' : '';
+    element('estimate-' + index).textContent = format(estimate);
+    element('count-' + index).textContent = format(crafts) + ' crafts';
+    element('stats-' + index).textContent = 'Start ' + format(crafts * input / 1000) + ' LT · End ' +
+      format(crafts * output / 1000) + ' LT' + time;
+    ingredients.forEach(([, count], itemIndex) => {
+      element(`total-${index}-${itemIndex}`).textContent = format(count * crafts);
+    });
+  });
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, yields}));
+  } catch {
+    // The calculator still works when storage is unavailable.
+  }
+}
+
+element('weight-slider').addEventListener('input', event => {
+  element('weight').value = event.target.value;
+  render();
+});
+element('weight').addEventListener('input', event => {
+  element('weight-slider').value = event.target.value;
+  render();
+});
+for (const id of ['fairy', 'reserve', ...recipes.map((_, index) => 'yield-' + index)]) {
+  element(id).addEventListener('input', render);
+}
+render();
+</script>
