@@ -10,6 +10,19 @@ h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.05;margin:0 0 16px;letter-spac
 h2{margin:28px 0 12px}p{color:#bdcbbf;margin:0 0 18px}
 .controls,article{background:#1a2520;border:1px solid #35463b;border-radius:14px;padding:20px}
 .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.controls>label{display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:480px){.controls{grid-template-columns:1fr}}
+.recipe-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+.recipe-list li{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#1a2520;border-radius:8px}
+.recipe-list span{flex:1}
+button{font:inherit;color:inherit;background:#26372d;border:1px solid #62786a;border-radius:6px;cursor:pointer;padding:3px 8px}
+button:disabled{opacity:.55;cursor:default}
+.star[aria-pressed=true]{color:#ffda80}
+.card-header{display:flex;align-items:start;gap:8px}
+.card-header h3{flex:1}
+.drag{cursor:grab;touch-action:manipulation}
+article.drop-target{outline:2px solid #bfe58d}
 .wide{grid-column:1/-1}.weight{display:flex;align-items:center;gap:14px;margin-top:8px}
 input[type=range]{width:100%}input[type=number],select{box-sizing:border-box;width:100%;padding:8px;background:#111916;border:1px solid #62786a;border-radius:6px;color:inherit;font:inherit}
 .weight input[type=number]{width:105px;flex:none}label{display:block}small{color:#bdcbbf}
@@ -34,8 +47,11 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 
 <p id="budget" class="wide" aria-live="polite"></p>
 </section>
-<h2>Cooking</h2><div class="cards" id="cooking"></div>
-<h2>Alchemy</h2><div class="cards" id="alchemy"></div>
+<h2>Pinned recipes</h2>
+<div class="cards" id="cards"></div>
+<h2>Recipes</h2>
+<p id="pin-count" aria-live="polite"></p>
+<ul id="recipe-list" class="recipe-list"></ul>
 <details open><summary>How the limits work</summary>
 <p>The calculator divides the usable weight by whichever is heavier per craft, the raw ingredients or the modeled output. Each recipe can fill a separate session. Output estimates exclude byproducts, which are covered by the reserve you set.</p>
 <p>Each output slider estimates the average total of regular and higher-grade items per craft. It starts at 3 and goes up to the listed recipe maximum. Select 100% if crafting stops at your normal limit.</p>
@@ -67,6 +83,16 @@ const fairy = String(saved.fairy ?? 120);
 element('fairy').value = ['100', '105', '110', '115', '120', '125'].includes(fairy) ? fairy : '120';
 element('reserve').value = Math.max(0, Number(saved.reserve ?? 300) || 0);
 
+const recipeNames = recipes.map(([, name]) => name);
+function restoreNames(names, fallback = []) {
+  return [...new Set(Array.isArray(names) ? names.filter(name => recipeNames.includes(name)) : fallback)];
+}
+const pinned = restoreNames(saved.pinned, [recipeNames[0], recipeNames[2], recipeNames[3]]).slice(0, 3);
+const starred = new Set(restoreNames(saved.starred));
+const yields = Object.fromEntries(recipes.map(([, name, , maxYield]) =>
+  [name, clamp(Number(saved.yields?.[name] ?? 3) || 3, 1, maxYield)]));
+let draggedRecipe = null;
+
 function calculate(recipe, budget, estimatedYield) {
   const [, , unitWeight, , ingredients] = recipe;
   const input = ingredients.reduce((sum, [, count, weight]) => sum + count * weight, 0);
@@ -74,17 +100,20 @@ function calculate(recipe, budget, estimatedYield) {
   return {input: input * 10, output, crafts: Math.floor(budget / Math.max(input * 10, output))};
 }
 
-for (const group of ['cooking', 'alchemy']) {
-  element(group).innerHTML = recipes.map(([category, name, , maxYield, ingredients], index) => {
-    if (category !== group) return '';
-    const estimate = clamp(Number(saved.yields?.[name] ?? 3) || 3, 1, maxYield);
-    return `<article><h3>${name}</h3>
+function renderCards() {
+  element('cards').innerHTML = pinned.map(name => {
+    const index = recipeNames.indexOf(name);
+    const [, , , maxYield, ingredients] = recipes[index];
+    const estimate = yields[name];
+    return `<article data-card="${index}"><header class="card-header">
+      <button class="drag" id="drag-${index}" draggable="true" aria-label="Reorder ${name}" title="Drag to reorder or use arrow keys">⠿</button>
+      <h3>${name}</h3><button data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">×</button></header>
       <div class="count" id="count-${index}"></div><div class="stats" id="stats-${index}"></div>
       <label class="yield" for="yield-${index}">Output per craft · <output id="estimate-${index}"></output></label>
       <input aria-label="${name} output per craft" id="yield-${index}" type="range" min="1" max="${maxYield}" step="0.1" value="${estimate}">
       <table aria-label="${name} ingredients"><thead><tr><th>Ingredient</th><th>Per craft</th><th>Session</th></tr></thead>
       <tbody>${ingredients.map(([item, count, weight], itemIndex) =>
-        `<tr><td tabindex="0" title="${format(weight / 100)} LT each" aria-label="${item}, ${format(weight / 100)} LT each">${item}</td>
+        `<tr><td tabindex="0" id="ingredient-${index}-${itemIndex}">${item}</td>
         <td>${count}</td><td id="total-${index}-${itemIndex}"></td></tr>`).join('')}</tbody></table></article>`;
   }).join('');
 }
@@ -95,24 +124,27 @@ function render() {
   const reserve = Math.max(0, Number(element('reserve').value) || 0);
   const limit = Math.round(weight * fairy * 10);
   const budget = Math.max(0, limit - Math.round(1000 * reserve));
-  const yields = {};
   element('budget').textContent = format(limit / 1000) + ' LT threshold · ' + format(budget / 1000) + ' LT usable';
   recipes.forEach((recipe, index) => {
     const [group, name, , , ingredients] = recipe;
-    const estimate = Number(element('yield-' + index).value);
-    yields[name] = estimate;
+    if (!pinned.includes(name)) return;
+    const estimate = yields[name];
     const {input, output, crafts} = calculate(recipe, budget, estimate);
     const time = group === 'cooking' ? ' · ~' + format(Math.round(crafts / 600)) + ' min' : '';
     element('estimate-' + index).textContent = format(estimate);
     element('count-' + index).textContent = format(crafts) + ' crafts';
     element('stats-' + index).textContent = 'Start ' + format(crafts * input / 1000) + ' LT · End ' +
       format(crafts * output / 1000) + ' LT' + time;
-    ingredients.forEach(([, count], itemIndex) => {
+    ingredients.forEach(([item, count, itemWeight], itemIndex) => {
+      const cell = element(`ingredient-${index}-${itemIndex}`);
+      const capacity = Math.floor(budget / (itemWeight * 10));
+      cell.title = `${format(itemWeight / 100)} LT each · Up to ${format(capacity)} if carried alone`;
+      cell.setAttribute('aria-label', `${item}, ${cell.title}`);
       element(`total-${index}-${itemIndex}`).textContent = format(count * crafts);
     });
   });
   try {
-    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, yields}));
+    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, yields, pinned, starred: [...starred]}));
   } catch {
     // The calculator still works when storage is unavailable.
   }
@@ -126,8 +158,103 @@ element('weight').addEventListener('input', event => {
   element('weight-slider').value = event.target.value;
   render();
 });
-for (const id of ['fairy', 'reserve', ...recipes.map((_, index) => 'yield-' + index)]) {
-  element(id).addEventListener('input', render);
+function renderRecipeList() {
+  const ordered = [...recipeNames].sort((a, b) => Number(starred.has(b)) - Number(starred.has(a)));
+  element('pin-count').textContent = `${pinned.length} of 3 recipes pinned`;
+  element('recipe-list').innerHTML = ordered.map(name => {
+    const index = recipeNames.indexOf(name);
+    const active = pinned.includes(name);
+    const favorite = starred.has(name);
+    return `<li><span>${name}</span>
+      <button class="star" data-star="${index}" aria-pressed="${favorite}" aria-label="Star ${name}">${favorite ? '★' : '☆'}</button>
+      <button data-pin="${index}" aria-label="${active ? 'Unpin' : 'Pin'} ${name}" ${!active && pinned.length >= 3 ? 'disabled' : ''}>${active ? 'Unpin' : 'Pin'}</button></li>`;
+  }).join('');
 }
-render();
+
+function refreshCards() {
+  renderCards();
+  renderRecipeList();
+  render();
+}
+
+function togglePin(name) {
+  const index = pinned.indexOf(name);
+  if (index >= 0) pinned.splice(index, 1);
+  else if (pinned.length < 3) pinned.push(name);
+  refreshCards();
+}
+
+function moveCard(name, target) {
+  const from = pinned.indexOf(name);
+  if (from < 0 || target < 0 || target >= pinned.length || from === target) return;
+  pinned.splice(from, 1);
+  pinned.splice(target, 0, name);
+  refreshCards();
+}
+
+element('recipe-list').addEventListener('click', event => {
+  const pin = event.target.closest('[data-pin]');
+  const star = event.target.closest('[data-star]');
+  if (pin) togglePin(recipeNames[pin.dataset.pin]);
+  if (star) {
+    const name = recipeNames[star.dataset.star];
+    if (starred.has(name)) starred.delete(name);
+    else starred.add(name);
+    renderRecipeList();
+    render();
+    element('recipe-list').querySelector(`[data-star="${star.dataset.star}"]`).focus();
+  }
+});
+
+const cards = element('cards');
+cards.addEventListener('click', event => {
+  const button = event.target.closest('[data-unpin]');
+  if (button) togglePin(recipeNames[button.dataset.unpin]);
+});
+cards.addEventListener('input', event => {
+  if (!event.target.id.startsWith('yield-')) return;
+  yields[recipeNames[event.target.id.slice(6)]] = Number(event.target.value);
+  render();
+});
+cards.addEventListener('keydown', event => {
+  const handle = event.target.closest('.drag');
+  const direction = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1}[event.key];
+  if (!handle || !direction) return;
+  event.preventDefault();
+  const name = recipeNames[handle.id.slice(5)];
+  moveCard(name, pinned.indexOf(name) + direction);
+  element(handle.id).focus();
+});
+cards.addEventListener('dragstart', event => {
+  const handle = event.target.closest('.drag');
+  if (!handle) return;
+  draggedRecipe = recipeNames[handle.id.slice(5)];
+  event.dataTransfer.setData('text/plain', draggedRecipe);
+  event.dataTransfer.effectAllowed = 'move';
+});
+function clearDropTarget() {
+  cards.querySelector('.drop-target')?.classList.remove('drop-target');
+}
+cards.addEventListener('dragover', event => {
+  const target = event.target.closest('[data-card]');
+  if (!draggedRecipe || !target) return;
+  event.preventDefault();
+  clearDropTarget();
+  target.classList.add('drop-target');
+});
+cards.addEventListener('drop', event => {
+  const target = event.target.closest('[data-card]');
+  if (!draggedRecipe || !target) return;
+  event.preventDefault();
+  clearDropTarget();
+  const name = draggedRecipe;
+  draggedRecipe = null;
+  moveCard(name, pinned.indexOf(recipeNames[target.dataset.card]));
+});
+cards.addEventListener('dragend', () => {
+  draggedRecipe = null;
+  clearDropTarget();
+});
+for (const id of ['fairy', 'reserve']) element(id).addEventListener('input', render);
+refreshCards();
 </script>
