@@ -52,6 +52,10 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
   .page-header{grid-template-columns:minmax(0,1fr);gap:6px}
   .weight-controls{width:min(100%,290px);box-sizing:border-box;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.batch-summary{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:12px 0 6px}
+.batch-summary .count{margin:0;font-size:1.35rem}
+.duration{font-weight:750;font-size:1.35rem;color:#ffe29e;font-variant-numeric:tabular-nums;white-space:nowrap}
+.duration small{font-size:.75rem;font-weight:600}
 </style>
 <main>
 <header class="page-header">
@@ -254,7 +258,8 @@ function renderCards() {
     return `<article data-card="${index}"><header class="card-header">
       <button class="drag" id="drag-${index}" draggable="true" aria-label="Reorder ${name}" title="Drag to reorder or use arrow keys">⠿</button>
       <h3>${name}</h3><button data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">×</button></header>
-      <div class="count" id="count-${index}"></div><div class="stats" id="stats-${index}"></div>
+      <div class="batch-summary"><div class="count" id="count-${index}"></div><div class="duration"><small>Est.</small> <span id="duration-${index}"></span></div></div>
+      <div class="stats" id="stats-${index}"></div>
       <p class="stats output-estimate" id="estimate-${index}"></p>
       <table aria-label="${name} ingredients"><thead><tr><th>Ingredient</th><th>Per craft</th><th>Session</th></tr></thead>
       <tbody>${ingredients.map(([item, count, weight], itemIndex) =>
@@ -282,13 +287,13 @@ function render() {
     const weightLimit = Math.floor(budget / Math.max(input, output));
     const {crafts, cycles} = estimateBatch(weightLimit, tool.current, rates.mass);
     const seconds = Math.round(cycles * tool.seconds);
-    const time = `~${format(Math.floor(seconds / 60))}m ${seconds % 60}s · ~${format(Math.ceil(cycles))} durability`;
+    element('duration-' + index).textContent = `${format(Math.floor(seconds / 60))}m ${seconds % 60}s`;
     const limitNote = crafts < weightLimit ? ` · Tool limit (weight fits ${format(weightLimit)})` : '';
     const higherNote = higher ? ` + ${format(higher)} higher-grade` : '';
     element('estimate-' + index).textContent = `Avg. ${format(regular)} regular${higherNote} per craft · ~${format(Math.round(crafts * (regular + higher)))} items total · Max ${format(crafts * maxYield)} items (${format(crafts * maxYield * unitWeight / 100)} LT)`;
     element('count-' + index).textContent = format(crafts) + ' crafts';
     element('stats-' + index).textContent = 'Start ' + format(crafts * input / 1000) + ' LT · Est. end ' +
-      format(crafts * output / 1000) + ' LT · ' + time + limitNote;
+      format(crafts * output / 1000) + ' LT · ~' + format(Math.ceil(cycles)) + ' durability' + limitNote;
     ingredients.forEach(([item, count, itemWeight], itemIndex) => {
       const cell = element(`ingredient-${index}-${itemIndex}`);
       const capacity = Math.floor(budget / (itemWeight * 10));
