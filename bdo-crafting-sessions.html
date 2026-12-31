@@ -64,9 +64,10 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 <section class="controls weight-controls" aria-label="Weight settings">
 <div class="wide"><label for="weight-slider">Displayed max weight (LT)</label><div class="weight"><input id="weight-slider" type="range" min="0" max="15000" value="5990"><input id="weight" aria-label="Displayed max weight in LT" type="number" min="0" max="15000" value="5990"></div></div>
 <label>Weight threshold<select id="fairy"><option value="100">100% · normal limit</option><option value="105">105% · Fairy I</option><option value="110">110% · Fairy II</option><option value="115">115% · Fairy III</option><option value="120" selected>120% · Fairy IV</option><option value="125">125% · Fairy V</option></select></label>
-<label class="reserve-label" title="Inventory and byproduct reserve in LT">Reserve (LT)<input id="reserve" type="number" min="0" value="300"></label>
+<label class="reserve-label" title="Inventory and byproduct reserve in LT">Reserve (LT)<input id="reserve" type="number" min="0" step="0.01" value="300" aria-describedby="reserve-minimum"></label>
 
 <p id="budget" class="wide" aria-live="polite"></p>
+<small id="reserve-minimum" class="wide"></small>
 </section>
 </header>
 <div class="tabs" role="tablist" aria-label="Crafting skill">
@@ -90,7 +91,7 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 <ul id="recipe-list" class="recipe-list"></ul>
 </section>
 <details open><summary>How the limits work</summary>
-<p>Batch sizes stay strictly below your weight threshold, even if every craft produces the maximum recipe output. Set the reserve to cover everything else you will carry, including starting inventory and byproducts.</p>
+<p>Batch sizes stay strictly below your weight threshold, even if every craft produces the maximum recipe output. The minimum reserve is 0.5% of your weight threshold after Feathery Steps. Increase it to cover everything else you will carry, including starting inventory and byproducts.</p>
 <p>Mastery uses the bracket at or below your entered value. A mass cook uses one cycle and one durability for ten crafts when at least ten crafts remain. Alchemy uses one craft per cycle. Time and durability use expected crafting cycles.</p>
 <p>Yield estimates assume your skill level unlocks the full recipe yield. The model starts at 2.5 regular items and a 20% higher-grade chance where applicable, then applies mastery bonuses where available. The maximum output is the recipe ceiling. Byproducts count against your reserve.</p>
 <p><a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/cooking-bdo-en/cooking-mastery/">Cooking Mastery table</a> · <a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/alchemy-bdo-en/alchemy-mastery/">Alchemy Mastery table</a></p>
@@ -274,8 +275,14 @@ function renderCards() {
 function render() {
   const weight = clamp(Number(element('weight').value) || 0, 0, 15000);
   const fairy = Number(element('fairy').value);
-  const reserve = Math.max(0, Number(element('reserve').value) || 0);
   const limit = Math.floor(weight * fairy * 10);
+  // Round the half-percent reserve up to a hundredth of an LT.
+  const minimumReserve = Math.ceil(limit / 2000) / 100;
+  const reserveInput = element('reserve');
+  reserveInput.min = minimumReserve;
+  const reserve = Math.max(minimumReserve, Number(reserveInput.value) || 0);
+  if (document.activeElement !== reserveInput) reserveInput.value = reserve;
+  element('reserve-minimum').textContent = `Minimum reserve ${format(minimumReserve)} LT (0.5%)`;
   // Weight is tracked in thousandths of an LT. The threshold itself is unusable.
   const budget = Math.max(0, limit - Math.ceil(1000 * reserve) - 1);
   element('budget').textContent = format(limit / 1000) + ' LT threshold · ' + format(budget / 1000) + ' LT usable';
@@ -415,6 +422,11 @@ cards.addEventListener('dragend', () => {
   clearDropTarget();
 });
 for (const id of ['fairy', 'reserve']) element(id).addEventListener('input', render);
+element('reserve').addEventListener('change', event => {
+  const input = event.target;
+  input.value = Math.max(Number(input.min), Number(input.value) || 0);
+  render();
+});
 const timingInputs = {
   seconds: 'seconds', mastery: 'mastery', durability: 'current', 'max-durability': 'max'
 };
