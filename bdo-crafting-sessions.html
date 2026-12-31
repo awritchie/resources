@@ -94,12 +94,12 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 .footer-batch-row output{color:#ffe29e;font-variant-numeric:tabular-nums}
 .alarm-footer .timer-icon{display:inline-grid;place-items:center;width:25px;height:25px;padding:0}
 #footer-done{font-size:.78rem;padding:3px 6px}
-.alert-controls{position:relative;font-size:.8rem}
-.alert-controls{display:flex;align-items:center;align-self:center}
+.alert-controls{position:relative;margin:0;block-size:25px;align-self:center;flex:0 0 auto;font-size:.8rem}
 .alert-controls summary{list-style:none;display:grid;place-items:center;box-sizing:border-box;width:25px;height:25px;padding:0;border-radius:5px;border:1px solid #465a4c;line-height:1}
 .budget-warning{color:#ffad89;font-weight:700}
 .budget-warning:empty{display:none}
 #footer-durability-warning:empty{display:none}
+.alert-controls summary::-webkit-details-marker{display:none}
 .alert-controls>div{position:absolute;bottom:calc(100% + 8px);right:0;background:#1a2520;border:1px solid #465a4c;border-radius:8px;padding:8px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box}
 .alert-controls select{width:auto;padding:3px}
 .alert-controls input[type=range]{width:76px;margin:0}
@@ -174,7 +174,6 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 <button type="button" class="timer-icon" data-footer-timer="reset" id="footer-reset" title="Reset" aria-label="Reset" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg></button>
 </div>
 <button type="button" id="footer-done" disabled>Batch completed</button>
-</div>
 <details class="alert-controls">
 <summary title="Alert settings" aria-label="Alert settings">⚙</summary>
 <div>
@@ -184,6 +183,7 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 <output id="alert-volume-value" for="alert-volume"></output>
 </div>
 </details>
+</div>
 </div>
 </footer>
 <script>
@@ -875,6 +875,16 @@ element('alert-volume').addEventListener('input', () => {
   render();
 });
 syncAlarmVolume();
+const alertSettings = document.querySelector('.alert-controls');
+document.addEventListener('click', event => {
+  if (alertSettings.open && !alertSettings.contains(event.target)) alertSettings.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !alertSettings.open) return;
+  alertSettings.open = false;
+  alertSettings.querySelector('summary').focus();
+});
+
 const alarmFooter = document.querySelector('.alarm-footer');
 new ResizeObserver(() => {
   document.body.style.setProperty('--alarm-footer-height', alarmFooter.offsetHeight + 'px');
