@@ -105,6 +105,7 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 .alert-controls>div{position:absolute;bottom:calc(100% + 8px);right:0;background:#1a2520;border:1px solid #465a4c;border-radius:8px;padding:8px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box}
 .alert-controls select{width:auto;padding:3px}
 .alert-controls input[type=range]{width:76px;margin:0}
+.alert-controls #start-delay{width:52px;padding:3px}
 #alarm-status:empty{display:none}
 .batch-summary .count{display:flex;align-items:baseline;gap:4px}
 .batch-summary input[type=text],td input.session-quantity{width:8ch;text-align:right;padding:2px 4px;color:inherit;background:#111916;border:1px solid #465a4c;border-radius:5px;font:inherit;font-variant-numeric:tabular-nums}
@@ -120,6 +121,10 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 .footer-projection:hover .projection-tooltip,.footer-projection:focus .projection-tooltip{display:block}
 .projection-tooltip>span{display:block}
 @media(max-width:700px){.projection-tooltip{position:fixed;bottom:var(--alarm-footer-height,48px);left:12px}}
+#delayed-start-dialog{color:#e8eee8;background:#19231d;border:1px solid #718b76;border-radius:14px;text-align:center;padding:20px 32px}
+#delayed-start-dialog::backdrop{background:rgba(0,0,0,.55)}
+#delayed-start-dialog p{margin:0}
+#delayed-start-count{display:block;color:#ffe29e;font-size:4rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;margin:8px 0 14px}
 </style>
 <main>
 <header class="page-header">
@@ -194,6 +199,7 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 <span id="footer-durability-warning" class="budget-warning" role="status"></span>
 <output id="footer-batch-name" aria-live="off">No active batch</output>
 <div class="card-timer" role="group" aria-label="Active batch timer">
+<button type="button" class="timer-icon" data-footer-timer="delay" id="footer-delay" title="Delayed start (5 seconds)" aria-label="Delayed start (5 seconds)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button type="button" class="timer-icon" data-footer-timer="start" id="footer-start" title="Start" aria-label="Start" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg></button>
 <button type="button" class="timer-icon" data-footer-timer="pause" id="footer-pause" title="Pause" aria-label="Pause" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
 <button type="button" class="timer-icon" data-footer-timer="reset" id="footer-reset" title="Reset" aria-label="Reset" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg></button>
@@ -206,11 +212,17 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 <select id="alert-repeat" title="Alarm repeat" aria-label="Alarm repeat"><option value="once">Play once</option><option value="repeat">Until reset</option></select>
 <input id="alert-volume" type="range" min="0" max="100" step="1" value="100" title="Alarm volume" aria-label="Alarm volume">
 <output id="alert-volume-value" for="alert-volume"></output>
+<label title="Delayed start countdown (1–10 seconds)">Start delay <input id="start-delay" type="number" min="1" max="10" step="1" value="5" aria-label="Start delay in seconds"> s</label>
 </div>
 </details>
 </div>
 </div>
 </footer>
+<dialog id="delayed-start-dialog" aria-labelledby="delayed-start-label">
+<p id="delayed-start-label"></p>
+<output id="delayed-start-count" aria-label="Seconds before start" aria-live="off">5</output>
+<button id="cancel-delayed-start" type="button" autofocus>Cancel</button>
+</dialog>
 <script>
 const recipes = [
   ['cooking', 'Fruit Juice', 10, 6, [['Strawberry', 4, 10], ['Sugar', 3, 1], ['Mineral Water', 5, 1], ['Salt', 1, 1]]],
@@ -386,6 +398,7 @@ function expectedCycles(crafts, mass) {
 const batchTimers = recipes.map(() => ({estimate: 0, batchDuration: null, estimatedCost: 0, startWeight: 0, batchStartWeight: null, batchCost: null, remaining: null, endsAt: null, expiredAt: null}));
 let alarmAudio;
 let footerTimer = -1;
+let delayedStart = null;
 let usableWeight = 0;
 let alarmGain;
 const activeTones = new Set();
@@ -393,6 +406,7 @@ const ringingTimers = new Set();
 let nextAlarmAt = 0;
 element('alert-sound').value = ['beeps', 'tone', 'visual'].includes(saved.alertSound) ? saved.alertSound : 'beeps';
 element('alert-repeat').value = saved.alertRepeat === 'repeat' ? 'repeat' : 'once';
+element('start-delay').value = startDelaySeconds(saved.startDelay ?? 5);
 
 element('alert-volume').value = clamp(Number(saved.alertVolume ?? 100) || 0, 0, 100);
 
@@ -412,7 +426,7 @@ function enableAlarmAudio() {
       alarmGain.connect(alarmAudio.destination);
       syncAlarmVolume();
     }
-    alarmAudio.resume().catch(() => {});
+    return alarmAudio.resume().catch(() => {});
   } catch {
     // The timer still announces completion on the page.
   }
@@ -423,25 +437,91 @@ function stopAlarmSound() {
   activeTones.clear();
 }
 
+function scheduleBeep(at, duration) {
+  const tone = alarmAudio.createOscillator();
+  const volume = alarmAudio.createGain();
+  tone.frequency.value = 880;
+  volume.gain.setValueAtTime(0, at);
+  volume.gain.linearRampToValueAtTime(0.18, at + 0.02);
+  volume.gain.linearRampToValueAtTime(0, at + duration);
+  tone.connect(volume);
+  volume.connect(alarmGain);
+  tone.start(at);
+  tone.stop(at + duration);
+  return tone;
+}
+
 function playAlarm() {
   const sound = element('alert-sound').value;
   if (sound === 'visual' || alarmAudio?.state !== 'running') return;
   const start = alarmAudio.currentTime;
   const duration = sound === 'tone' ? 0.8 : 0.24;
   for (const offset of sound === 'tone' ? [0] : [0, 0.32, 0.64]) {
-    const tone = alarmAudio.createOscillator();
-    const volume = alarmAudio.createGain();
-    tone.frequency.value = 880;
-    volume.gain.setValueAtTime(0, start + offset);
-    volume.gain.linearRampToValueAtTime(0.18, start + offset + 0.02);
-    volume.gain.linearRampToValueAtTime(0, start + offset + duration);
-    tone.connect(volume);
-    volume.connect(alarmGain);
+    const tone = scheduleBeep(start + offset, duration);
     activeTones.add(tone);
     tone.onended = () => activeTones.delete(tone);
-    tone.start(start + offset);
-    tone.stop(start + offset + duration);
   }
+}
+
+function canStartTimer(index) {
+  const timer = batchTimers[index];
+  return !delayedStart && timer.endsAt === null &&
+    (footerTimer === -1 || footerTimer === index) &&
+    (timer.remaining ?? timer.estimate) > 0 && !timerBlockReason(index);
+}
+
+function beginTimer(index, startedAt) {
+  const timer = batchTimers[index];
+  const remaining = timer.remaining ?? timer.estimate;
+  timer.batchCost ??= timer.estimatedCost;
+  timer.batchDuration ??= remaining;
+  timer.batchStartWeight ??= timer.startWeight;
+  footerTimer = index;
+  timer.endsAt = startedAt + remaining;
+  timer.remaining = null;
+}
+
+function startDelaySeconds(value = element('start-delay').value) {
+  return clamp(Math.round(Number(value) || 1), 1, 10);
+}
+
+function queueDelayedStart(index) {
+  const delay = startDelaySeconds();
+  const pending = {index, startsAt: Date.now() + delay * 1000, cue: null};
+  delayedStart = pending;
+  element('delayed-start-label').textContent = recipeNames[index] + ' starts in';
+  element('delayed-start-count').textContent = String(delay);
+  element('delayed-start-dialog').showModal();
+  Promise.resolve(enableAlarmAudio()).then(() => {
+    if (delayedStart !== pending || alarmAudio?.state !== 'running') return;
+    const seconds = (pending.startsAt - Date.now()) / 1000;
+    if (seconds > 0) pending.cue = scheduleBeep(alarmAudio.currentTime + seconds, 0.24);
+  });
+}
+
+function cancelDelayedStart() {
+  if (!delayedStart) return;
+  delayedStart.cue?.stop();
+  delayedStart = null;
+  element('delayed-start-dialog').close();
+  refreshTimers();
+}
+
+function refreshDelayedStart(now) {
+  if (!delayedStart) return;
+  const pending = delayedStart;
+  if (now < pending.startsAt) {
+    element('delayed-start-count').textContent = String(Math.ceil((pending.startsAt - now) / 1000));
+    return;
+  }
+  delayedStart = null;
+  element('delayed-start-dialog').close();
+  if (!canStartTimer(pending.index)) {
+    pending.cue?.stop();
+    return;
+  }
+  beginTimer(pending.index, pending.startsAt);
+  if (!pending.cue && alarmAudio?.state === 'running') scheduleBeep(alarmAudio.currentTime, 0.24);
 }
 
 function confirmTimerNavigation(event) {
@@ -506,6 +586,7 @@ function refreshFooterDurability(now) {
 
 function refreshTimers() {
   const now = Date.now();
+  refreshDelayedStart(now);
   const finished = [];
   batchTimers.forEach((timer, index) => {
     if (timer.endsAt !== null && now >= timer.endsAt) {
@@ -517,13 +598,14 @@ function refreshTimers() {
     }
   });
   const runningTimer = batchTimers.findIndex(timer => timer.endsAt !== null);
-  if (runningTimer === -1) window.removeEventListener('beforeunload', confirmTimerNavigation);
+  const delay = startDelaySeconds();
+  const delayLabel = 'Delayed start (' + delay + (delay === 1 ? ' second)' : ' seconds)');
+  if (runningTimer === -1 && !delayedStart) window.removeEventListener('beforeunload', confirmTimerNavigation);
   else window.addEventListener('beforeunload', confirmTimerNavigation);
   batchTimers.forEach((timer, index) => {
     const output = element('timer-' + index);
     if (!output) return;
     const running = index === runningTimer;
-    const locked = footerTimer !== -1 && footerTimer !== index;
     element('recipe-card-' + index).classList.toggle('timer-running', running);
     element('unpin-' + index).disabled = running;
     element('pin-' + index).disabled = running;
@@ -534,14 +616,22 @@ function refreshTimers() {
     start.setAttribute('aria-label', start.title);
     const blocked = timerBlockReason(index);
     if (blocked) start.title = blocked;
-    start.disabled = locked || running || Boolean(blocked) || (timer.remaining ?? timer.estimate) === 0;
+    start.disabled = !canStartTimer(index);
+    const delayButton = element('timer-delay-' + index);
+    delayButton.disabled = start.disabled;
+    delayButton.title = delayLabel;
+    delayButton.setAttribute('aria-label', delayLabel);
     element('timer-pause-' + index).disabled = !running;
     element('timer-reset-' + index).disabled = !running && timer.remaining === null;
   });
   const footerBatch = batchTimers[footerTimer];
   const footerStart = element('footer-start');
   const footerBlocked = footerBatch ? timerBlockReason(footerTimer) : '';
-  footerStart.disabled = !footerBatch || !(footerBatch.remaining > 0) || runningTimer !== -1 || Boolean(footerBlocked);
+  footerStart.disabled = !footerBatch || !(footerBatch.remaining > 0) || !canStartTimer(footerTimer);
+  const footerDelay = element('footer-delay');
+  footerDelay.disabled = footerStart.disabled;
+  footerDelay.title = delayLabel;
+  footerDelay.setAttribute('aria-label', delayLabel);
   footerStart.title = footerBlocked || (footerBatch?.remaining > 0 ? 'Resume' : 'Start');
   footerStart.setAttribute('aria-label', footerStart.title);
   element('footer-pause').disabled = runningTimer === -1;
@@ -586,16 +676,11 @@ function resetBatchTimer(index) {
 function changeTimer(action, index) {
   refreshTimers();
   const timer = batchTimers[index];
-  if (action === 'start' && timer.endsAt === null && (footerTimer === -1 || footerTimer === index)) {
-    const remaining = timer.remaining ?? timer.estimate;
-    if (remaining <= 0 || timerBlockReason(index)) return;
+  if (action === 'delay' && canStartTimer(index)) {
+    queueDelayedStart(index);
+  } else if (action === 'start' && canStartTimer(index)) {
     enableAlarmAudio();
-    timer.batchCost ??= timer.estimatedCost;
-    timer.batchDuration ??= remaining;
-    timer.batchStartWeight ??= timer.startWeight;
-    footerTimer = index;
-    timer.endsAt = Date.now() + remaining;
-    timer.remaining = null;
+    beginTimer(index, Date.now());
   } else if (action === 'pause' && timer.endsAt !== null) {
     timer.remaining = Math.max(0, timer.endsAt - Date.now());
     timer.endsAt = null;
@@ -630,6 +715,7 @@ function renderCards() {
       <footer class="card-actions">
         <div class="card-timer" role="group" aria-label="${name} batch timer">
           <output id="timer-${index}" aria-label="Time remaining" aria-live="off"></output>
+          <button type="button" id="timer-delay-${index}" class="timer-icon" data-timer="delay" data-recipe="${index}" title="Delayed start (5 seconds)" aria-label="Delayed start (5 seconds)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" id="timer-start-${index}" class="timer-icon" data-timer="start" data-recipe="${index}" title="Start" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg></button>
           <button type="button" id="timer-pause-${index}" class="timer-icon" data-timer="pause" data-recipe="${index}" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
           <button type="button" id="timer-reset-${index}" class="timer-icon" data-timer="reset" data-recipe="${index}" title="Reset" aria-label="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg></button>
@@ -716,7 +802,7 @@ function render(editing = null) {
   });
   refreshTimers();
   try {
-    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, timing, customCrafts, starred: [...starred], alertSound: element('alert-sound').value, alertRepeat: element('alert-repeat').value, alertVolume: Number(element('alert-volume').value)}));
+    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, timing, customCrafts, starred: [...starred], alertSound: element('alert-sound').value, alertRepeat: element('alert-repeat').value, alertVolume: Number(element('alert-volume').value), startDelay: startDelaySeconds()}));
   } catch {
     // The calculator still works when storage is unavailable.
   }
@@ -834,7 +920,7 @@ function completeBatch(index) {
   render();
 }
 
-for (const action of ['start', 'pause', 'reset']) {
+for (const action of ['delay', 'start', 'pause', 'reset']) {
   element('footer-' + action).addEventListener('click', () => {
     if (footerTimer !== -1 && !element('footer-' + action).disabled) changeTimer(action, footerTimer);
   });
@@ -989,6 +1075,16 @@ const alarmFooter = document.querySelector('.alarm-footer');
 new ResizeObserver(() => {
   document.body.style.setProperty('--alarm-footer-height', alarmFooter.offsetHeight + 'px');
 }).observe(alarmFooter);
+element('cancel-delayed-start').addEventListener('click', cancelDelayedStart);
+element('delayed-start-dialog').addEventListener('cancel', event => {
+  event.preventDefault();
+  cancelDelayedStart();
+});
+element('start-delay').addEventListener('input', render);
+element('start-delay').addEventListener('change', event => {
+  event.target.value = startDelaySeconds();
+  render();
+});
 setInterval(refreshTimers, 250);
 document.addEventListener('visibilitychange', refreshTimers);
 </script>
