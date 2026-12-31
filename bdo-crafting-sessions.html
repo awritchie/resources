@@ -107,6 +107,10 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 .batch-summary .count{display:flex;align-items:baseline;gap:4px}
 .batch-summary input[type=text],td input.session-quantity{width:8ch;text-align:right;padding:2px 4px;color:inherit;background:#111916;border:1px solid #465a4c;border-radius:5px;font:inherit;font-variant-numeric:tabular-nums}
 .batch-summary input[type=text]{width:8ch;text-align:left}
+.pin-icon{display:inline-grid;place-items:center;padding:3px;min-width:27px;min-height:27px}
+.pin-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.alarm-attention{color:#ffe29e;border-color:#ffe29e;animation:timer-glow 3.5s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.tabs button.alarm-attention{animation:none}}
 </style>
 <main>
 <header class="page-header">
@@ -440,6 +444,20 @@ function timerBlockReason(index) {
   return '';
 }
 
+const normalPageTitle = document.title;
+function refreshAlarmAttention(now) {
+  const batch = batchTimers[footerTimer];
+  const expired = batch && batch.expiredAt !== null;
+  for (const skill of skills) {
+    const attention = expired && recipes[footerTimer][0] === skill && skill !== activeSkill;
+    element(skill + '-tab').classList.toggle('alarm-attention', Boolean(attention));
+  }
+  const hiddenAlarm = expired && document.hidden;
+  const showAlert = hiddenAlarm && Math.floor((now - batch.expiredAt) / 1000) % 2 === 0;
+  const title = showAlert ? '⏰ ' + recipeNames[footerTimer] + ' finished' : normalPageTitle;
+  if (document.title !== title) document.title = title;
+}
+
 function refreshTimers() {
   const now = Date.now();
   const finished = [];
@@ -497,6 +515,7 @@ function refreshTimers() {
   if (finished.length) {
     element('alarm-status').textContent = finished.join(', ') + ' · Timer finished';
   }
+  refreshAlarmAttention(now);
   if (finished.length || (ringingTimers.size && now >= nextAlarmAt)) {
     playAlarm();
     nextAlarmAt = now + 2000;
@@ -537,13 +556,20 @@ function changeTimer(action, index) {
   refreshTimers();
 }
 
+function pinIcon(off) {
+  const shape = off
+    ? '<path d="m9 4 7 0m-1 0v6l3 4v2h-3M6 16v-2l3-4V9m2 7h1v5M3 3l18 18"/>'
+    : '<path d="M9 4h6m-6 0v6l-3 4v2h12v-2l-3-4V4m-3 12v5"/>';
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + shape + '</svg>';
+}
+
 function renderCards() {
   element('cards').innerHTML = pinned.map(name => {
     const index = recipeNames.indexOf(name);
     const [, , , , ingredients] = recipes[index];
     return `<article id="recipe-card-${index}" data-card="${index}"><header class="card-header">
       <button class="drag" id="drag-${index}" draggable="true" aria-label="Reorder ${name}" title="Drag to reorder or use arrow keys">⠿</button>
-      <h3>${name}</h3><button type="button" data-maximize="${index}" title="Recompute max crafts from weight, yield, and durability" aria-label="Recompute max crafts for ${name}">↻</button><button id="unpin-${index}" data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">×</button></header>
+      <h3>${name}</h3><button type="button" data-maximize="${index}" title="Recompute max crafts from weight, yield, and durability" aria-label="Recompute max crafts for ${name}">↻</button><button type="button" class="pin-icon" id="unpin-${index}" data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">${pinIcon(true)}</button></header>
       <div class="batch-summary"><label class="count"><input type="text" inputmode="numeric" id="count-${index}" data-crafts="${index}" aria-label="${name} crafts"> crafts</label><div class="duration"><small>Est.</small> <span id="duration-${index}"></span></div></div>
       <div class="stats" id="stats-${index}"></div>
       <div class="stats budget-warning" id="warning-${index}" role="status"></div>
@@ -626,9 +652,15 @@ function render(editing = null) {
       format(crafts * output / 1000) + ' LT · ~' + format(requestedDurability) + ' durability for full batch' + limitNote;
     ingredients.forEach(([item, count, itemWeight], itemIndex) => {
       const cell = element(`ingredient-${index}-${itemIndex}`);
-      const capacity = Math.floor(budget / (itemWeight * 10));
-      cell.title = `${format(itemWeight / 100)} LT each · Up to ${format(capacity)} if carried alone`;
-      cell.setAttribute('aria-label', `${item}, ${cell.title}`);
+      const rows = [`${format(itemWeight / 100)} LT each`];
+      const percentages = fairy > 100 ? [50, 100, fairy] : [50, 100];
+      for (const percent of percentages) {
+        const capacity = weight * percent / 100;
+        const units = Math.floor(weight * percent / itemWeight);
+        rows.push(`${percent}% max weight — ${format(units)} items (${format(capacity)} LT)`);
+      }
+      cell.title = rows.join('\n');
+      cell.setAttribute('aria-label', item + ', ' + rows.join(', '));
       const quantityField = element(`total-${index}-${itemIndex}`);
       if (editing !== quantityField && document.activeElement !== quantityField) quantityField.value = format(count * crafts);
     });
@@ -663,7 +695,7 @@ function renderRecipeList() {
     const favorite = starred.has(name);
     return `<li><span>${name}</span>
       <button class="star" data-star="${index}" aria-pressed="${favorite}" aria-label="Star ${name}">${favorite ? '★' : '☆'}</button>
-      <button id="pin-${index}" data-pin="${index}" aria-label="${active ? 'Unpin' : 'Pin'} ${name}" ${!active && pinned.length >= 3 ? 'disabled' : ''}>${active ? 'Unpin' : 'Pin'}</button></li>`;
+      <button type="button" class="pin-icon" id="pin-${index}" data-pin="${index}" title="${active ? 'Unpin' : 'Pin'}" aria-label="${active ? 'Unpin' : 'Pin'} ${name}" ${!active && pinned.length >= 3 ? 'disabled' : ''}>${pinIcon(active)}</button></li>`;
   }).join('');
 }
 
