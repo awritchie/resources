@@ -130,7 +130,9 @@ try {state=sanitizeState(JSON.parse(localStorage.getItem(STORAGE_KEY)));} catch 
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
 const allFish=()=>[...marketFish,...state.customFish];
-const selectedFish=()=>{const map=new Map(allFish().map(f=>[f.id,f]));return state.fish.map(id=>map.get(id)).filter(Boolean);};
+const fishRarityOrder=new Map(['Prize','Rare','Large','Common','Custom'].map((grade,index)=>[grade,index]));
+const compareFish=(a,b)=>(fishRarityOrder.get(a.grade)??Infinity)-(fishRarityOrder.get(b.grade)??Infinity)||b.base-a.base||a.name.localeCompare(b.name);
+const selectedFish=()=>{const map=new Map(allFish().map(f=>[f.id,f]));return state.fish.map(id=>map.get(id)).filter(Boolean).sort(compareFish);};
 const number=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
 const shortNumber=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
 const percentText=n=>`${n}%`;
