@@ -436,6 +436,10 @@ body.compact:not(:has(#footer-durability-warning:not(:empty),.alert-controls[ope
 }
 /* Card only in a short, wide window, such as a phone on its side: timer on the left, ingredients on the right, nothing to scroll.
    Ingredients are larger before the batch and the countdown is larger during it. The buttons stay in the same place. */
+#footer-crafts-left{color:#c6f59c;font-variant-numeric:tabular-nums}
+#footer-crafts-left:empty{display:none}
+@media(max-width:600px){#footer-reset-durability:disabled{display:none}}
+.batch-left{display:none}
 .finish-time{display:none}
 @media(min-width:550px) and (max-height:540px),(min-width:800px) and (max-height:620px),(min-width:800px) and (max-height:699px) and (pointer:coarse){
   body.compact{max-width:900px;padding:6px 8px calc(var(--alarm-footer-height,0px) + 6px)}
@@ -475,6 +479,9 @@ body.compact:not(:has(#footer-durability-warning:not(:empty),.alert-controls[ope
   body.compact #alarm-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   body.compact #footer-skill{display:none}
 }
+/* Live crafts and tool count while a batch runs, above the clock. */
+body.compact .batch-active .batch-left:not(:empty){display:block;order:-1;flex:1 0 100%;color:#c6f59c;font-size:1rem;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:center}
+@media(min-width:550px) and (max-height:540px),(min-width:800px) and (max-height:620px),(min-width:800px) and (max-height:699px) and (pointer:coarse){body.compact .batch-active .batch-left:not(:empty){text-align:left}}
 /* The shortest phone windows give up a little of the countdown. */
 @media(min-width:550px) and (max-height:400px){
   body.compact .card-timer output,body.compact .batch-active .card-timer output{font-size:calc(var(--clock-fit,1)*min(15cqi,calc(22vh - var(--alarm-footer-height,0px)*.5)))}
@@ -624,6 +631,7 @@ article.timer-finished .card-actions>button:enabled{color:#111916;background:#ff
 </span>
 </span>
 <span aria-hidden="true">/</span><output id="footer-max-durability" aria-live="off" aria-label="Max tool durability"></output><button id="footer-reset-durability" class="durability-refresh" type="button" title="Reset current durability to max" aria-label="Reset current durability to max"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(24 0) scale(-1 1)" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg><span id="footer-new-tool"></span></button>
+<output id="footer-crafts-left" aria-live="off"></output>
 </div>
 <div id="alarm-status" class="stats" role="status"></div>
 <div id="spoken-status" role="status"></div>
@@ -1712,6 +1720,15 @@ function spokenTime(timer, now) {
 }
 
 const clockTime = new Intl.DateTimeFormat([], {hour: 'numeric', minute: '2-digit'});
+// How far a started batch is, from its clock. Crafts are an average, since mass cooks land by chance.
+function batchLeft(index, now) {
+  const timer = batchTimers[index];
+  if (index !== footerTimer || !timer.batchCost || !timer.batchCrafts || timer.expiredAt !== null) return '';
+  const cycles = Math.min(timer.batchCost, Math.floor(timerElapsed(timer, now) / 1000 / timer.batchCycleTime + 1e-9));
+  const crafts = Math.round(timer.batchCrafts * (1 - cycles / timer.batchCost));
+  return `~${format(crafts)} left · Tool ${format(Math.max(0, timing[recipes[index][0]].current - cycles))}`;
+}
+
 function finishNote(timer, now) {
   if (timer.expiredAt !== null) return 'Finished at ' + clockTime.format(timer.expiredAt);
   if (timer.endsAt !== null) return 'Done at ' + clockTime.format(timer.endsAt);
@@ -1908,6 +1925,7 @@ function refreshTimers() {
     if (output.getAttribute('aria-label') !== timeLabel) output.setAttribute('aria-label', timeLabel);
     output.classList.toggle('long-clock', output.textContent.length > 5);
     setText(element('finish-' + index), finishNote(timer, now));
+    setText(element('left-' + index), batchLeft(index, now));
     output.dataset.finished = String(timer.remaining === 0 && !running);
     const start = element('timer-start-' + index);
     start.title = timer.remaining > 0 && !running ? 'Resume' : 'Start';
@@ -1957,6 +1975,8 @@ function refreshTimers() {
     speak(recipeNames[runningTimer] + ', ' + spokenTime(running, now));
   }
   refreshFooterDurability(now);
+  // The tool's own countdown is already beside it.
+  setText(element('footer-crafts-left'), footerBatch ? batchLeft(footerTimer, now).replace(/ left.*/, ' crafts left') : '');
   refreshUndo();
   refreshAlarmAttention(now);
   keepTimerFocus(delayedFrom && !delayedStart ? delayedFrom : document.activeElement);
@@ -2049,7 +2069,7 @@ function renderCards() {
       <details class="capacity"><summary>How many you can carry</summary><table id="capacity-${index}" aria-label="${name} ingredient capacity"></table><small>Most of one ingredient you can hold at each share of your max weight, carrying nothing else.</small></details>
       <footer class="card-actions">
         <div class="card-timer" role="group" aria-label="${name} batch timer">
-          <output id="timer-${index}" aria-label="Time remaining" aria-live="off"></output><span class="finish-time" id="finish-${index}"></span>
+          <output id="timer-${index}" aria-label="Time remaining" aria-live="off"></output><span class="finish-time" id="finish-${index}"></span><span class="batch-left" id="left-${index}"></span>
           <button type="button" id="timer-delay-${index}" class="timer-icon" data-timer="delay" data-recipe="${index}" title="Delayed start (5 seconds)" aria-label="Delayed start (5 seconds)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" id="timer-start-${index}" class="timer-icon" data-timer="start" data-recipe="${index}" title="Start" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg></button>
           <button type="button" id="timer-pause-${index}" class="timer-icon" data-timer="pause" data-recipe="${index}" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
