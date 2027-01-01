@@ -3,58 +3,66 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BDO crafting sessions</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.6/dist/katex.min.css" integrity="sha384-BEr4uE5jhhMZajMxrUuiDsUH3oYU4Sa5CAHJFgwRcgDPPGPQYWen85GahgSWzGOr" crossorigin="anonymous">
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.6/dist/katex.min.js" integrity="sha384-XiaKOUE+Icv8TQR/khDY2VqGlKBvSNShT4Fj7d5e+K0XvRjP1jhIpNN18oG+Vvd/" crossorigin="anonymous"></script>
+<meta name="description" content="Plan Black Desert Online cooking and alchemy batches around your weight limit, mastery, and tool durability, with a batch timer.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BDO crafting sessions">
+<meta property="og:description" content="Plan Black Desert Online cooking and alchemy batches around your weight limit, mastery, and tool durability, with a batch timer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a2520'/%3E%3Cpath d='M6 14h20v4a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8z' fill='%23bfe58d'/%3E%3Cpath d='M12 10V6m4 4V5m4 5V6' stroke='%23ffe29e' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;background:#111916;color:#e8eee8;accent-color:#bfe58d}
 body{margin:0 auto;padding:clamp(16px,4vw,58px);max-width:1120px}
 h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.05;margin:0 0 16px;letter-spacing:-.045em}
 h2{margin:28px 0 12px}p{color:#bdcbbf;margin:0 0 18px}
 .controls,article{background:#1a2520;border:1px solid #35463b;border-radius:14px;padding:20px}
-.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .controls>label{display:flex;flex-direction:column;justify-content:space-between;gap:4px}
-.controls{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:480px){.controls{grid-template-columns:1fr}}
 .recipe-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
 .recipe-list li{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#1a2520;border-radius:8px}
 .recipe-list span{flex:1}
+.recipe-list li[hidden]{display:none}
+.recipe-filter::placeholder{color:#bdcbbf}
+.recipe-filter{box-sizing:border-box;width:100%;max-width:340px;padding:8px;color:inherit;background:#111916;border:1px solid #62786a;border-radius:6px;font:inherit;font-size:max(16px,1em)}
 button{font:inherit;color:inherit;background:#26372d;border:1px solid #62786a;border-radius:6px;cursor:pointer;padding:3px 8px}
 button:disabled{opacity:.55;cursor:default}
 .star[aria-pressed=true]{color:#ffda80}
 .card-header{display:flex;align-items:start;gap:8px}
 .card-header h3{flex:1}
-.drag{cursor:grab;touch-action:manipulation}
+.drag{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 article.drop-target{outline:2px solid #bfe58d}
-.wide{grid-column:1/-1}.weight{display:flex;align-items:center;gap:14px;margin-top:8px}
+.wide{grid-column:1/-1}.weight{display:flex;align-items:center}
 input[type=range]{width:100%}input[type=number],select{box-sizing:border-box;width:100%;padding:8px;background:#111916;border:1px solid #62786a;border-radius:6px;color:inherit;font:inherit}
-.weight input[type=number]{width:105px;flex:none}label{display:block}small{color:#bdcbbf}
+.weight input[type=number]{flex:none}label{display:block}small{color:#bdcbbf}
 #budget{font-weight:700;color:#c7efa0;margin:0}
 .cards{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 h3{margin:0}.count{color:#c7efa0;font-size:1.65rem;margin-top:8px;font-weight:700}
 .stats{font-size:.88rem;color:#bdcbbf}dl{margin:14px 0 0}dl div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #35463b;padding:5px 0}dd{margin:0;font-variant-numeric:tabular-nums;font-weight:650}
 details{margin-top:24px;color:#bdcbbf}summary{cursor:pointer;color:#e8eee8}details p{margin:10px 0}
-.output-estimate{margin-top:8px}
+.output-estimate{margin:8px 0}.output-estimate b{color:#e8eee8;font-weight:650}
 table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:12px}
 th,td{text-align:right;padding:5px;border-top:1px solid #35463b}
 th:first-child,td:first-child{text-align:left;padding-left:0}
-td[title]{text-decoration:underline dotted;text-underline-offset:3px}
+/* Capacity: how many of each ingredient fit */
+.capacity{margin-top:8px;font-size:.88rem}
+.capacity summary{padding:3px 0}
+.capacity table{margin:4px 0 6px}
+.capacity :is(th,td):not(:first-child){padding:5px 0 5px 6px}
+.capacity th{vertical-align:bottom}
+.capacity th small{display:block;font-weight:400}
+.capacity tbody th{font-weight:400}
 .tabs{display:flex;gap:8px;margin:24px 0 12px}
 .tabs button[aria-selected=true]{background:#bfe58d;color:#111916;border-color:#bfe58d}
 .skill-settings{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
 .skill-settings .controls{grid-template-columns:repeat(2,minmax(0,1fr));min-inline-size:0;margin:0}
+.skill-settings .base-higher-note{align-self:end}
 .skill-settings legend{padding:0 5px;font-weight:700;font-size:1.15rem}
-.cards article.timer-running{border-color:#bfe58d;animation:timer-glow 3.5s ease-in-out infinite}
-@keyframes timer-glow{
-  0%,100%{box-shadow:0 0 4px rgba(191,229,141,.22)}
-  50%{box-shadow:0 0 15px rgba(191,229,141,.48)}
-}
-@media(prefers-reduced-motion:reduce){.cards article.timer-running{animation:none;box-shadow:0 0 6px rgba(191,229,141,.3)}}
 .skill-settings label{font-size:1rem}
 .skill-settings input[type=number]{font-size:1.1rem}
 .instrument{min-inline-size:0;margin:0;padding:0 18px 16px;border:1px solid #35463b;border-radius:14px;background:#1a2520}
-.instrument legend{padding:0 5px;font-weight:700;font-size:1.15rem}
 .durability-pair{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
 .durability-pair input[type=number]{display:block;width:76px;margin-top:4px;color:#e8eee8}
+/* The suggestion arrow would cover four-digit values. */
+#max-durability::-webkit-calendar-picker-indicator{display:none!important}
 .durability-pair .slash{padding-bottom:8px;color:#bdcbbf;font-size:1.1rem}
 .cards article{padding-bottom:9px}
 .card-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:15px}
@@ -64,7 +72,7 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 .card-actions .timer-icon{display:inline-grid;place-items:center;width:24px;height:24px;padding:0}
 .timer-icon svg{width:13px;height:13px;fill:currentColor}
 .timer-icon:hover:enabled{color:#e8eee8;border-color:#8ba695}
-.card-actions button{color:#bdcbbf;background:transparent;border-color:#465a4c;font-size:.75rem;line-height:1.25;padding:3px 6px}
+.card-actions button{color:#bdcbbf;background:transparent;border-color:#465a4c;font-size:.75rem;line-height:1.25;padding:3px 6px;min-height:24px}
 #completion-status:not(:empty){margin-top:10px}
 @media(max-width:760px){.skill-settings{grid-template-columns:1fr}}
 @media(max-width:380px){.skill-settings .controls{grid-template-columns:1fr}}
@@ -75,17 +83,39 @@ td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 .header-settings select{padding:4px}
 .header-settings label{min-width:0}
 @media(max-width:840px){.page-header{grid-template-columns:minmax(0,1fr);gap:10px}}
-
-
 .weight-controls input[type=number],.weight-controls select{padding:4px}
 .weight-controls .weight{gap:7px;margin-top:3px}
 .weight-controls .weight input[type=number]{width:68px}
 .weight-controls .weight input[type=range]{flex:1;min-width:0;margin:0}
 .weight-controls #budget{font-size:.78rem}
 .weight-controls .reserve-label{min-width:0}
+/* Desktop: settings in two slim rows, so the recipe cards start on the first screen */
+@media(min-width:841px){
+  body{padding-top:20px}
+  .page-header{grid-template-columns:minmax(0,1fr);gap:6px}
+  .page-header>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 16px}
+  .page-header h1{font-size:1.7rem;letter-spacing:-.03em;margin:0}
+  .page-header p{margin:0}
+  .header-settings .weight-controls{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr);gap:0 20px;padding:4px 16px 10px}
+  .weight-controls>.wide:first-of-type,.weight-controls>label{grid-column:auto;grid-row:1/3}
+  .weight-controls>#budget{grid-column:4;grid-row:1;align-self:end;font-size:.85rem}
+  .weight-controls>#reserve-minimum{grid-column:4;grid-row:2}
+  main>.setup-guide{margin-top:12px;padding:7px 16px}
+  .tabs{margin:14px 0 6px}
+  .skill-settings .controls{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.2fr);padding:4px 16px 10px}
+  .skill-settings .controls>.wide{align-self:end;padding-bottom:6px}
+  .skill-settings .instrument{padding:4px 16px 10px}
+  .skill-settings legend{font-size:1rem}
+  .skill-settings label{font-size:.88rem}
+  .skill-settings input[type=number]{font-size:1rem;padding:5px 8px}
+  .skill-settings .durability-refresh{margin-bottom:4px}
+  .skill-settings .slash{padding-bottom:4px}
+  #skill-panel>h2{font-size:1.15rem;margin:16px 0 8px}
+  .skill-settings .controls>small{grid-column:1/-1}
+}
 
 .batch-summary{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:12px 0 6px}
-.batch-summary .count{margin:0;font-size:1.35rem}
+.batch-summary .count{display:flex;align-items:baseline;gap:4px;margin:0;font-size:1.35rem}
 .duration{font-weight:750;font-size:1.35rem;color:#ffe29e;font-variant-numeric:tabular-nums;white-space:nowrap}
 .duration small{font-size:.75rem;font-weight:600}
 body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
@@ -98,24 +128,35 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 .alert-controls{position:relative;margin:0;block-size:25px;align-self:center;flex:0 0 auto;font-size:.8rem}
 .alert-controls summary{list-style:none;display:grid;place-items:center;box-sizing:border-box;width:25px;height:25px;padding:0;border-radius:5px;border:1px solid #465a4c;line-height:1}
 .budget-warning{color:#ffad89;font-weight:700}
-.budget-warning:empty{display:none}
-#footer-durability-warning:empty{display:none}
+/* Empty status lines leave the layout but stay in the accessibility tree, so screen readers announce what appears in them. */
+.budget-warning:empty{position:absolute}
 .alert-controls summary::-webkit-details-marker{display:none}
 .alert-controls>div{position:absolute;bottom:calc(100% + 8px);right:0;background:#1a2520;border:1px solid #465a4c;border-radius:8px;padding:8px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box}
 .alert-controls select{width:auto;padding:3px}
 .alert-controls input[type=range]{width:76px;margin:0}
 .alert-controls #start-delay{width:52px;padding:3px}
-#alarm-status:empty{display:none}
-.batch-summary .count{display:flex;align-items:baseline;gap:4px}
-.batch-summary input[type=text],td input.session-quantity{width:8ch;text-align:right;padding:2px 4px;color:inherit;background:#111916;border:1px solid #465a4c;border-radius:5px;font:inherit;font-variant-numeric:tabular-nums}
-.batch-summary input[type=text]{width:8ch;text-align:left}
+#alarm-status:empty{position:absolute}
+#keep-screen-on-label[hidden]{display:none}
+.batch-summary input[type=text],td input.session-quantity{width:8ch;text-align:right;padding:2px 4px;color:inherit;background:#111916;border:1px solid #62786a;border-radius:5px;font:inherit;font-variant-numeric:tabular-nums}
+.batch-summary input[type=text]{width:7ch;text-align:left}
+.batch-summary .count span{font-size:1rem}
+/* Three cards on a narrow desktop: keep count, time and limit values on one line each */
+.cards article{container-type:inline-size}
+@container (max-width:315px){
+  .batch-summary{column-gap:6px}
+  .batch-summary .count,.duration{font-size:1.1rem}
+  .batch-summary .count span{font-size:.85rem}
+  .card-header{gap:6px}
+  .card-header h3{font-size:1rem}
+  .limits .limit{gap:6px}
+}
 .pin-icon{display:inline-grid;place-items:center;padding:3px;min-width:27px;min-height:27px}
 .pin-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-.tabs button.alarm-attention{color:#ffe29e;border-color:#ffe29e;animation:timer-glow 3.5s ease-in-out infinite}
+.tabs button.alarm-attention{color:#ffe29e;border-color:#ffe29e;animation:active-card-glow 3.5s ease-in-out 17}
 @media(prefers-reduced-motion:reduce){.tabs button.alarm-attention{animation:none}}
 .footer-tool{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-right:auto;font-size:.85rem}
 .footer-tool input[type=number]{width:66px;padding:2px 4px}
-.footer-projection{position:relative;color:#ffe29e;font-variant-numeric:tabular-nums;cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+.footer-projection{position:relative;padding:2px 0;color:#ffe29e;font-variant-numeric:tabular-nums;cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
 .projection-tooltip{display:none;position:absolute;bottom:calc(100% + 10px);left:0;z-index:1;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 10px;background:#1a2520;color:#e8eee8;border:1px solid #465a4c;border-radius:8px;text-decoration:none}
 .footer-projection:hover .projection-tooltip,.footer-projection:focus .projection-tooltip{display:block}
 .projection-tooltip>span{display:block}
@@ -132,33 +173,286 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 #batch-summary-dialog p{margin:8px 0}
 .batch-summary-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 #accept-cycle-time{color:#c7efa0}
+.batch-summary-actions .next-batch{flex:1 0 100%;color:#111916;background:#c7efa0;border-color:#c7efa0;font-weight:700}
+.batch-summary-actions .next-batch[hidden]{display:none}
+.batch-summary-actions .next-batch:not([hidden])+.next-batch{color:#c7efa0;background:transparent}
+/* Larger phone text can make this taller than the window, so let it use the width and scroll. The buttons stay in view. */
+@media(max-width:600px),(max-height:540px){
+  #batch-summary-dialog{width:min(580px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 16px);padding:10px 14px;overflow:auto;line-height:1.3}
+  #batch-summary-dialog::after{display:none}
+  #batch-summary-dialog :is(h2,p){margin:0 0 6px}
+  .batch-summary-actions{position:sticky;bottom:-10px;margin-bottom:-10px;padding-bottom:10px;background:#19231d}
+}
 .durability-refresh{display:inline-grid;place-items:center;box-sizing:border-box;width:27px;height:27px;flex:0 0 27px;padding:0}
 .durability-refresh svg{width:15px;height:15px}
+#footer-new-tool:empty{display:none}
+#footer-reset-durability:has(span:not(:empty)){display:inline-flex;align-items:center;gap:6px;width:auto;flex-basis:auto;padding:0 10px}
 .cards article.recipe-selected{border-color:#bfe58d;box-shadow:0 0 10px rgba(191,229,141,.36)}
+.max-button{font-size:.78rem;padding:3px 7px}
 .recipe-title-button{background:none;border:0;padding:0;text-align:left;font:inherit}
-.recipe-title-button:hover{text-decoration:underline;text-underline-offset:3px}
+.recipe-title-button:disabled{opacity:1}
+.recipe-title-button:hover:enabled{text-decoration:underline;text-underline-offset:3px}
+/* A running card glows steadily. A finished one pulses for a minute, by fading a second glow: animating the shadow itself repaints the card every frame. */
+.cards article.timer-running{border-color:#bfe58d;box-shadow:0 0 14px rgba(191,229,141,.53)}
 @keyframes active-card-glow{
   0%,100%{box-shadow:0 0 7px rgba(191,229,141,.38)}
   50%{box-shadow:0 0 21px rgba(191,229,141,.68)}
 }
-@media(prefers-reduced-motion:no-preference){.cards article.timer-running{animation-name:active-card-glow}}
+/* Finished: the whole card turns amber, readable across a desk with the sound off. It flashes for a minute, then stays amber. Hard steps repaint about once a second, a fade would every frame. */
+@keyframes finished-card-flash{50%{background-color:#1a2520}}
+.cards article.timer-finished{background:#5c4508;border-color:#ffe29e;box-shadow:0 0 21px rgba(255,226,158,.6)}
+html:has(body.compact .timer-finished){background:#5c4508}
+@media(prefers-reduced-motion:no-preference){.cards article.timer-finished,html:has(.timer-finished) body.compact #compact-bar,html:has(body.compact .timer-finished){animation:finished-card-flash 1.5s step-end 40}}
+/* Formula */
+#projection-equation math{font-size:1.15em}
+@media(max-width:480px){#projection-equation math{font-size:1em}}
+/* Luck */
+.batch-luck{margin-top:6px}
+.batch-luck button{color:#c7efa0;background:transparent;border-color:#62786a;font-size:.78rem;padding:2px 6px}
+/* Target plan */
+.target-plan{margin-top:14px;padding:12px 20px;background:#1a2520;border:1px solid #35463b;border-radius:14px}
+.target-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px 16px;margin-top:10px}
+.target-fields input{box-sizing:border-box;width:100%;padding:8px;background:#111916;border:1px solid #62786a;border-radius:6px;color:inherit;font:inherit}
+.target-plan #target-status{margin:10px 0 0;color:#c7efa0;font-weight:700}
+.target-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 28px;align-items:start}
+.target-results dl{margin-top:12px;font-size:.88rem}
+.target-results dd{text-align:right}
+.target-results dl:empty{display:none}
+.target-ingredients{min-width:0;overflow-x:auto}
+#target-stock-note{margin:8px 0}
+.target-make{display:flex;align-items:center;gap:6px;color:#bdcbbf;font-size:.8rem;cursor:pointer}
+.target-make input{flex:none;margin:0}
+.target-plan[open]{padding-bottom:16px}
+/* Phones: an ingredient's name gets its own line, so larger text never pushes the last column off the screen. */
+@media(max-width:480px){
+  :is(.capacity,.target-ingredients) tr{display:flex;flex-wrap:wrap;align-items:center;border-top:1px solid #35463b}
+  :is(.capacity,.target-ingredients) :is(th,td){flex:1 1 0;min-width:0;padding-inline:2px 0;border-top:0}
+  :is(.capacity,.target-ingredients) :is(th,td):first-child{flex:0 0 100%;box-sizing:border-box;padding:5px 0 0}
+  .target-ingredients :is(th,td):nth-child(3){flex-grow:1.3}
+  .target-ingredients td:nth-child(2){padding-right:6px}
+  .target-ingredients td input.session-quantity{width:100%}
+  .capacity tbody th small{display:inline;margin-left:6px}
+  .header-settings fieldset{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+}
+/* Undo */
+#undo-completion,#batch-summary-undo{color:#ffe29e}
+#undo-completion{font-size:.78rem;padding:3px 6px}
+/* Focus */
+:focus-visible{outline:3px solid #ffda80;outline-offset:2px}
+main :focus-visible{scroll-margin-block:12px calc(var(--alarm-footer-height,48px) + 12px)}
+/* Forced colors: high-contrast themes drop backgrounds and shadows, which carry these states */
+@media(forced-colors:active){
+  .tabs button[aria-selected=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
+  .cards article:is(.recipe-selected,.timer-running){outline:3px solid Highlight}
+}
+/* Limit bars */
+.limits{display:grid;gap:5px;margin:12px 0 6px}
+.limit{display:grid;grid-template-columns:6em minmax(0,1fr) auto;align-items:center;gap:10px;font-size:.82rem;color:#bdcbbf}
+.limit-value{min-width:7rem;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.limit-value b{color:#e8eee8;font-weight:650}
+.limit-track{height:6px;border-radius:3px;background:#35463b;overflow:hidden}
+.limit-track span{display:block;height:100%;border-radius:3px;background:#7d9485}
+.limit-binding .limit-name{color:#c7efa0;font-weight:700}
+.limit-binding .limit-track span{background:#bfe58d}
+.limit-over .limit-name,.limit-over .limit-value b{color:#ffad89;font-weight:700}
+.limit-over .limit-track span{background:#ffad89}
+@media(forced-colors:active){
+  .limit-track{forced-color-adjust:none;height:8px;box-sizing:border-box;background:Canvas;border:1px solid CanvasText}
+  .limit-track span,.limit-binding .limit-track span,.limit-over .limit-track span{background:CanvasText}
+}
+/* Move settings */
+.transfer textarea{display:block;box-sizing:border-box;width:100%;margin:4px 0 10px;padding:8px;background:#111916;border:1px solid #62786a;border-radius:6px;color:inherit;font:inherit;font-size:max(16px,1em);resize:vertical}
+.transfer button{padding:6px 12px}
+#transfer-status{color:#c7efa0}
+#transfer-status:empty{position:absolute}
+/* Touch reorder: cards fold to their headers in one column while a grip is dragged */
+.cards.reordering{grid-template-columns:minmax(0,1fr);overflow-anchor:none}
+.cards.reordering article>:not(.card-header){display:none}
+/* Touch: touch sizing for phones, tablets and coarse pointers */
+@media(pointer:coarse){
+  html{scroll-padding-bottom:150px}
+  button,summary{touch-action:manipulation}
+  button,.pin-icon{min-height:44px;min-width:44px}
+  /* iOS zooms the page when a focused field is under 16px. */
+  input[type=number],input[type=text],select,td input.session-quantity,.alert-controls select{font-size:max(16px,1em)}
+  input[type=number],select{min-height:44px}
+  input[type=range]{height:44px}
+  .weight-controls .weight input[type=number]{width:max(80px,calc(5.3ch + 10px))}
+  td input.session-quantity{min-height:38px;box-sizing:border-box;width:9ch}
+  .cards article{padding:14px}
+  .card-header{align-items:center}
+  .durability-refresh{flex-basis:44px}
+  .card-timer output{font-size:1rem}
+  .card-actions button{font-size:.9rem;min-height:44px}
+  .capacity summary{padding:11px 0}
+  .target-make{min-height:44px}
+  .target-make input{width:20px;height:20px}
+  .card-actions>button{flex:1 1 130px}
+  main>details>summary,.target-plan>summary{padding:10px 0}
+  .footer-tool label{display:none}
+  .footer-tool input[type=number]{min-height:36px;width:max(66px,calc(4.3ch + 10px))}
+  .durability-pair input[type=number]{width:max(76px,calc(4.3ch + 18px))}
+  .footer-tool button{min-height:36px}
+  .footer-batch-row{gap:6px}
+  #footer-batch-name{font-size:1rem}
+  #footer-done{line-height:1.2}
+  .alert-controls{block-size:auto}
+  .alert-controls summary{width:44px;height:44px}
+  .alert-controls input[type=range]{width:120px}
+  #keep-screen-on-label{padding:12px 0}
+}
+@media(max-width:600px){
+  h1,.page-header p{margin-bottom:8px}.tabs{margin:12px 0 8px}#skill-panel h2{margin:16px 0 8px}
+  .footer-tool,.footer-batch-row{width:100%}
+  .alarm-footer-inner{gap:4px}
+  #footer-batch-name{flex:1 0 100%;line-height:1.3}
+  #footer-done{flex:1 1 0;min-width:80px}
+}
+@media(max-height:500px) and (pointer:coarse){
+  .alarm-footer button,.alert-controls summary,.footer-tool input[type=number]{min-height:36px;min-width:36px}
+  .alert-controls summary{width:36px;height:36px}
+}
+/* Settings toggle: small screens can fold the settings away so the recipes come first */
+#settings-toggle{display:none}
+@media(max-width:840px),(max-width:960px) and (pointer:coarse){
+  #settings-toggle{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;width:100%;box-sizing:border-box;min-height:44px;padding:6px 14px;text-align:left}
+  #settings-toggle strong::before{content:'▾ '}
+  #settings-toggle[aria-expanded=false] strong::before{content:'▸ '}
+  #settings-toggle span{color:#c7efa0;font-size:.85rem}
+  #settings-toggle[aria-expanded=true] span{display:none}
+  .settings-closed :is(.header-settings,.setup-guide,.skill-settings,.page-header p){display:none}
+  .settings-closed .page-header{display:block}
+  .settings-closed .tabs{margin-top:12px}
+}
+/* Setup guide */
+.setup-guide{margin:20px 0 0;padding:12px 18px;background:#1a2520;border:1px solid #62786a;border-radius:14px}
+.setup-guide summary{font-weight:700}
+.setup-steps{margin:8px 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px 24px;font-size:.88rem;line-height:1.35}
+.setup-steps button{display:flex;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;text-align:left;margin-bottom:4px;color:#e8eee8;font-weight:650}
+.setup-steps output{color:#c7efa0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.setup-guide p{margin:8px 0;font-size:.88rem}
+.setup-guide small{display:block;margin-top:8px}
+@media(max-width:600px){.setup-guide{margin-top:12px;padding:10px 12px}.setup-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;font-size:.8rem}.setup-steps button{flex-direction:column;gap:0;padding:4px 8px}}
+.setup-guide a{color:#c7efa0}
+/* Card only: one recipe card in a small window beside the game */
+#compact-on{padding:3px 12px;font-size:.9rem}
+@media(max-width:840px),(max-width:960px) and (pointer:coarse){
+  .page-header>div:first-child{display:flex;flex-wrap:wrap;align-items:stretch;gap:0 8px}
+  .page-header :is(h1,p){flex:0 0 100%}
+  #settings-toggle{flex:1;width:auto}
+}
+#compact-bar{display:none;gap:8px;margin-bottom:8px}
+#compact-bar>select{flex:1;min-width:0;padding:5px 8px}
+#compact-bar button{flex:none}
+body.compact{max-width:460px;padding:8px 8px calc(var(--alarm-footer-height,0px) + 8px)}
+body.compact #compact-bar{display:flex}
+body.compact main>:not(#compact-bar,#skill-panel),body.compact #skill-panel>:not(#cards,#completion-status){display:none}
+/* Out of sight but still announced: what a finished batch or a tool reset changed. */
+body.compact #completion-status{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body.compact #cards{grid-template-columns:minmax(0,1fr)}
+body.compact article:not(.compact-shown),body.compact article :is(.drag,.pin-icon,.capacity){display:none}
+body.compact article{padding:12px}
+/* Alert settings move up here from the hidden footer row. */
+#compact-bar{position:relative}
+#compact-bar .alert-controls{position:static}
+#compact-bar .alert-controls>div{position:absolute;top:calc(100% + 8px);bottom:auto;z-index:2;max-width:100%}
+body.compact .alarm-footer{padding-block:0}
+body.compact .alarm-footer:not(:has(#sound-notice:not(:empty),#undo-completion:not([hidden]),#footer-durability-warning:not(:empty))){border-top:0}
+body.compact .footer-batch-row>:not(#undo-completion,#footer-durability-warning){display:none}
+/* A worn-out tool blocks the next batch, so its reset button comes back at 0. */
+body.compact .alarm-footer:not(:has(#footer-durability-warning:not(:empty))) .footer-tool{display:none}
+/* Windows too short for the whole card keep its name and timer on screen while the middle scrolls. */
+@media(min-height:621px),(min-height:541px) and (max-width:799px),(min-height:501px) and (max-width:549px){
+  body.compact #compact-bar{position:sticky;z-index:2;top:0;margin:-8px -8px 0;padding:8px;background:#111916}
+  html:has(.timer-finished) body.compact #compact-bar{background:#5c4508}
+  body.compact .card-actions{position:sticky;z-index:1;bottom:var(--alarm-footer-height,0px);margin:7px 0 -9px;padding:8px 0 9px;background:inherit}
+}
+/* Card only in a short, wide window, such as a phone on its side: timer on the left, ingredients on the right, nothing to scroll.
+   Ingredients are larger before the batch and the countdown is larger during it. The buttons stay in the same place. */
+.finish-time{display:none}
+@media(min-width:550px) and (max-height:540px),(min-width:800px) and (max-height:620px){
+  body.compact{max-width:900px;padding:6px 8px calc(var(--alarm-footer-height,0px) + 6px)}
+  body.compact #compact-bar{height:44px;margin-bottom:6px}
+  body.compact #compact-bar>:is(select,button){height:44px;min-height:0;padding-block:0;line-height:1}
+  body.compact #compact-recipe{min-height:44px;font-size:1.35rem;font-weight:700;opacity:1;color:#e8eee8;-webkit-text-fill-color:currentColor}
+  body.compact article.compact-shown{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,auto) minmax(0,1fr) fit-content(48%);gap:0 16px;box-sizing:border-box;min-height:calc(100dvh - var(--alarm-footer-height,0px) - 62px);padding:8px 12px}
+  body.compact article.batch-active{grid-template-columns:minmax(0,auto) minmax(0,1fr) fit-content(40%)}
+  body.compact article :is(h3,.limits,.stats:not(.budget-warning),.duration,thead,td:nth-child(2)){display:none}
+  body.compact .batch-summary{grid-area:1/1/auto/span 2;max-width:calc(100% - 54px);margin:0;white-space:nowrap;overflow:hidden}
+  body.compact .batch-summary .count{white-space:nowrap}
+  body.compact .batch-summary .count{font-size:1.6rem}
+  body.compact .batch-summary .count input{width:5.2ch}
+  body.compact .card-header{grid-area:1/2;justify-self:end;align-self:center}
+  body.compact article .budget-warning{grid-area:2/1/auto/span 2;line-height:1.2}
+  body.compact article table{grid-area:1/3/span 3;align-self:center;margin:0;font-size:calc(var(--table-fit,1)*1.15rem);line-height:1.2}
+  body.compact article tr:first-child td{border-top:0}
+  body.compact td input.session-quantity{width:6.9ch;min-height:clamp(32px,calc((100dvh - var(--alarm-footer-height,0px))/5 - 29px),44px);font-size:calc(var(--table-fit,1)*1.35rem);font-weight:700}
+  body.compact .batch-active table{font-size:calc(var(--table-fit,1)*1rem)}
+  body.compact .batch-active td input.session-quantity{font-size:calc(var(--table-fit,1)*1.1rem)}
+  body.compact .card-actions{grid-area:3/1/auto/span 2;flex-flow:column;align-items:stretch;justify-content:flex-end;gap:6px;margin:0}
+  body.compact .card-actions>button{flex:none;min-height:44px;font-size:1rem}
+  body.compact .card-timer{flex:1;align-content:flex-end;gap:6px}
+  body.compact .card-timer output{flex:1 0 100%;min-width:0;font-size:calc(var(--clock-fit,1)*min(15cqi,calc(28vh - var(--alarm-footer-height,0px)*.5)));font-weight:700;line-height:1;letter-spacing:-.03em;white-space:nowrap}
+  body.compact .batch-active .card-timer output{font-size:calc(var(--clock-fit,1)*min(20cqi,calc(31vh - var(--alarm-footer-height,0px)*.7)))}
+  body.compact .card-timer output.long-clock{font-size:calc(var(--clock-fit,1)*min(11.5cqi,calc(28vh - var(--alarm-footer-height,0px)*.5)))}
+  body.compact .batch-active .card-timer output.long-clock{font-size:calc(var(--clock-fit,1)*min(15.5cqi,calc(31vh - var(--alarm-footer-height,0px)*.7)))}
+  body.compact .finish-time{display:block;flex:1 0 100%;min-height:1.3em;font-size:1.1rem;line-height:1.3;color:#e8eee8}
+  body.compact .batch-active .finish-time{font-size:1.4rem}
+  body.compact .finish-time:empty{display:none}
+  body.compact .card-actions .timer-icon{flex:0 0 48px;height:44px}
+  body.compact .card-actions .timer-icon svg{width:20px;height:20px}
+  body.compact .alarm-footer :is(.footer-tool,.footer-batch-row){width:auto}
+  /* The amber card already says it, and a worn-out tool's controls fit one row without the skill name. */
+  body.compact #alarm-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  body.compact #footer-skill{display:none}
+}
+/* The shortest phone windows give up a little of the countdown. */
+@media(min-width:550px) and (max-height:400px){
+  body.compact .card-timer output,body.compact .batch-active .card-timer output{font-size:calc(var(--clock-fit,1)*min(15cqi,calc(22vh - var(--alarm-footer-height,0px)*.5)))}
+}
+/* One character crafts one thing at a time, so only the active batch shows timer buttons. */
+.cards:has(.batch-active) article:not(.batch-active) .card-actions{visibility:hidden}
+/* Tall windows, such as an unfolded phone, have room for a countdown that reads at a distance. */
+@media(min-height:700px) and (min-width:600px){
+  body.compact .card-timer{flex:1 0 100%}
+  body.compact .card-timer output{flex:1;font-size:2.6rem;font-weight:700;line-height:1.1}
+}
+/* When time is up, the next step stands out. */
+article.timer-finished .card-actions>button:enabled{color:#111916;background:#ffe29e;border-color:#ffe29e;font-weight:700}
 </style>
 <main>
+<div id="compact-bar"><select id="compact-recipe" aria-label="Recipe shown"></select><button type="button" id="compact-off">Full view</button></div>
 <header class="page-header">
 <div><h1>BDO crafting sessions</h1>
-<p>Plan a batch around your weight, recipe yield, and tool durability.</p></div>
+<p>Plan a batch around your weight, recipe yield, and tool durability.</p>
+<button type="button" id="settings-toggle" aria-expanded="true"><strong>Settings</strong> <span id="settings-summary"></span></button>
+<button type="button" id="compact-on" title="Hide everything except one recipe card, for a small window beside the game">Card only</button></div>
 <div class="header-settings">
 <fieldset class="controls weight-controls">
 <legend>Weight settings</legend>
 <div class="wide"><label for="weight-slider">Displayed max weight (LT)</label><div class="weight"><input id="weight-slider" type="range" min="500" max="10000" value="5990"><input id="weight" aria-label="Displayed max weight in LT" type="number" min="500" max="10000" value="5990"></div></div>
-<label>Weight threshold<select id="fairy"><option value="100">100% · normal limit</option><option value="105">105% · Fairy I</option><option value="110">110% · Fairy II</option><option value="115">115% · Fairy III</option><option value="120" selected>120% · Fairy IV</option><option value="125">125% · Fairy V</option></select></label>
+<label>Weight limit<select id="fairy"><option value="100">100% · No fairy bonus</option><option value="105">105% · Fairy I</option><option value="110">110% · Fairy II</option><option value="115">115% · Fairy III</option><option value="120" selected>120% · Fairy IV</option><option value="125">125% · Fairy V</option></select></label>
 <label class="reserve-label" title="Inventory and byproduct reserve in LT">Reserve (LT)<input id="reserve" type="number" min="0" step="0.01" value="300" aria-describedby="reserve-minimum"></label>
 
-<p id="budget" class="wide" aria-live="polite"></p>
+<p id="budget" class="wide"></p>
 <small id="reserve-minimum" class="wide"></small>
 </fieldset>
 </div>
 </header>
+<details id="setup-guide" class="setup-guide"><summary id="setup-title"></summary>
+<p>Select each number to replace it with yours.</p>
+<ol class="setup-steps">
+<li><button type="button" data-setup-field="weight">1. Max weight <output id="setup-weight"></output></button>The maximum, not what you carry now.</li>
+<li><button type="button" data-setup-field="fairy">2. Weight limit <output id="setup-fairy"></output></button>Use 100%, or more if your fairy has Feathery Steps. Its icon is usually at the top left in game.</li>
+<li><button type="button" data-setup-field="reserve">3. Reserve <output id="setup-reserve"></output></button>Room for what you already carry, plus byproducts.</li>
+<li><button type="button" data-setup-field="mastery"><span id="setup-mastery-label"></span> <output id="setup-mastery"></output></button>In game: press P, then Life Skill.</li>
+<li><button type="button" data-setup-field="durability">5. Tool durability <output id="setup-durability"></output></button>What your tool has left, and its maximum.</li>
+<li><button type="button" data-setup-field="seconds">6. Time per cycle <output id="setup-seconds"></output></button>Time one crafting action in game.</li>
+</ol>
+<p>Steps 4 to 6 are separate for Cooking and Alchemy. Then pin up to three recipes per tab in the Recipes list.</p>
+<button type="button" id="setup-close">Close guide</button>
+<small>Sources: <a href="https://garmoth.com/guides/post/fairy-laila-companion">Feathery Steps ranks</a> · <a href="https://www.blackdesertfoundry.com/life-skill-mastery/">where mastery is shown</a></small>
+</details>
 <div class="tabs" role="tablist" aria-label="Crafting skill">
 <button id="cooking-tab" type="button" role="tab" aria-controls="skill-panel" data-skill="cooking">Cooking</button>
 <button id="alchemy-tab" type="button" role="tab" aria-controls="skill-panel" data-skill="alchemy">Alchemy</button>
@@ -169,6 +463,8 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 <legend>Speed &amp; Mastery</legend>
 <label><span id="time-label">Cooking time per cycle (seconds)</span><input id="seconds" type="number" min="0.9" step="0.1"></label>
 <label><span id="mastery-label">Cooking Mastery</span><input id="mastery" type="number" min="0" max="3000" step="1"></label>
+<label>Base higher-grade (%)<input id="base-higher" type="number" min="0" max="100" step="any" aria-describedby="base-higher-note"></label>
+<small id="base-higher-note" class="base-higher-note">Chance before mastery. 20% is a guess: adjust it until the card's higher-grade count matches your batches.</small>
 <small id="mastery-summary" class="wide"></small>
 </fieldset>
 <fieldset class="instrument">
@@ -176,24 +472,52 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 <div class="durability-pair">
 <label>Current<input id="durability" type="number" min="0" step="1"></label>
 <span class="slash" aria-hidden="true">/</span>
-<label>Max<input id="max-durability" type="number" min="1" step="1"></label>
+<label>Max<input id="max-durability" type="number" min="1" step="1" list="cooking-tools"></label>
 <button id="reset-durability" class="durability-refresh" type="button" title="Reset current durability to max" aria-label="Reset current durability to max"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(24 0) scale(-1 1)" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg></button>
 </div>
+<!-- The tools most players use. Any other number can still be typed. -->
+<datalist id="cooking-tools"><option value="900" label="Advanced"></option><option value="5000" label="Supreme"></option><option value="3000" label="Morning Light Traditional"></option></datalist>
+<datalist id="alchemy-tools"><option value="900" label="Advanced"></option><option value="5000" label="Supreme"></option></datalist>
 </fieldset>
 </div>
 <div id="completion-status" role="status"></div>
 
 <h2>Pinned recipes</h2>
 <div class="cards" id="cards"></div>
+<details id="target-plan" class="target-plan"><summary>Plan a target amount</summary>
+<div class="target-fields">
+<label>Recipe<select id="target-recipe"></select></label>
+<label>Regular items wanted<input id="target-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="5,000"></label>
+</div>
+<p id="target-status" role="status"></p>
+<div class="target-results">
+<dl id="target-results"></dl>
+<div class="target-ingredients"><table aria-label="Ingredients for target"><thead><tr><th>Ingredient</th><th>Total</th><th>Have</th><th>Still need</th></tr></thead><tbody id="target-stock"></tbody></table>
+<p id="target-stock-note" class="stats"></p></div>
+<small class="wide">Based on average yields. Each tool runs to 0, and new ones start at your Max durability. Time excludes reloading. Update Have yourself after a batch.</small>
+</div>
+</details>
 <h2>Recipes</h2>
 <p id="pin-count" aria-live="polite"></p>
+<input id="recipe-filter" class="recipe-filter" type="search" placeholder="Filter by recipe or ingredient" aria-label="Filter recipes" autocomplete="off">
 <ul id="recipe-list" class="recipe-list"></ul>
 </section>
-<details open><summary>How the limits work</summary>
-<p>Use Batch completed after a batch to deduct its estimated durability use. Batch sizes keep starting weight and estimated average ending weight below your weight threshold. Actual yields can vary. The minimum reserve is 1% of your weight threshold after Feathery Steps. Increase it to cover everything else you will carry, including starting inventory and byproducts.</p>
-<p>Mastery uses the bracket at or below your entered value. A mass cook uses one cycle and one durability for ten crafts when at least ten crafts remain. Alchemy uses one craft per cycle. Time and durability use expected crafting cycles.</p>
-<p>Yield estimates assume your skill level unlocks the full recipe yield. The model starts at 2.5 regular items and a 20% higher-grade chance where applicable, then applies mastery bonuses where available. The maximum output is the recipe ceiling. Byproducts count against your reserve.</p>
+<details><summary>How the limits work</summary>
+<p><b>Weight.</b> Max weight × your fairy's percentage is the weight limit. The limit minus your reserve is usable weight. A batch's starting weight and average ending weight both stay under it. The reserve is at least 1% of the limit, and has to cover everything else you carry, byproducts included.</p>
+<p><b>Cycles.</b> One cycle is one crafting action and uses one durability. It makes one craft, or ten when a mass cook lands and at least ten crafts remain. Alchemy has no mass crafting here.</p>
+<p><b>Yield.</b> Averages start at 2.5 regular items per craft plus your base higher-grade chance where the recipe has one, then add the bonus for your mastery bracket (every 50 points, rounded down). They assume your skill level unlocks the full recipe yield.</p>
+<p><b>Luck.</b> Maximum batches are planned on averages, so about half end over the limit that sets their size. A Luck line appears when more than 1 batch in 20 would go over by 1 LT or more, or run out of durability. It assumes a mass cook shares one yield roll between its ten crafts, which is the cautious case.</p>
+<p><b>Not confirmed in game:</b> how a mass cook rolls its yield, whether crafting stops at your weight limit, and the 20% base higher-grade chance. <a href="https://www.blackdesertfoundry.com/cooking-guide/">Black Desert Foundry</a> lists 15% to 30% by cooking level, but only for yellow-grade meals. The Luck line does not cover these unknowns.</p>
 <p><a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/cooking-bdo-en/cooking-mastery/">Cooking Mastery table</a> · <a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/alchemy-bdo-en/alchemy-mastery/">Alchemy Mastery table</a></p>
+<p>Recipe quantities and item weights: <a href="https://bdocodex.com/us/recipes/">BDO Codex</a> · <a href="https://bdolytics.com/en/db/recipes">Bdolytics</a> · <a href="https://www.invenglobal.com/blackdesertonline/item/detail/5007">Inven Global</a> (Monk's Branch weight). Suggested tool durability: BDO Codex (<a href="https://bdocodex.com/us/item/3719">Advanced</a>, <a href="https://bdocodex.com/us/item/3749">Morning Light</a>), Inven Global (<a href="https://www.invenglobal.com/blackdesertonline/item/detail/3703">alchemy Advanced</a>) and Black Desert Foundry (<a href="https://www.blackdesertfoundry.com/cooking-guide/">Supreme cooking</a>). Supreme alchemy is player-reported. Grain, fruit, flower, vegetable, meat, and blood ingredients show one example from their group. Maximum yields assume up to 4 regular items, plus up to 2 higher-grade items where the recipe has one.</p>
+</details>
+<details id="transfer" class="transfer"><summary>Move settings to another device</summary>
+<p>Settings are saved only in this browser. To use them on your phone or another PC, copy the code, open this page there, and paste it below.</p>
+<p><button type="button" id="transfer-copy">Copy settings code</button></p>
+<label for="transfer-code">Code from another device</label>
+<textarea id="transfer-code" rows="3" maxlength="20000" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="transfer-status"></textarea>
+<p id="transfer-status" role="status"></p>
+<button type="button" id="transfer-load" disabled>Replace settings on this device</button>
 </details>
 </main>
 <footer class="alarm-footer" aria-label="Batch timer and alert settings">
@@ -202,18 +526,20 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 <strong id="footer-skill"></strong><label for="footer-current-durability">Durability</label>
 <input id="footer-current-durability" type="number" min="0" step="1" aria-label="Current tool durability">
 <span class="footer-projection" id="footer-projection" tabindex="0" aria-describedby="projection-tooltip" hidden>
-<output id="footer-projected-durability"></output>
+<output id="footer-projected-durability" aria-live="off"></output>
 <span class="projection-tooltip" id="projection-tooltip" role="tooltip">
-<span id="projection-equation">Projected = current − completed cycles (rounded down, minimum 0)</span>
+<span id="projection-equation"><math aria-label="Projected = current − completed cycles (rounded down, minimum 0)"><msub><mi>D</mi><mi>projected</mi></msub><mo>=</mo><mi>max</mi><mrow><mo>(</mo><mn>0</mn><mo>,</mo><msub><mi>D</mi><mi>current</mi></msub><mo>−</mo><mrow><mo>⌊</mo><mfrac><msub><mi>t</mi><mi>elapsed</mi></msub><msub><mi>t</mi><mi>cycle</mi></msub></mfrac><mo>⌋</mo></mrow><mo>)</mo></mrow></math></span>
 <span id="projection-rate"></span>
 <span id="projection-elapsed"></span>
 </span>
 </span>
-<span aria-hidden="true">/</span><output id="footer-max-durability" aria-label="Max tool durability"></output><button id="footer-reset-durability" class="durability-refresh" type="button" title="Reset current durability to max" aria-label="Reset current durability to max"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(24 0) scale(-1 1)" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg></button>
+<span aria-hidden="true">/</span><output id="footer-max-durability" aria-live="off" aria-label="Max tool durability"></output><button id="footer-reset-durability" class="durability-refresh" type="button" title="Reset current durability to max" aria-label="Reset current durability to max"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(24 0) scale(-1 1)" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg><span id="footer-new-tool"></span></button>
 </div>
 <div id="alarm-status" class="stats" role="status"></div>
+<div id="sound-notice" class="stats budget-warning" role="status"></div>
 <div class="footer-batch-row" role="group" aria-label="Active batch">
 <span id="footer-durability-warning" class="budget-warning" role="status"></span>
+<button type="button" id="undo-completion" hidden>Undo completion</button>
 <output id="footer-batch-name" aria-live="off">No active batch</output>
 <div class="card-timer" role="group" aria-label="Active batch timer">
 <button type="button" class="timer-icon" data-footer-timer="delay" id="footer-delay" title="Delayed start (5 seconds)" aria-label="Delayed start (5 seconds)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -223,25 +549,32 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 </div>
 <button type="button" id="footer-done" disabled>Batch completed</button>
 <details class="alert-controls">
-<summary title="Alert settings" aria-label="Alert settings">⚙</summary>
+<summary title="Alert settings" aria-label="Alert settings">⚙&#xFE0E;</summary>
 <div>
 <select id="alert-sound" title="Alert sound" aria-label="Alert sound"><option value="beeps">Three beeps</option><option value="tone">Long beep</option><option value="visual">Visual only</option></select>
-<select id="alert-repeat" title="Alarm repeat" aria-label="Alarm repeat"><option value="once">Play once</option><option value="repeat">Until reset</option></select>
+<select id="alert-repeat" title="Alarm repeat" aria-label="Alarm repeat"><option value="once">Play once</option><option value="repeat">Repeat</option></select>
 <input id="alert-volume" type="range" min="0" max="100" step="1" value="100" title="Alarm volume" aria-label="Alarm volume">
 <output id="alert-volume-value" for="alert-volume"></output>
+<button type="button" id="alert-test">Test sound</button>
 <label title="Delayed start countdown (1–10 seconds)">Start delay <input id="start-delay" type="number" min="1" max="10" step="1" value="5" aria-label="Start delay in seconds"> s</label>
+<label id="keep-screen-on-label" title="A sleeping phone can silence the alarm. Uses more battery."><input id="keep-screen-on" type="checkbox"> Keep screen on while a timer runs<span id="keep-screen-on-status" class="budget-warning" role="status"></span></label>
 </div>
 </details>
 </div>
 </div>
 </footer>
-<dialog id="batch-summary-dialog" aria-labelledby="batch-summary-name">
+<dialog id="batch-summary-dialog" aria-labelledby="batch-summary-name" aria-describedby="batch-summary-observed batch-summary-proposed">
 <h2 id="batch-summary-name"></h2>
 <p id="batch-summary-observed"></p>
 <p id="batch-summary-proposed"></p>
+<p id="batch-summary-stopped" hidden></p>
 <form method="dialog" class="batch-summary-actions">
+<button id="new-tool-next" class="next-batch" type="button" hidden>Start with new tool</button>
+<button id="start-next" class="next-batch" type="button" hidden></button>
+<button id="batch-summary-undo" type="button">Undo</button>
 <button value="dismiss" autofocus>Keep current time</button>
 <button id="accept-cycle-time" type="button">Accept cycle time</button>
+<button id="stopped-early" type="button" hidden></button>
 </form>
 </dialog>
 <dialog id="delayed-start-dialog" aria-labelledby="delayed-start-label">
@@ -259,27 +592,92 @@ const recipes = [
   ['cooking', 'Vinegar', 1, 4, [['Wheat', 1, 10], ['Strawberry', 1, 10], ['Leavening Agent', 1, 1], ['Sugar', 1, 1]]],
   ['alchemy', 'Clear Liquid Reagent', 10, 4, [['Sunrise Herb', 1, 10], ['Purified Water', 1, 10], ['Wild Grass or Weeds', 1, 10], ['Salt', 1, 1]]],
   ['alchemy', 'Pure Powder Reagent', 10, 4, [['Silver Azalea', 1, 10], ['Purified Water', 1, 10], ['Wild Grass or Weeds', 1, 10], ['Sugar', 1, 1]]],
-  ['alchemy', 'Resurrection Elixir', 20, 6, [['Sunrise Herb', 3, 10], ['Purified Water', 3, 10], ['Clear Liquid Reagent', 1, 10], ['HP Potion (Small)', 2, 20]]]
+  ['alchemy', 'Resurrection Elixir', 20, 6, [['Sunrise Herb', 3, 10], ['Purified Water', 3, 10], ['Clear Liquid Reagent', 1, 10], ['HP Potion (Small)', 2, 20]]],
+  ['cooking', 'Honey Wine', 10, 6, [['Cooking Honey', 3, 10], ['Essence of Liquor', 2, 1], ['Mineral Water', 6, 1], ['Sugar', 2, 1]]],
+  ['cooking', 'Pickled Vegetables', 10, 6, [['Cabbage', 8, 10], ['Vinegar', 4, 1], ['Leavening Agent', 2, 1], ['Sugar', 2, 1]]],
+  ['cooking', 'Tea With Fine Scent', 10, 6, [['Sunflower', 4, 10], ['Strawberry', 4, 10], ['Mineral Water', 7, 1], ['Cooking Honey', 3, 10]]],
+  ['cooking', 'Meat Stew', 10, 6, [['Pork', 5, 3], ['Wheat Flour', 2, 10], ['Cooking Wine', 2, 1], ['Mineral Water', 3, 1]]],
+  ['alchemy', "Sinner's Blood", 10, 4, [['Deer Blood', 2, 10], ['Powder of Flame', 1, 10], ['Bloody Tree Knot', 1, 10], ['Clear Liquid Reagent', 1, 10]]],
+  ['alchemy', "Clown's Blood", 10, 4, [['Wolf Blood', 2, 10], ['Powder of Darkness', 1, 10], ["Spirit's Leaf", 1, 10], ['Clear Liquid Reagent', 1, 10]]],
+  ['cooking', 'Balenos Meal', 10, 6, [['Cheese Gratin', 1, 10], ['Meat Croquette', 1, 10], ['Smoked Fish Steak', 1, 10], ['Stir-Fried Vegetables', 2, 10], ['Beer', 2, 10]]],
+  ['cooking', 'Milk Tea', 10, 6, [['Tea With Fine Scent', 2, 10], ['Cooking Honey', 3, 10], ['Milk', 3, 1], ['Wheat Flour', 2, 10]]],
+  ['cooking', 'Sute Tea', 10, 6, [['Tea With Fine Scent', 2, 10], ['Milk', 3, 1], ['Butter', 2, 1], ['Salt', 1, 1]]],
+  ['alchemy', 'Oil of Fortitude', 10, 4, [["Clown's Blood", 1, 10], ['Fruit of Nature', 1, 10], ['Powder of Flame', 1, 10], ["Monk's Branch", 1, 10]]]
 ];
 const element = id => document.getElementById(id);
 const format = new Intl.NumberFormat('en-US', {maximumFractionDigits: 3}).format;
+const craftCount = count => format(count) + (count === 1 ? ' craft' : ' crafts');
 const storageKey = 'bdo-crafting-sessions-settings';
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const maximumCycleSeconds = 3600;
+const maximumDurability = 1000000;
+const maximumCrafts = 10000000;
+
+// Saved and pasted settings can hold anything. Known fields come back valid or undefined, and undefined means default.
+function cleanSettings(raw) {
+  const object = value => value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const number = (value, min, max) => Number.isFinite(value) ? clamp(value, min, max) : undefined;
+  const choice = (value, allowed) => allowed.includes(value) ? value : undefined;
+  const bySkill = (value, clean) => Object.fromEntries(['cooking', 'alchemy'].map(skill =>
+    [skill, clean(object(value)[skill], recipes.filter(([group]) => group === skill).map(([, name]) => name))]));
+  const names = (value, allowed) => Array.isArray(value) ? value.filter(name => allowed.includes(name)) : undefined;
+  const all = recipes.map(([, name]) => name);
+  raw = object(raw);
+  return {
+    ...raw,
+    weight: number(raw.weight, 500, 10000),
+    fairy: choice(raw.fairy, [100, 105, 110, 115, 120, 125]),
+    reserve: number(raw.reserve, 0, 12500),
+    activeSkill: choice(raw.activeSkill, ['cooking', 'alchemy']),
+    pinned: names(raw.pinned, all),
+    pinnedBySkill: bySkill(raw.pinnedBySkill, names),
+    selectedBySkill: bySkill(raw.selectedBySkill, choice),
+    timing: bySkill(raw.timing, tool => ({
+      seconds: number(object(tool).seconds, 0.9, maximumCycleSeconds),
+      mastery: number(object(tool).mastery, 0, 3000),
+      baseHigher: number(object(tool).baseHigher, 0, 100),
+      max: number(object(tool).max, 1, maximumDurability),
+      current: number(object(tool).current, 0, maximumDurability)
+    })),
+    customCrafts: Object.fromEntries(Object.entries(object(raw.customCrafts)).filter(([name, count]) =>
+      all.includes(name) && Number.isInteger(count) && count >= 0 && count <= maximumCrafts)),
+    batchHistory: (Array.isArray(raw.batchHistory) ? raw.batchHistory : []).filter(record => all.includes(object(record).recipe) &&
+      ['completedAt', 'elapsed', 'expected', 'difference', 'cycles', 'cycleTime'].every(key => Number.isFinite(record[key]))).slice(-100),
+    starred: names(raw.starred, all),
+    alertSound: choice(raw.alertSound, ['beeps', 'tone', 'visual']),
+    alertRepeat: choice(raw.alertRepeat, ['once', 'repeat']),
+    alertVolume: number(raw.alertVolume, 0, 100),
+    startDelay: number(raw.startDelay, 1, 10),
+    keepScreenOn: choice(raw.keepScreenOn, [true, false]),
+    targetPlan: {
+      ...bySkill(raw.targetPlan, (plan, allowed) => ({
+        recipe: choice(object(plan).recipe, allowed),
+        amount: /^[\d\s,]{1,20}$/.test(object(plan).amount) ? String(plan.amount) : '',
+        make: names(object(plan).make, allowed)
+      })),
+      open: object(raw.targetPlan).open === true
+    },
+    stock: Object.fromEntries(Object.entries(object(raw.stock)).filter(([, count]) => /^[\d\s,]{1,20}$/.test(count) && typeof count === 'string')),
+    setupGuideOpen: choice(raw.setupGuideOpen, [true, false]),
+    settingsOpen: choice(raw.settingsOpen, [true, false])
+  };
+}
+
 let saved = {};
 try {
-  saved = JSON.parse(localStorage.getItem(storageKey)) || {};
+  saved = cleanSettings(JSON.parse(localStorage.getItem(storageKey)));
 } catch {
   // The calculator still works when storage is unavailable.
 }
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 function clampWeight(value) {
   const field = element('weight');
   return clamp(Number(value) || Number(field.min), Number(field.min), Number(field.max));
 }
-element('weight').value = clampWeight(saved.weight ?? 5990);
+const sampleWeight = 5990;
+element('weight').value = clampWeight(saved.weight ?? sampleWeight);
 element('weight-slider').value = element('weight').value;
-const fairy = String(saved.fairy ?? 120);
-element('fairy').value = ['100', '105', '110', '115', '120', '125'].includes(fairy) ? fairy : '120';
-element('reserve').value = Math.max(0, Number(saved.reserve ?? 300) || 0);
+element('fairy').value = saved.fairy ?? 120;
+element('reserve').value = saved.reserve ?? 300;
 
 // Mastery brackets from 0 to 3000 in increments of 50. Entries are percentages.
 // Cooking columns: mass cook, max regular, higher-grade bonus, max higher-grade.
@@ -367,6 +765,7 @@ const timing = Object.fromEntries(skills.map(skill => {
     seconds: Math.max(minimumCycleSeconds, Number(previous?.seconds) || minimumCycleSeconds),
     mastery: clamp(Math.floor(Number(previous?.mastery ?? (skill === 'cooking' ? 2000 : 0)) || 0), 0, 3000),
     max,
+    baseHigher: Number.isFinite(previous?.baseHigher) ? clamp(previous.baseHigher, 0, 100) : 20,
     current: clamp(Math.floor(Number(previous?.current ?? max) || 0), 0, max)
   }];
 }));
@@ -387,16 +786,17 @@ function footerStartTarget() {
 const starred = new Set(restoreNames(saved.starred));
 let draggedRecipe = null;
 
-function masteryRates(skill, mastery) {
+// The higher-grade rate is the player's base chance plus the mastery bonus.
+function masteryRates(skill, {mastery, baseHigher}) {
   const bracket = Math.floor(mastery / 50);
-  if (skill === 'alchemy') return {mass: 0, maxRegular: alchemyMastery[bracket] / 100, higher: 0, maxHigher: 0};
+  if (skill === 'alchemy') return {mass: 0, maxRegular: alchemyMastery[bracket] / 100, higher: baseHigher / 100, maxHigher: 0};
   const [mass, maxRegular, higher, maxHigher] = cookingMastery[bracket];
-  return {mass: mass / 100, maxRegular: maxRegular / 100, higher: higher / 100, maxHigher: maxHigher / 100};
+  return {mass: mass / 100, maxRegular: maxRegular / 100, higher: Math.min(1, baseHigher / 100 + higher / 100), maxHigher: maxHigher / 100};
 }
 
 function estimateYield(maxYield, rates) {
   const regular = 2.5 + 1.5 * rates.maxRegular;
-  const higher = maxYield > 4 ? Math.min(1, 0.2 + rates.higher) * (1.5 + 0.5 * rates.maxHigher) : 0;
+  const higher = maxYield > 4 ? rates.higher * (1.5 + 0.5 * rates.maxHigher) : 0;
   return {regular, higher};
 }
 
@@ -410,30 +810,148 @@ function estimateBatch(weightLimit, durability, mass) {
     const singles = Math.min(weightLimit % 10, durability - groups);
     return {crafts: groups * 10 + singles, cycles: groups + singles};
   }
-  // Expected cycles for n crafts: one cycle, then n-1 or n-10 remaining.
-  const history = new Float64Array(10);
-  let cycles = 0;
-  let best = {crafts: 0, cycles: 0};
-  for (let crafts = 1; crafts <= weightLimit; crafts++) {
-    const slot = crafts % 10;
-    cycles = crafts < 10 ? crafts : 1 + (1 - mass) * cycles + mass * history[slot];
-    history[slot] = cycles;
-    if (cycles <= durability + 1e-9) best = {crafts, cycles};
-  }
-  return best;
+  // Each cycle makes at most 1 + 9 * mass crafts on average, so no larger batch fits the durability.
+  let crafts = Math.max(0, Math.min(weightLimit, Math.ceil(durability * (1 + 9 * mass)) + 1));
+  const cycles = cyclesTable(crafts, mass);
+  while (cycles[crafts] > durability + 1e-9) crafts--;
+  return {crafts, cycles: cycles[crafts]};
 }
 
-const customCrafts = Object.fromEntries(Object.entries(saved.customCrafts ?? {})
-  .filter(([name, count]) => recipeNames.includes(name) && Number.isSafeInteger(count) && count >= 0));
+// Expected cycles for every batch size up to at least the given one. Only mass cooking changes them,
+// so the table is kept and extended until that changes.
+let cyclesMass = null;
+let cyclesByCrafts = [];
+function cyclesTable(crafts, mass) {
+  if (cyclesMass !== mass) {
+    cyclesMass = mass;
+    cyclesByCrafts = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  }
+  // One cycle, then n-1 or n-10 crafts remain.
+  for (let n = cyclesByCrafts.length; n <= crafts; n++) {
+    cyclesByCrafts.push(1 + (1 - mass) * cyclesByCrafts[n - 1] + mass * cyclesByCrafts[n - 10]);
+  }
+  return cyclesByCrafts;
+}
+
+const customCrafts = {...saved.customCrafts};
+
+// Expected cycles until the next one would pass `fits`, with `beyond` more crafts still queued.
+// Mass cooks keep rolling to the end, so there is no run of single crafts as in a whole batch.
+function interruptedCycles(fits, beyond, mass) {
+  const cycles = [0];
+  for (let n = 1; n <= fits; n++) {
+    const single = 1 + cycles[n - 1];
+    cycles.push(n + beyond < 10 ? single : (1 - mass) * single + (n < 10 ? 0 : mass * (1 + cycles[n - 10])));
+  }
+  return cycles[fits];
+}
 
 function expectedCycles(crafts, mass) {
   if (mass === 0) return crafts;
   if (mass === 1) return Math.floor(crafts / 10) + crafts % 10;
-  const modeledCrafts = Math.min(crafts, 10000);
+  // No batch that fits by weight reaches this many crafts.
+  const modeledCrafts = Math.min(crafts, 100000);
   return estimateBatch(modeledCrafts, Infinity, mass).cycles + (crafts - modeledCrafts) / (1 + 9 * mass);
 }
 
-const batchHistory = Array.isArray(saved.batchHistory) ? saved.batchHistory : [];
+// How far real batches stray from the averages above.
+
+// Upper normal tail divided by the normal density, for z >= 0 (Abramowitz & Stegun 7.1.26).
+function tailRatio(z) {
+  const t = 1 / (1 + 0.3275911 * z / Math.SQRT2);
+  return Math.sqrt(Math.PI / 2) * t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+}
+const normalDensity = z => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
+const normalBelow = z => z > 0 ? 1 - normalDensity(z) * tailRatio(z) : normalDensity(z) * tailRatio(-z);
+
+// Same rolls as estimateYield: the maximum, or else an even roll of 1-4 (regular) or 1-2 (higher-grade).
+function yieldVariance(maxYield, rates) {
+  const {regular, higher} = estimateYield(maxYield, rates);
+  const chance = maxYield > 4 ? rates.higher : 0;
+  return 7.5 + 8.5 * rates.maxRegular - regular ** 2 + chance * (2.5 + 1.5 * rates.maxHigher) - higher ** 2;
+}
+
+// Chance that carried weight ever passes the budget: a drifting random walk with a step-size correction.
+// Assumes a mass cook shares one yield roll between its ten crafts, which gives the widest spread.
+function overweightChance(crafts, headroom, gain, craftVariance, mass) {
+  if (crafts <= 0) return 0;
+  const drift = gain * crafts;
+  const spread = Math.sqrt(craftVariance * (1 + 99 * mass) / (1 + 9 * mass) * crafts);
+  const room = headroom + 0.583 * Math.sqrt(craftVariance * (1 + 99 * mass));
+  const end = (drift - room) / spread;
+  const peak = (drift + room) / spread;
+  const earlier = peak >= 0 ? normalDensity(end) * tailRatio(peak) :
+    Math.exp(2 * drift * room / spread ** 2) * normalBelow(-peak);
+  return Math.min(1, normalBelow(end) + earlier);
+}
+
+function logFactorial(n) {
+  if (n < 10) return Math.log([1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880][n]);
+  return (n + 0.5) * Math.log(n) - n + 0.5 * Math.log(2 * Math.PI) + 1 / (12 * n) - 1 / (360 * n ** 3);
+}
+
+// Exact chance that a batch needs more cycles than the tool has left. Each mass cook saves nine cycles,
+// so the batch fits once enough of them land while at least ten crafts remain: a binomial tail.
+function durabilityShortChance(crafts, durability, mass) {
+  if (crafts <= durability) return 0;
+  if (mass === 0 || mass === 1) return expectedCycles(crafts, mass) > durability ? 1 : 0;
+  const needed = Math.ceil((crafts - durability) / 9);
+  const rolls = crafts - 9 * needed;
+  if (rolls < needed) return 1;
+  // Sum whichever tail is shorter, moving away from the mean.
+  const below = needed - 1 <= rolls * mass;
+  let hits = below ? needed - 1 : needed;
+  let term = Math.exp(logFactorial(rolls) - logFactorial(hits) - logFactorial(rolls - hits) +
+    hits * Math.log(mass) + (rolls - hits) * Math.log(1 - mass));
+  let total = 0;
+  while (hits >= 0 && hits <= rolls && term > 1e-12) {
+    total += term;
+    term *= below ? hits / (rolls - hits + 1) * (1 - mass) / mass : (rolls - hits) / (hits + 1) * mass / (1 - mass);
+    hits += below ? -1 : 1;
+  }
+  return below ? total : 1 - total;
+}
+
+// Smallest whole number in [low, high] that passes a test which stays true once it is true.
+function firstPassing(low, high, passes) {
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (passes(middle)) high = middle;
+    else low = middle + 1;
+  }
+  return low;
+}
+
+function renderLuck(index, crafts, {budget, input, output, rates, durability, fits}) {
+  const [, , unitWeight, maxYield] = recipes[index];
+  const button = element('safe-' + index);
+  const notes = [];
+  let safe = crafts;
+  if (fits && crafts > 0) {
+    const craftVariance = (unitWeight * 10) ** 2 * yieldVariance(maxYield, rates);
+    const chance = (count, extra = 0) =>
+      overweightChance(count, budget - count * input + extra, output - input, craftVariance, rates.mass);
+    const percent = value => '~' + Math.min(99, Math.round(value * 100)) + '%';
+    // Going over by less than 1 LT is not worth a warning.
+    if (chance(crafts, 1000) > 0.05) {
+      safe = crafts - firstPassing(0, crafts, fewer => chance(crafts - fewer) <= 0.05);
+      const excess = firstPassing(0, 1e8, extra => chance(crafts, extra) <= 0.05);
+      notes.push(`${percent(chance(crafts))} of batches pass usable weight, 1 in 20 by ${format(Math.ceil(excess / 1000))}+ LT`);
+    }
+    const short = (count, extra = 0) => durabilityShortChance(count, durability + extra, rates.mass);
+    if (short(crafts) > 0.05) {
+      const extra = firstPassing(0, crafts, more => short(crafts, more) <= 0.05);
+      notes.push(`${percent(short(crafts))} run out of durability, 1 in 20 by ${format(extra)}+`);
+      safe = Math.min(safe, crafts - firstPassing(0, crafts, fewer => short(crafts - fewer) <= 0.05));
+    }
+  }
+  element('luck-' + index).textContent = notes.length ? 'Luck: ' + notes.join(' · ') + ' ' : '';
+  button.hidden = safe >= crafts || safe === 0;
+  button.dataset.safe = safe;
+  button.textContent = `Use ${format(safe)} (95% safe)`;
+}
+
+const batchHistory = saved.batchHistory ?? [];
 let pendingCalibration = null;
 
 const batchTimers = recipes.map(() => ({estimate: 0, estimatedCycles: 0, cycleTime: 0, batchDuration: null, batchCycles: null, batchCycleTime: null, estimatedCost: 0, startWeight: 0, batchStartWeight: null, batchCost: null, remaining: null, endsAt: null, expiredAt: null}));
@@ -441,28 +959,122 @@ let alarmAudio;
 let footerTimer = -1;
 let delayedStart = null;
 let usableWeight = 0;
+let shownUsable = 0;
 let alarmGain;
-const activeTones = new Set();
+let scheduledAlarm = null;
+let alarmUnheard = false;
 const ringingTimers = new Set();
-let nextAlarmAt = 0;
-element('alert-sound').value = ['beeps', 'tone', 'visual'].includes(saved.alertSound) ? saved.alertSound : 'beeps';
-element('alert-repeat').value = saved.alertRepeat === 'repeat' ? 'repeat' : 'once';
+element('alert-sound').value = saved.alertSound ?? 'beeps';
+element('alert-repeat').value = saved.alertRepeat ?? 'once';
 element('start-delay').value = startDelaySeconds(saved.startDelay ?? 5);
 
-element('alert-volume').value = clamp(Number(saved.alertVolume ?? 100) || 0, 0, 100);
+element('alert-volume').value = saved.alertVolume ?? 100;
 
 function syncAlarmVolume() {
   const percent = Number(element('alert-volume').value);
   element('alert-volume-value').textContent = percent + '%';
-  if (alarmGain) alarmGain.gain.value = percent / 100;
+  // A phone's speaker needs more than the level that suits a PC.
+  if (alarmGain) alarmGain.gain.value = percent / 100 * (iosAudio ? 4 : 1);
+}
+
+// On iPhone and iPad, Silent mode mutes Web Audio unless the page counts as media playback. Asking for that is enough
+// on a page of its own, but WebKit limits it in embedded frames, where a looping silent clip does the same job.
+const iosAudio = CSS.supports('-webkit-touch-callout', 'none');
+let silentClip = null;
+let silentClipBlocked = false;
+let playbackAt = 0;
+function makeSilentClip() {
+  const bytes = new Uint8Array(8044).fill(128);
+  const view = new DataView(bytes.buffer);
+  const text = (at, value) => [...value].forEach((letter, i) => view.setUint8(at + i, letter.charCodeAt(0)));
+  text(0, 'RIFF');
+  view.setUint32(4, 8036, true);
+  text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 8000, true);
+  view.setUint32(28, 8000, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  text(36, 'data');
+  view.setUint32(40, 8000, true);
+  const clip = new Audio('data:audio/wav;base64,' + btoa(String.fromCharCode(...bytes)));
+  clip.loop = true;
+  return clip;
+}
+
+const soundOn = () => element('alert-sound').value !== 'visual';
+// Holding playback pauses other apps' music, so the page claims it only while an alarm is coming or ringing.
+function audioNeeded() {
+  const timer = batchTimers[footerTimer];
+  return soundOn() && Boolean(delayedStart || scheduledAlarm ||
+    timer && (timer.endsAt !== null || alarmUnheard || ringingTimers.has(footerTimer)));
+}
+const playbackClaimed = () => !iosAudio || silentClipBlocked || navigator.audioSession?.type === 'playback' ||
+  silentClip?.paused === false;
+
+function claimPlayback() {
+  if (!iosAudio || !soundOn()) return;
+  playbackAt = Date.now();
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch {
+    // An embedded frame may refuse. The clip covers that.
+  }
+  if (navigator.audioSession?.type === 'playback' || silentClipBlocked) return;
+  silentClip ??= makeSilentClip();
+  silentClip.play().catch(error => {
+    silentClipBlocked = error.name === 'NotSupportedError';
+  });
+}
+
+// A call, Siri, or another app can leave iOS audio interrupted, or "running" with its clock stopped.
+let audioStalled = false;
+let clockSeen = {time: -1, checked: 0, same: 0};
+let lastNudge = 0;
+const alarmAudioReady = () => alarmAudio?.state === 'running' && !audioStalled;
+function watchAlarmAudio(now) {
+  if (!iosAudio) return;
+  if (!alarmAudio || !audioNeeded()) {
+    // Test sound needs a moment to play.
+    if (Math.abs(now - playbackAt) < 2000) return;
+    silentClip?.pause();
+    // Lets other apps' audio play again.
+    if (navigator.audioSession?.type === 'playback') navigator.audioSession.type = 'auto';
+    return;
+  }
+  if (Math.abs(now - clockSeen.checked) >= 200) {
+    const time = alarmAudio.currentTime;
+    const same = time !== clockSeen.time ? 0 : clockSeen.same + (alarmAudio.state === 'running' ? 1 : 0);
+    clockSeen = {time, checked: now, same};
+    audioStalled = same >= 6;
+  }
+  if (document.hidden || (alarmAudioReady() && playbackClaimed()) || Math.abs(now - lastNudge) < 3000) return;
+  lastNudge = now;
+  const audio = alarmAudio;
+  // A stopped clock needs a suspend first, and a short wait.
+  if (audioStalled) audio.suspend().then(() => setTimeout(() => audio.resume().catch(() => {}), 250), () => {});
+  else enableAlarmAudio();
 }
 
 function enableAlarmAudio() {
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) return;
   try {
+    claimPlayback();
+    // iOS can leave interrupted audio stuck for good. A tap is allowed to start afresh, and the alarm is then requeued.
+    if (iosAudio && alarmAudio && navigator.userActivation?.isActive && (audioStalled || alarmAudio.state === 'interrupted')) {
+      alarmAudio.onstatechange = null;
+      alarmAudio.close().catch(() => {});
+      alarmAudio = null;
+      scheduledAlarm = null;
+      audioStalled = false;
+      clockSeen = {time: -1, checked: 0, same: 0};
+    }
     if (!alarmAudio) {
       alarmAudio = new Audio();
+      alarmAudio.onstatechange = () => refreshTimers();
       alarmGain = alarmAudio.createGain();
       alarmGain.connect(alarmAudio.destination);
       syncAlarmVolume();
@@ -474,8 +1086,8 @@ function enableAlarmAudio() {
 }
 
 function stopAlarmSound() {
-  for (const tone of activeTones) tone.stop();
-  activeTones.clear();
+  scheduledAlarm?.source.stop();
+  scheduledAlarm = null;
 }
 
 function scheduleBeep(at, duration) {
@@ -492,16 +1104,66 @@ function scheduleBeep(at, duration) {
   return tone;
 }
 
-function playAlarm() {
+async function testAlarmSound() {
+  await enableAlarmAudio();
   const sound = element('alert-sound').value;
   if (sound === 'visual' || alarmAudio?.state !== 'running') return;
-  const start = alarmAudio.currentTime;
-  const duration = sound === 'tone' ? 0.8 : 0.24;
-  for (const offset of sound === 'tone' ? [0] : [0, 0.32, 0.64]) {
-    const tone = scheduleBeep(start + offset, duration);
-    activeTones.add(tone);
-    tone.onended = () => activeTones.delete(tone);
+  for (const offset of sound === 'tone' ? [0] : [0, 0.32, 0.64]) scheduleBeep(alarmAudio.currentTime + offset, sound === 'tone' ? 0.8 : 0.24);
+}
+
+// The alarm is queued on the audio clock as soon as a timer starts.
+// Browsers slow page timers in hidden tabs to as little as once a minute, but not the audio clock.
+function playAlarm(at) {
+  const long = element('alert-sound').value === 'tone';
+  const rate = alarmAudio.sampleRate;
+  const buffer = alarmAudio.createBuffer(1, rate * 2, rate);
+  const samples = buffer.getChannelData(0);
+  const duration = long ? 0.8 : 0.24;
+  for (const offset of long ? [0] : [0, 0.32, 0.64]) {
+    const first = Math.round(offset * rate);
+    for (let i = 0; i < duration * rate; i++) {
+      const time = i / rate;
+      const level = 0.18 * Math.min(time / 0.02, (duration - time) / (duration - 0.02));
+      samples[first + i] = level * Math.sin(2 * Math.PI * 880 * time);
+    }
   }
+  const source = alarmAudio.createBufferSource();
+  source.buffer = buffer;
+  // The two-second pattern loops by itself, so "Repeat" needs no page timer either.
+  source.loop = element('alert-repeat').value === 'repeat';
+  source.onended = () => {
+    // The page may not have noticed the finish yet, and must see that this alarm covered it.
+    refreshTimers();
+    if (scheduledAlarm?.source === source) scheduledAlarm = null;
+  };
+  source.connect(alarmGain);
+  source.start(at);
+  scheduledAlarm = {source, at};
+}
+
+// Match the queued alarm to the timer: runs on every refresh, so pause, reset, and settings all pass through here.
+function syncAlarm(now) {
+  const timer = batchTimers[footerTimer];
+  const counting = Boolean(timer) && timer.endsAt !== null;
+  const expired = Boolean(timer) && timer.expiredAt !== null;
+  if (!soundOn() || (!counting && !expired)) {
+    alarmUnheard = false;
+    stopAlarmSound();
+    return;
+  }
+  if (!alarmAudioReady()) return;
+  const current = alarmAudio.currentTime;
+  // A stopped clock can sit exactly at the start of an alarm that nobody heard.
+  if (scheduledAlarm && expired && current > scheduledAlarm.at) {
+    alarmUnheard = false;
+    return;
+  }
+  if (!counting && !alarmUnheard && !ringingTimers.has(footerTimer)) return;
+  const at = current + Math.max(0, (timer.endsAt ?? timer.expiredAt) - now) / 1000;
+  // The audio clock can drift, or stop while the device sleeps. Requeue when it no longer matches.
+  if (scheduledAlarm && Math.abs(scheduledAlarm.at - at) < 0.25) return;
+  stopAlarmSound();
+  playAlarm(at);
 }
 
 function canStartTimer(index) {
@@ -525,19 +1187,173 @@ function beginTimer(index, startedAt) {
   timer.remaining = null;
 }
 
+// The active batch is saved so a reload or crash can't lose it. One tab at a time owns the saved batch,
+// so other open tabs neither copy the timer nor erase it. The browser frees the lock if that tab closes or crashes.
+const batchFields = ['batchDuration', 'batchCycles', 'batchCycleTime', 'batchCost', 'batchStartWeight'];
+let releaseBatch = null;
+let claimingBatch = false;
+
+// Every tab writes the same shape, so passing a batch along doesn't look like a new save.
+function pickBatch(batch) {
+  const state = ['expiredAt', 'endsAt', 'remaining'].find(key => Number.isFinite(batch[key]) && batch[key] >= 0);
+  return state ? Object.fromEntries(['recipe', ...batchFields, state].map(key => [key, batch[key]])) : null;
+}
+
+function storedBatch() {
+  let batch;
+  try {
+    batch = JSON.parse(localStorage.getItem(storageKey))?.activeBatch;
+  } catch {
+    // An unreadable save has no batch to restore.
+  }
+  if (!batch || !recipeNames.includes(batch.recipe)) return null;
+  if (!batchFields.every(key => Number.isFinite(batch[key]) && batch[key] >= 0)) return null;
+  if (batch.batchDuration === 0 || batch.batchCycles === 0 || batch.batchCycleTime < minimumCycleSeconds) return null;
+  return pickBatch(batch);
+}
+
+function batchToSave() {
+  if (!releaseBatch) return storedBatch();
+  if (footerTimer === -1) return null;
+  return pickBatch({...batchTimers[footerTimer], recipe: recipeNames[footerTimer]});
+}
+
+function restoreBatch() {
+  const batch = storedBatch();
+  if (!batch || footerTimer !== -1 || delayedStart) return;
+  const {recipe, ...timer} = batch;
+  const index = recipeNames.indexOf(recipe);
+  const skill = recipes[index][0];
+  const now = Date.now();
+  // A clock that was set back can't make the batch longer than it was.
+  if (timer.endsAt !== undefined) timer.endsAt = Math.min(timer.endsAt, now + timer.batchDuration);
+  if (timer.remaining !== undefined) timer.remaining = Math.min(timer.remaining, timer.batchDuration);
+  // It finished while the page was away: show that, but don't ring late.
+  if (timer.endsAt <= now || timer.expiredAt !== undefined) {
+    timer.expiredAt = Math.min(timer.expiredAt ?? timer.endsAt, now);
+    timer.endsAt = null;
+    timer.remaining = 0;
+    element('alarm-status').textContent = recipe + ' finished. Press Batch completed.';
+  }
+  Object.assign(batchTimers[index], timer);
+  footerTimer = index;
+  selectedBySkill[skill] = recipe;
+  if (!pinnedBySkill[skill].includes(recipe)) pinnedBySkill[skill].splice(2, 1, recipe);
+  if (audioNeeded()) enableAlarmAudio();
+  // Card only shows the active batch, so its skill has to be the open one.
+  if (skill !== activeSkill && document.body.classList.contains('compact')) selectSkill(skill);
+  else refreshCards();
+}
+
+function ownBatch() {
+  claimingBatch = false;
+  restoreBatch();
+  if (footerTimer === -1) return;
+  return new Promise(release => {
+    releaseBatch = release;
+    render();
+  });
+}
+
+// After a reload, the old page can take a moment to let go of the lock.
+function claimBatch(wait = 0) {
+  if (releaseBatch || claimingBatch) return;
+  claimingBatch = true;
+  if (!navigator.locks) {
+    ownBatch();
+    return;
+  }
+  const abort = new AbortController();
+  if (wait) setTimeout(() => abort.abort(), wait);
+  navigator.locks.request(storageKey, wait ? {signal: abort.signal} : {ifAvailable: true}, lock => {
+    if (lock) return ownBatch();
+    claimingBatch = false;
+  }).catch(() => {
+    claimingBatch = false;
+  });
+}
+
+// Other tabs must see the finished save before they can claim the lock.
+function releaseIdleBatch() {
+  if (footerTimer !== -1) claimBatch();
+  else if (releaseBatch) setTimeout(() => {
+    if (footerTimer !== -1) return;
+    releaseBatch?.();
+    releaseBatch = null;
+  }, 1000);
+}
+
+// Browsers keep a reloaded page silent until it is clicked, tapped, or typed in.
+let silentSince = 0;
+function refreshSoundNotice(now) {
+  const silent = audioNeeded() && !alarmAudioReady();
+  silentSince = silent ? silentSince || now : 0;
+  const text = silent && Math.abs(now - silentSince) >= 1000 ? 'Alarm is silent. Click or tap the page to turn it on.' : '';
+  setText(element('sound-notice'), text);
+}
+for (const type of ['pointerup', 'click', 'keydown']) {
+  document.addEventListener(type, () => {
+    if (audioNeeded() && !(alarmAudioReady() && playbackClaimed())) enableAlarmAudio();
+  }, true);
+}
+
+// A sleeping phone can suspend the page and its alarm. On by default only where touch is the main input.
+element('keep-screen-on').checked = saved.keepScreenOn ?? matchMedia('(pointer:coarse)').matches;
+element('keep-screen-on-label').hidden = !navigator.wakeLock;
+let screenLock = null;
+let askingScreenLock = false;
+let screenLockRefused = false;
+
+function syncScreenLock(now) {
+  if (!navigator.wakeLock) return;
+  const timer = batchTimers[footerTimer];
+  // Stay on for a minute after the finish, so the alarm is heard and seen.
+  const wanted = element('keep-screen-on').checked && !document.hidden && Boolean(delayedStart ||
+    timer && (timer.endsAt !== null || timer.expiredAt !== null && now - timer.expiredAt < 60000));
+  setText(element('keep-screen-on-status'), wanted && screenLockRefused ? ' (blocked)' : '');
+  if (!wanted) {
+    screenLock?.release();
+    screenLock = null;
+    return;
+  }
+  if (screenLock || askingScreenLock || screenLockRefused) return;
+  askingScreenLock = true;
+  navigator.wakeLock.request('screen').then(lock => {
+    screenLock = lock;
+    lock.onrelease = () => {
+      if (screenLock !== lock) return;
+      screenLock = null;
+      screenLockRefused = !document.hidden;
+    };
+  }, () => {
+    screenLockRefused = true;
+  }).finally(() => {
+    askingScreenLock = false;
+    refreshTimers();
+  });
+}
+
+// A device can refuse, for example to save battery. Ask again on the next tap or return, not four times a second.
+for (const type of ['click', 'visibilitychange']) {
+  document.addEventListener(type, () => {
+    screenLockRefused = false;
+  }, true);
+}
+element('keep-screen-on').addEventListener('change', () => render());
+
 function startDelaySeconds(value = element('start-delay').value) {
   return clamp(Math.round(Number(value) || 1), 1, 10);
 }
 
 function queueDelayedStart(index) {
   const delay = startDelaySeconds();
-  const pending = {index, startsAt: Date.now() + delay * 1000, cue: null};
+  const pending = {index, startsAt: Date.now() + delay * 1000, cue: null, from: document.activeElement};
   delayedStart = pending;
   element('delayed-start-label').textContent = recipeNames[index] + ' starts in';
   element('delayed-start-count').textContent = String(delay);
   element('delayed-start-dialog').showModal();
   Promise.resolve(enableAlarmAudio()).then(() => {
-    if (delayedStart !== pending || alarmAudio?.state !== 'running') return;
+    if (delayedStart !== pending || !soundOn() || alarmAudio?.state !== 'running') return;
     const seconds = (pending.startsAt - Date.now()) / 1000;
     if (seconds > 0) pending.cue = scheduleBeep(alarmAudio.currentTime + seconds, 0.24);
   });
@@ -545,10 +1361,12 @@ function queueDelayedStart(index) {
 
 function cancelDelayedStart() {
   if (!delayedStart) return;
+  const {from} = delayedStart;
   delayedStart.cue?.stop();
   delayedStart = null;
   element('delayed-start-dialog').close();
   refreshTimers();
+  from.focus();
 }
 
 function refreshDelayedStart(now) {
@@ -565,7 +1383,8 @@ function refreshDelayedStart(now) {
     return;
   }
   beginTimer(pending.index, pending.startsAt);
-  if (!pending.cue && alarmAudio?.state === 'running') scheduleBeep(alarmAudio.currentTime, 0.24);
+  render();
+  if (!pending.cue && soundOn() && alarmAudio?.state === 'running') scheduleBeep(alarmAudio.currentTime, 0.24);
 }
 
 function confirmTimerNavigation(event) {
@@ -579,22 +1398,37 @@ function timerElapsed(timer, now) {
   return Math.max(0, timer.batchDuration - remaining);
 }
 
+const clockText = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+
 function timerClock(timer, now) {
   const overtime = timer.expiredAt !== null;
   const milliseconds = overtime ? now - timer.expiredAt :
     timer.endsAt !== null ? timer.endsAt - now : timer.remaining ?? timer.estimate;
   const seconds = Math.max(0, overtime ? Math.floor(milliseconds / 1000) : Math.ceil(milliseconds / 1000));
-  return (overtime && seconds > 0 ? '−' : '') + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  return (overtime && seconds > 0 ? '−' : '') + clockText(seconds);
+}
+
+const clockTime = new Intl.DateTimeFormat([], {hour: 'numeric', minute: '2-digit'});
+function finishNote(timer, now) {
+  if (timer.expiredAt !== null) return 'Finished at ' + clockTime.format(timer.expiredAt);
+  if (timer.endsAt !== null) return 'Done at ' + clockTime.format(timer.endsAt);
+  if (timer.remaining !== null) return 'Paused';
+  return timer.estimate > 0 ? 'Done by ' + clockTime.format(now + timer.estimate) : '';
 }
 
 function timerBlockReason(index) {
   const timer = batchTimers[index];
-  if (timing[recipes[index][0]].current === 0) return 'Tool durability is 0';
-  if ((timer.batchStartWeight ?? timer.startWeight) > usableWeight) return 'Starting weight exceeds the usable weight limit';
+  if (timing[recipes[index][0]].current === 0) return 'Tool worn out';
+  if ((timer.batchStartWeight ?? timer.startWeight) > usableWeight) return 'Starting weight is over your usable weight';
   return '';
 }
 
 const normalPageTitle = document.title;
+// Writing an unchanged value still costs a layout, and the refresh runs four times a second.
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
 function refreshAlarmAttention(now) {
   const batch = batchTimers[footerTimer];
   const expired = batch && batch.expiredAt !== null;
@@ -619,29 +1453,75 @@ function refreshFooterDurability(now) {
   const tool = timing[activeSkill];
   const locked = Boolean(batch && recipes[footerTimer][0] === activeSkill);
   const field = element('footer-current-durability');
-  element('footer-skill').textContent = activeSkill === 'cooking' ? 'Cooking' : 'Alchemy';
-  field.max = tool.max;
+  setText(element('footer-skill'), activeSkill === 'cooking' ? 'Cooking' : 'Alchemy');
+  if (field.max !== String(tool.max)) field.max = tool.max;
   if (locked || document.activeElement !== field) field.value = tool.current;
-  element('footer-max-durability').textContent = format(tool.max);
+  setText(element('footer-max-durability'), format(tool.max));
   field.disabled = locked;
   element('durability').disabled = locked;
   element('max-durability').disabled = locked;
   element('reset-durability').disabled = locked;
   element('footer-reset-durability').disabled = locked;
   element('footer-projection').hidden = !locked;
+  const worn = tool.current === 0;
+  setText(element('footer-new-tool'), worn ? 'New tool' : '');
+  element('footer-reset-durability').setAttribute('aria-label', (worn ? 'New tool: reset' : 'Reset') + ' current durability to max');
   if (!locked) return;
   const seconds = timerElapsed(batch, now) / 1000;
   const cycleTime = batch.batchCycleTime;
-  const completedCycles = Math.floor(seconds / cycleTime + 1e-9);
+  // The batch is over at its estimate, however late it is marked completed.
+  const completedCycles = batch.expiredAt !== null ? batch.batchCost : Math.min(batch.batchCost, Math.floor(seconds / cycleTime + 1e-9));
   const projected = '(' + format(Math.max(0, tool.current - completedCycles)) + ')';
-  const display = element('footer-projected-durability');
-  if (display.textContent !== projected) display.textContent = projected;
-  element('projection-rate').textContent = format(1 / cycleTime) + ' cycles/sec (' + format(cycleTime) + ' sec per cycle)';
+  setText(element('footer-projected-durability'), projected);
+  setText(element('projection-rate'), format(1 / cycleTime) + ' cycles/sec (' + format(cycleTime) + ' sec per cycle)');
   element('projection-elapsed').textContent = format(seconds) + ' elapsed seconds';
 }
 
+// Keep keyboard focus when a control is disabled or its card is rebuilt.
+function focusFirst(ids, scroll) {
+  const target = ids.map(element).find(control => control && !control.disabled);
+  target?.focus({preventScroll: !scroll});
+}
+
+function keepTimerFocus(control) {
+  if (!control?.disabled) return;
+  const timer = control.closest('.card-actions, .alarm-footer');
+  if (!timer) return;
+  const card = control.closest('[data-card]')?.dataset.card;
+  focusFirst(card === undefined
+    ? ['footer-pause', 'footer-start', 'footer-done', 'footer-reset', 'footer-current-durability', activeSkill + '-tab']
+    : ['timer-pause-', 'timer-start-', 'done-', 'timer-reset-', 'select-recipe-', 'drag-'].map(id => id + card),
+  control.matches(':focus-visible'));
+}
+
+function keepCardFocus(rebuild) {
+  const focused = document.activeElement;
+  const position = [...element('cards').children].findIndex(card => card.contains(focused));
+  const scroll = focused.matches(':focus-visible');
+  const inList = element('recipe-list').contains(focused);
+  rebuild();
+  if (position < 0 && !inList) return;
+  // An unpinned card hands focus to its neighbor, or to its Pin button when none is left.
+  const neighbor = recipeNames.indexOf(pinned[Math.min(position, pinned.length - 1)]);
+  focusFirst([focused.id, 'select-recipe-' + neighbor, 'drag-' + neighbor, focused.id.replace('unpin-', 'pin-')], scroll);
+}
+
+// Focus can move on activation, so a held Enter must not press the next button too.
+document.addEventListener('keydown', event => {
+  if (event.repeat && event.key === 'Enter' && event.target.closest?.('button')) event.preventDefault();
+});
+
+let refreshedAt = 0;
 function refreshTimers() {
   const now = Date.now();
+  // A clock set back must not make the alarm late. Set forward, it looks the same as a device that slept.
+  const setBack = refreshedAt - now;
+  if (setBack > 1000) for (const timer of batchTimers) {
+    if (timer.endsAt !== null) timer.endsAt -= setBack;
+    if (timer.expiredAt !== null) timer.expiredAt -= setBack;
+  }
+  refreshedAt = now;
+  const delayedFrom = delayedStart?.from;
   refreshDelayedStart(now);
   const finished = [];
   batchTimers.forEach((timer, index) => {
@@ -666,13 +1546,19 @@ function refreshTimers() {
     const locked = lockedRecipeIndex();
     const selected = locked === -1 ? selectedBySkill[activeSkill] === recipeNames[index] : locked === index;
     card.classList.toggle('timer-running', running || (footerTimer === index && timer.expiredAt !== null));
+    card.classList.toggle('timer-finished', footerTimer === index && timer.expiredAt !== null);
     card.classList.toggle('recipe-selected', selected);
+    card.classList.toggle('batch-active', locked === index);
     const select = element('select-recipe-' + index);
     select.setAttribute('aria-pressed', String(selected));
     select.disabled = locked !== -1;
     element('unpin-' + index).disabled = locked === index;
     element('pin-' + index).disabled = locked === index;
-    output.textContent = timerClock(timer, now);
+    setText(output, timerClock(timer, now));
+    const timeLabel = timer.expiredAt === null ? 'Time remaining' : 'Finished, time since';
+    if (output.getAttribute('aria-label') !== timeLabel) output.setAttribute('aria-label', timeLabel);
+    output.classList.toggle('long-clock', output.textContent.length > 5);
+    setText(element('finish-' + index), finishNote(timer, now));
     output.dataset.finished = String(timer.remaining === 0 && !running);
     const start = element('timer-start-' + index);
     start.title = timer.remaining > 0 && !running ? 'Resume' : 'Start';
@@ -696,31 +1582,52 @@ function refreshTimers() {
   footerDelay.disabled = footerStart.disabled;
   footerDelay.title = delayLabel;
   footerDelay.setAttribute('aria-label', delayLabel);
-  footerStart.title = footerBlocked || (footerBatch?.remaining > 0 ? 'Resume' : 'Start');
+  footerStart.title = footerBatch?.remaining > 0 ? 'Resume' : 'Start';
   footerStart.setAttribute('aria-label', footerStart.title);
+  if (footerBlocked) footerStart.title = footerBlocked;
   element('footer-pause').disabled = runningTimer === -1;
   element('footer-reset').disabled = !footerBatch;
   element('footer-done').disabled = !footerBatch;
   const footerSkill = footerBatch ? recipes[footerTimer][0] : activeSkill;
-  const durabilityWarning = timing[footerSkill].current === 0 ? 'Tool durability is 0' : '';
-  const warning = element('footer-durability-warning');
-  if (warning.textContent !== durabilityWarning) warning.textContent = durabilityWarning;
+  const durabilityWarning = timing[footerSkill].current === 0 ? 'Tool worn out' : '';
+  setText(element('footer-durability-warning'), durabilityWarning);
   const footerOutput = element('footer-batch-name');
   if (footerBatch) {
     const clock = timerClock(footerBatch, now);
-    footerOutput.textContent = recipeNames[footerTimer] + ' · ' + clock + (runningTimer === -1 ? (footerBatch.remaining === 0 ? ' · Finished' : ' · Paused') : '');
+    setText(footerOutput, recipeNames[footerTimer] + ' · ' + clock + (runningTimer === -1 ? (footerBatch.remaining === 0 ? ' · Finished' : ' · Paused') : ''));
   } else {
-    footerOutput.textContent = target === -1 ? 'No recipe selected' : recipeNames[target] + ' · Selected';
+    setText(footerOutput, target === -1 ? 'No recipe selected' : recipeNames[target] + ' · Selected');
   }
   if (finished.length) {
-    element('alarm-status').textContent = finished.join(', ') + ' · Timer finished';
+    element('alarm-status').textContent = finished.join(', ') + ' finished. Press Batch completed.';
   }
   refreshFooterDurability(now);
+  refreshUndo();
   refreshAlarmAttention(now);
-  if (finished.length || (ringingTimers.size && now >= nextAlarmAt)) {
-    playAlarm();
-    nextAlarmAt = now + 2000;
+  keepTimerFocus(delayedFrom && !delayedStart ? delayedFrom : document.activeElement);
+  if (finished.length) alarmUnheard = true;
+  watchAlarmAudio(now);
+  syncAlarm(now);
+  refreshSoundNotice(now);
+  syncScreenLock(now);
+  syncCompact();
+}
+
+// Card only shows nothing that changes between two seconds of the clock, and it stays open for hours on a phone.
+// So its quarter-second ticks only look after the alarm, until a second passes or a timer ends.
+function tickTimers() {
+  const now = Date.now();
+  const batch = batchTimers[footerTimer];
+  if (!document.body.classList.contains('compact') || delayedStart || Math.abs(now - refreshedAt) >= 1000 ||
+    batchTimers.some(timer => timer.endsAt !== null && now >= timer.endsAt) ||
+    batch && timerClock(batch, now) !== timerClock(batch, refreshedAt)) {
+    refreshTimers();
+    return;
   }
+  watchAlarmAudio(now);
+  syncAlarm(now);
+  refreshSoundNotice(now);
+  syncScreenLock(now);
 }
 
 function resetBatchTimer(index) {
@@ -736,7 +1643,7 @@ function resetBatchTimer(index) {
   if (footerTimer === index) footerTimer = -1;
   ringingTimers.delete(index);
   if (!ringingTimers.size) stopAlarmSound();
-  element('alarm-status').textContent = [...ringingTimers].map(id => recipeNames[id] + ' · Timer finished').join(' · ');
+  element('alarm-status').textContent = [...ringingTimers].map(id => recipeNames[id] + ' finished. Press Batch completed.').join(' · ');
 }
 
 function changeTimer(action, index) {
@@ -753,7 +1660,7 @@ function changeTimer(action, index) {
   } else if (action === 'reset') {
     resetBatchTimer(index);
   }
-  refreshTimers();
+  render();
 }
 
 function pinIcon(off) {
@@ -768,20 +1675,23 @@ function renderCards() {
     const index = recipeNames.indexOf(name);
     const [, , , , ingredients] = recipes[index];
     return `<article id="recipe-card-${index}" data-card="${index}"><header class="card-header">
-      <button class="drag" id="drag-${index}" draggable="true" aria-label="Reorder ${name}" title="Drag to reorder or use arrow keys">⠿</button>
-      <h3><button type="button" class="recipe-title-button" id="select-recipe-${index}" data-select-recipe="${index}" title="Select ${name} for footer controls" aria-pressed="false">${name}</button></h3><button type="button" class="durability-refresh" data-maximize="${index}" title="Recompute max crafts from weight, yield, and durability" aria-label="Recompute max crafts for ${name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(24 0) scale(-1 1)" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg></button><button type="button" class="pin-icon" id="unpin-${index}" data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">${pinIcon(true)}</button></header>
-      <div class="batch-summary"><label class="count"><input type="text" inputmode="numeric" id="count-${index}" data-crafts="${index}" aria-label="${name} crafts"> crafts</label><div class="duration"><small>Est.</small> <span id="duration-${index}"></span></div></div>
+      <button class="drag" id="drag-${index}" draggable="true" aria-label="Move ${name}, position ${pinned.indexOf(name) + 1} of ${pinned.length}" title="Drag, click, or use arrow keys to reorder">⠿</button>
+      <h3><button type="button" class="recipe-title-button" id="select-recipe-${index}" data-select-recipe="${index}" title="Select ${name} for footer controls" aria-pressed="false">${name}</button></h3><button type="button" class="max-button" data-maximize="${index}" title="Set crafts to the most that weight, yield, and durability allow" aria-label="Max crafts for ${name}">Max</button><button type="button" class="pin-icon" id="unpin-${index}" data-unpin="${index}" aria-label="Unpin ${name}" title="Unpin">${pinIcon(true)}</button></header>
+      <div class="batch-summary"><label class="count"><input type="text" inputmode="numeric" id="count-${index}" data-crafts="${index}" aria-label="${name} crafts"> <span>crafts</span></label><div class="duration"><small>Est.</small> <span id="duration-${index}"></span></div></div>
+      <div class="limits" id="limits-${index}"></div>
       <div class="stats" id="stats-${index}"></div>
 
       <div class="stats budget-warning" id="warning-${index}" role="status"></div>
       <p class="stats output-estimate" id="estimate-${index}"></p>
-      <table aria-label="${name} ingredients"><thead><tr><th>Ingredient</th><th>Per craft</th><th>Session</th></tr></thead>
+      <div class="stats batch-luck"><span id="luck-${index}"></span><button type="button" id="safe-${index}" data-safe-recipe="${index}" title="Set a craft count that stays within weight and durability in about 19 of 20 batches" hidden></button></div>
+      <table aria-label="${name} ingredients"><thead><tr><th>Ingredient</th><th>Per craft</th><th>Batch</th></tr></thead>
       <tbody>${ingredients.map(([item, count, weight], itemIndex) =>
-        `<tr><td tabindex="0" id="ingredient-${index}-${itemIndex}">${item}</td>
-        <td>${count}</td><td><input class="session-quantity" type="text" inputmode="numeric" id="total-${index}-${itemIndex}" data-quantity="${index}" data-item="${itemIndex}" aria-label="${item} session quantity for ${name}"></td></tr>`).join('')}</tbody></table>
+        `<tr><td>${item}</td>
+        <td>${count}</td><td><input class="session-quantity" type="text" inputmode="numeric" id="total-${index}-${itemIndex}" data-quantity="${index}" data-item="${itemIndex}" aria-label="${item} batch quantity for ${name}"></td></tr>`).join('')}</tbody></table>
+      <details class="capacity"><summary>How many you can carry</summary><table id="capacity-${index}" aria-label="${name} ingredient capacity"></table><small>Most of one ingredient you can hold at each share of your max weight, carrying nothing else.</small></details>
       <footer class="card-actions">
         <div class="card-timer" role="group" aria-label="${name} batch timer">
-          <output id="timer-${index}" aria-label="Time remaining" aria-live="off"></output>
+          <output id="timer-${index}" aria-label="Time remaining" aria-live="off"></output><span class="finish-time" id="finish-${index}"></span>
           <button type="button" id="timer-delay-${index}" class="timer-icon" data-timer="delay" data-recipe="${index}" title="Delayed start (5 seconds)" aria-label="Delayed start (5 seconds)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" id="timer-start-${index}" class="timer-icon" data-timer="start" data-recipe="${index}" title="Start" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg></button>
           <button type="button" id="timer-pause-${index}" class="timer-icon" data-timer="pause" data-recipe="${index}" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
@@ -789,6 +1699,353 @@ function renderCards() {
         </div>
         <button id="done-${index}" type="button" data-done="${index}" aria-label="Batch completed for ${name}">Batch completed</button></footer></article>`;
   }).join('');
+}
+
+
+// Per-craft yield, and input and output weight in thousandths of an LT.
+function craftProfile([, , unitWeight, maxYield, ingredients], rates) {
+  const {regular, higher} = estimateYield(maxYield, rates);
+  const input = ingredients.reduce((sum, [, count, weight]) => sum + count * weight * 10, 0);
+  return {regular, higher, input, output: unitWeight * 10 * (regular + higher)};
+}
+
+// Plan a target amount across several sessions and tools.
+const maximumTarget = 1000000;
+const targetPlans = Object.fromEntries(skills.map(skill => {
+  const previous = saved.targetPlan?.[skill];
+  const names = recipes.filter(([group]) => group === skill).map(([, name]) => name);
+  return [skill, {
+    recipe: names.includes(previous?.recipe) ? previous.recipe : pinnedBySkill[skill][0] ?? names[0],
+    amount: typeof previous?.amount === 'string' ? previous.amount : '',
+    make: restoreNames(previous?.make)
+  }];
+}));
+element('target-plan').open = saved.targetPlan?.open === true;
+
+// Ingredients already owned, as typed. Keyed by item, so recipes share one stock.
+const stock = Object.fromEntries(recipes.flatMap(([, , , , ingredients]) => ingredients)
+  .filter(([item]) => typeof saved.stock?.[item] === 'string').map(([item]) => [item, saved.stock[item]]));
+
+// Whole number owned, null when blank, NaN when it can't be read.
+function ownedCount(item) {
+  const digits = (stock[item] ?? '').replace(/[\s,]/g, '');
+  return digits === '' ? null : /^\d{1,10}$/.test(digits) ? Number(digits) : NaN;
+}
+
+// Total of each ingredient, plus the crafts of each ingredient the player makes to cover its shortfall.
+// Those crafts add their own ingredients, and the loop reaches entries added along the way.
+function ingredientTotals(recipe, crafts, make, rates) {
+  const totals = new Map();
+  const makeCrafts = new Map();
+  const add = ([, , , , ingredients], count) => {
+    for (const [item, each] of ingredients) totals.set(item, (totals.get(item) ?? 0) + each * count);
+  };
+  add(recipe, crafts);
+  for (const [item, total] of totals) {
+    if (!make.includes(item)) continue;
+    const source = recipes[recipeNames.indexOf(item)];
+    const needed = Math.max(0, Math.ceil((total - (ownedCount(item) || 0)) / craftProfile(source, rates).regular - 1e-9));
+    makeCrafts.set(item, needed);
+    add(source, needed);
+  }
+  return {totals, makeCrafts};
+}
+
+// Rows are rebuilt only when the recipe or what is made changes, so a field keeps focus while typing.
+function renderStock(recipe, rates, crafts, make) {
+  const body = element('target-stock');
+  const {totals, makeCrafts} = ingredientTotals(recipe, crafts, make, rates);
+  const items = [...totals.keys()];
+  const key = [recipe[1], ...makeCrafts.keys()].join('/');
+  if (body.dataset.recipe !== key) {
+    body.dataset.recipe = key;
+    body.innerHTML = items.map((item, index) => `<tr><td>${item}${recipeNames.includes(item) ?
+      `<label class="target-make"><input type="checkbox" data-make="${item}" aria-label="Make ${item}"${make.includes(item) ? ' checked' : ''}><span></span></label>` : ''}</td><td></td>
+      <td><input class="session-quantity" type="text" inputmode="numeric" autocomplete="off" data-stock="${item}" aria-label="${item} you have" aria-describedby="still-need-${index}"></td><td id="still-need-${index}"></td></tr>`).join('');
+    for (const field of body.querySelectorAll('[data-stock]')) field.value = stock[field.dataset.stock] ?? '';
+  }
+  const owned = items.map(ownedCount);
+  items.forEach((item, index) => {
+    const [name, total, have, need] = body.rows[index].cells;
+    const invalid = Number.isNaN(owned[index]);
+    have.firstElementChild.setAttribute('aria-invalid', String(invalid));
+    total.textContent = crafts ? format(totals.get(item)) : '–';
+    need.textContent = invalid ? 'Whole numbers only' : crafts ? format(Math.max(0, totals.get(item) - owned[index])) : '–';
+    const makeNote = name.querySelector('.target-make span');
+    if (makeNote) makeNote.textContent = crafts && makeCrafts.has(item) ? `Make it: ${craftCount(makeCrafts.get(item))}` : 'Make it';
+  });
+  let note = '';
+  if (owned.every(Number.isInteger)) {
+    const short = count => [...ingredientTotals(recipe, count, make, rates).totals]
+      .filter(([item, total]) => !make.includes(item) && total > ownedCount(item)).map(([item]) => item);
+    const tooMany = firstPassing(1, 1e12, count => short(count).length > 0);
+    note = tooMany === 1 ? `Not enough for one craft: short of ${short(1).join(' and ')}.` :
+      `You have enough for ${craftCount(tooMany - 1)}, about ${format(Math.floor((tooMany - 1) * craftProfile(recipe, rates).regular))} regular ${recipe[1]}. Limited by ${short(tooMany).join(' and ')}.`;
+  } else if (owned.some(Number.isInteger)) {
+    note = 'Fill in every Have to see how much you can make.';
+  }
+  element('target-stock-note').textContent = note;
+}
+
+function planSessions(crafts, weightLimit, tool, mass) {
+  const plan = {sessions: 0, largest: 0, last: 0, cycles: 0, durability: 0, newTools: 0};
+  const sizes = new Map();
+  let current = tool.current;
+  for (let left = crafts; left > 0;) {
+    if (current === 0) {
+      current = tool.max;
+      plan.newTools++;
+    }
+    // One cycle makes at most ten crafts, so a worn tool bounds the search.
+    const limit = Math.min(left, weightLimit, current * 10);
+    const key = limit + '/' + current;
+    if (!sizes.has(key)) sizes.set(key, estimateBatch(limit, current, mass));
+    const batch = sizes.get(key);
+    const used = Math.min(current, Math.ceil(batch.cycles - 1e-9));
+    left -= batch.crafts;
+    current -= used;
+    plan.sessions++;
+    plan.largest = Math.max(plan.largest, batch.crafts);
+    plan.last = batch.crafts;
+    plan.cycles += batch.cycles;
+    plan.durability += used;
+  }
+  plan.current = current;
+  return plan;
+}
+
+function planDuration(totalSeconds) {
+  const minutes = Math.round(totalSeconds / 60);
+  if (minutes < 1) return 'under 1m';
+  return '~' + (minutes < 60 ? minutes + 'm' : format(Math.floor(minutes / 60)) + 'h ' + minutes % 60 + 'm');
+}
+
+function renderTargetPlan() {
+  const choice = targetPlans[activeSkill];
+  const select = element('target-recipe');
+  const amountField = element('target-amount');
+  if (select.dataset.skill !== activeSkill) {
+    select.dataset.skill = activeSkill;
+    select.innerHTML = recipes.filter(([group]) => group === activeSkill).map(([, name]) => `<option>${name}</option>`).join('');
+    select.value = choice.recipe;
+    amountField.value = choice.amount;
+  }
+  if (!element('target-plan').open) return;
+  const recipe = recipes[recipeNames.indexOf(choice.recipe)];
+  const tool = timing[activeSkill];
+  const rates = masteryRates(activeSkill, tool);
+  const {regular, higher} = craftProfile(recipe, rates);
+  const show = (status, results = '', crafts = 0) => {
+    renderStock(recipe, rates, crafts, choice.make);
+    if (element('target-status').textContent !== status) element('target-status').textContent = status;
+    element('target-results').innerHTML = results;
+  };
+  const digits = choice.amount.replace(/[\s,]/g, '');
+  const target = Number(digits);
+  if (digits === '') return show('Enter an amount, or fill in Have to see how much you can make.');
+  if (!/^\d+$/.test(digits) || target < 1 || target > maximumTarget) return show(`Enter a whole number from 1 to ${format(maximumTarget)}.`);
+  const crafts = Math.ceil(target / regular - 1e-9);
+  // Ingredients come first and share the tool with the recipe they are for.
+  const steps = [...ingredientTotals(recipe, crafts, choice.make, rates).makeCrafts].reverse()
+    .filter(([, count]) => count > 0).concat([[choice.recipe, crafts]]);
+  const rows = [];
+  let current = tool.current;
+  let newTools = 0;
+  let durability = 0;
+  let cycles = 0;
+  for (const [name, count] of steps) {
+    const {input, output} = craftProfile(recipes[recipeNames.indexOf(name)], rates);
+    const weightLimit = Math.floor(usableWeight / Math.max(input, output));
+    if (weightLimit < 1) return show(`One craft of ${name} does not fit your usable weight.`);
+    const plan = planSessions(count, weightLimit, {...tool, current}, rates.mass);
+    const split = plan.sessions === 1 ? craftCount(count) :
+      plan.last === plan.largest && plan.last * plan.sessions === count ? craftCount(plan.last) + ' each' :
+      `up to ${format(plan.largest)} crafts, last ${format(plan.last)}`;
+    rows.push([steps.length > 1 ? name + ' batches' : 'Batches', `${format(plan.sessions)} (${split})`]);
+    current = plan.current;
+    newTools += plan.newTools;
+    durability += plan.durability;
+    cycles += plan.cycles;
+  }
+  const tools = (tool.current > 0 ? 'Current' + (newTools ? ' + ' : '') : '') +
+    (newTools ? format(newTools) + ' new' : '');
+  rows.push(['Tools', `${tools} (~${format(durability)} durability)`], ['Crafting time', planDuration(cycles * tool.seconds)]);
+  if (higher) rows.push(['Higher-grade extras', '~' + format(Math.round(crafts * higher))]);
+  show(`${craftCount(crafts)} for about ${format(target)} regular ${choice.recipe}`,
+    rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join(''), crafts);
+}
+
+element('target-recipe').addEventListener('change', event => {
+  targetPlans[activeSkill].recipe = event.target.value;
+  render();
+});
+element('target-amount').addEventListener('input', event => {
+  targetPlans[activeSkill].amount = event.target.value;
+  render();
+});
+element('target-stock').addEventListener('input', event => {
+  if (event.target.dataset.make) return;
+  stock[event.target.dataset.stock] = event.target.value;
+  render();
+});
+element('target-stock').addEventListener('change', event => {
+  const item = event.target.dataset.make;
+  if (item) {
+    const plan = targetPlans[activeSkill];
+    plan.make = event.target.checked ? [...plan.make, item] : plan.make.filter(name => name !== item);
+    render();
+    // The rows were rebuilt.
+    element('target-stock').querySelector(`[data-make="${item}"]`).focus({preventScroll: true});
+    return;
+  }
+  const owned = ownedCount(event.target.dataset.stock);
+  if (Number.isInteger(owned)) event.target.value = stock[event.target.dataset.stock] = format(owned);
+  render();
+});
+element('target-plan').addEventListener('toggle', () => render());
+
+// One meter per limit, so the limit that caps the batch stands out.
+function renderLimits(index, rows) {
+  const whole = value => format(Math.floor(value + 1e-6));
+  element('limits-' + index).innerHTML = rows.map(({name, used, limit, unit, approx = '', binding, over}) => {
+    const share = limit > 0 ? Math.min(100, used / limit * 100) : used > 0 ? 100 : 0;
+    const state = over ? ' limit-over' : binding ? ' limit-binding' : '';
+    const label = binding ? ` role="group" aria-label="${name}, limits this batch"` : '';
+    return `<div class="limit${state}"${label} title="${approx}${format(used)} of ${format(limit)}${unit}${binding ? ' · Limits this batch' : ''}">
+      <span class="limit-name">${name}</span><span class="limit-track" aria-hidden="true"><span style="width:${share}%"></span></span>
+      <span class="limit-value"><b>${approx}${over ? format(Math.ceil(used)) : whole(used)}</b> of ${whole(limit)}${unit}</span></div>`;
+  }).join('');
+}
+
+// First-visit setup guide. Saves from before the guide existed keep it closed.
+const setupGuide = element('setup-guide');
+setupGuide.open = saved.setupGuideOpen ?? saved.weight === undefined;
+
+function refreshSetupGuide(weight, fairy, reserve) {
+  const tool = timing[activeSkill];
+  const skillName = activeSkill === 'cooking' ? 'Cooking' : 'Alchemy';
+  element('setup-mastery-label').textContent = '4. ' + skillName + ' Mastery';
+  const values = {weight: format(weight) + ' LT', fairy: fairy + '%', reserve: format(reserve) + ' LT',
+    mastery: format(tool.mastery), durability: format(tool.current) + ' / ' + format(tool.max), seconds: format(tool.seconds) + ' s'};
+  for (const [id, value] of Object.entries(values)) element('setup-' + id).textContent = value;
+  // Max weight is the one sample no player is likely to share, so it tells whether the page has been set up.
+  element('setup-title').textContent = weight === sampleWeight ? 'Sample numbers in use. Enter yours' : 'Setup guide';
+}
+
+setupGuide.addEventListener('toggle', () => render());
+setupGuide.addEventListener('click', event => {
+  const step = event.target.closest('[data-setup-field]');
+  if (step) {
+    const field = element(step.dataset.setupField);
+    field.scrollIntoView({block: 'center'});
+    field.focus({preventScroll: true});
+    if (field.type === 'number') field.select();
+  } else if (event.target.id === 'setup-close') {
+    setupGuide.open = false;
+    setupGuide.querySelector('summary').focus();
+  }
+});
+
+// Settings fold away on small screens (see the Settings toggle CSS). Saves from before the toggle existed start folded.
+let settingsOpen = typeof saved.settingsOpen === 'boolean' ? saved.settingsOpen : saved.weight === undefined;
+element('settings-toggle').addEventListener('click', () => {
+  settingsOpen = !settingsOpen;
+  render();
+});
+
+function refreshSettingsToggle() {
+  const {mastery, seconds} = timing[activeSkill];
+  element('settings-toggle').setAttribute('aria-expanded', String(settingsOpen));
+  document.querySelector('main').classList.toggle('settings-closed', !settingsOpen);
+  element('settings-summary').textContent = (Number(element('weight').value) === sampleWeight ? 'Sample numbers · ' : '') + `${format(Math.floor(shownUsable / 1000))} LT usable · ${format(mastery)} mastery · ${format(seconds)} s`;
+}
+
+// Tabs share one save. Each save keeps what other tabs changed and adds only what this tab changed.
+let ownSettings = null;
+let lastSave = null;
+let incoming = null;
+const isGroup = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const plain = value => JSON.parse(JSON.stringify(value));
+
+function sameValue(a, b) {
+  if (!isGroup(a) || !isGroup(b)) return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  return Object.keys({...a, ...b}).every(key => sameValue(a[key], b[key]));
+}
+
+function mergeSettings(mine, before, theirs) {
+  return Object.fromEntries(Object.keys({...mine, ...theirs}).map(key => [key,
+    [mine[key], before[key], theirs[key]].every(isGroup) ? mergeSettings(mine[key], before[key], theirs[key]) :
+    sameValue(mine[key], before[key]) && !sameValue(mine[key], theirs[key]) ? theirs[key] : mine[key]])
+    .filter(([, value]) => value !== undefined));
+}
+
+function saveSettings(settings) {
+  const mine = plain(settings);
+  const text = localStorage.getItem(storageKey);
+  let theirs = null;
+  try {
+    theirs = isGroup(JSON.parse(text)) ? plain(cleanSettings(JSON.parse(text))) : null;
+  } catch {
+    // An unreadable save is replaced.
+  }
+  let merged = mine;
+  if (ownSettings && theirs) {
+    const known = Object.fromEntries(Object.keys(mine).map(key => [key, theirs[key] ?? mine[key]]));
+    // batchToSave() already settles which tab's batch to keep.
+    merged = {...mergeSettings(mine, ownSettings, known), activeBatch: mine.activeBatch};
+    if (text !== lastSave && !sameValue(mine, merged)) incoming = {mine, merged};
+  }
+  const unchanged = ownSettings && theirs && sameValue(plain(cleanSettings(merged)), theirs);
+  const next = unchanged ? text : JSON.stringify(merged);
+  // Writing only real changes keeps tabs from answering each other's saves.
+  if (!unchanged) localStorage.setItem(storageKey, next);
+  // Full storage throws above. Counting that as saved would let the old save undo this tab's changes.
+  ownSettings = mine;
+  lastSave = next;
+}
+
+// Show what another tab changed. The open skill and folded panels stay as they are in this tab.
+function takeInSettings() {
+  const {mine, merged} = incoming;
+  incoming = null;
+  const changed = key => !sameValue(mine[key], merged[key]);
+  const fields = {weight: 'weight', fairy: 'fairy', reserve: 'reserve', alertSound: 'alert-sound',
+    alertRepeat: 'alert-repeat', alertVolume: 'alert-volume', startDelay: 'start-delay'};
+  for (const [key, id] of Object.entries(fields)) if (changed(key)) element(id).value = merged[key];
+  element('weight-slider').value = merged.weight;
+  syncAlarmVolume();
+  if (changed('alertSound') || changed('alertRepeat')) {
+    stopAlarmSound();
+    if (merged.alertRepeat === 'once') ringingTimers.clear();
+  }
+  for (const skill of skills) {
+    Object.assign(timing[skill], merged.timing[skill]);
+    timing[skill].current = Math.min(timing[skill].current, timing[skill].max);
+    // The active batch keeps its card, even if another tab unpinned it.
+    const names = merged.pinnedBySkill[skill] ?? [...pinnedBySkill[skill]];
+    const active = recipes[lockedRecipeIndex()];
+    if (active?.[0] === skill && !names.includes(active[1])) continue;
+    pinnedBySkill[skill].splice(0, 3, ...names.slice(0, 3));
+    if (active?.[0] === skill) continue;
+    const selected = merged.selectedBySkill[skill];
+    selectedBySkill[skill] = names.includes(selected) ? selected : null;
+  }
+  if (changed('timing')) showToolSettings();
+  for (const name of Object.keys(customCrafts)) delete customCrafts[name];
+  Object.assign(customCrafts, merged.customCrafts);
+  if (changed('starred')) {
+    starred.clear();
+    for (const name of merged.starred) starred.add(name);
+  }
+  if (changed('targetPlan') || changed('stock')) {
+    for (const skill of skills) Object.assign(targetPlans[skill], merged.targetPlan[skill]);
+    for (const item of Object.keys(stock)) delete stock[item];
+    Object.assign(stock, merged.stock);
+    delete element('target-recipe').dataset.skill;
+    delete element('target-stock').dataset.recipe;
+  }
+  if (changed('pinnedBySkill') || changed('starred')) refreshCards();
+  else render();
 }
 
 function render(editing = null) {
@@ -802,19 +2059,18 @@ function render(editing = null) {
   const reserve = Math.max(minimumReserve, Number(reserveInput.value) || 0);
   if (document.activeElement !== reserveInput) reserveInput.value = reserve;
   element('reserve-minimum').textContent = `Minimum reserve ${format(minimumReserve)} LT (1%)`;
-  // Weight is tracked in thousandths of an LT. The threshold itself is unusable.
-  const budget = Math.max(0, limit - Math.ceil(1000 * reserve) - 1);
+  // Weight is tracked in thousandths of an LT. The limit itself is unusable.
+  shownUsable = Math.max(0, limit - Math.ceil(1000 * reserve - 1e-6));
+  const budget = Math.max(0, shownUsable - 1);
   usableWeight = budget;
-  element('budget').textContent = format(limit / 1000) + ' LT threshold · ' + format(budget / 1000) + ' LT usable';
+  element('budget').textContent = format(limit / 1000) + ' LT limit · ' + format(shownUsable / 1000) + ' LT usable';
   const tool = timing[activeSkill];
-  const rates = masteryRates(activeSkill, tool.mastery);
+  const rates = masteryRates(activeSkill, tool);
   const massNote = activeSkill === 'cooking' ? ` · ${format(rates.mass * 100)}% mass cooking` : '';
   element('mastery-summary').textContent = `${format(rates.maxRegular * 100)}% max-output bonus${massNote}`;
   recipes.forEach(([, name, unitWeight, maxYield, ingredients], index) => {
     if (!pinned.includes(name)) return;
-    const {regular, higher} = estimateYield(maxYield, rates);
-    const input = ingredients.reduce((sum, [, count, weight]) => sum + count * weight * 10, 0);
-    const output = unitWeight * 10 * (regular + higher);
+    const {regular, higher, input, output} = craftProfile(recipes[index], rates);
     const weightLimit = Math.floor(budget / Math.max(input, output));
     const maximum = estimateBatch(weightLimit, tool.current, rates.mass);
     const manual = Object.hasOwn(customCrafts, name);
@@ -831,6 +2087,8 @@ function render(editing = null) {
     if (manual && rates.mass === 1 && runnable.crafts < Math.floor(crafts / 10) * 10) {
       const groups = Math.floor(runnable.crafts / 10);
       runnable = {crafts: groups * 10, cycles: groups};
+    } else if (manual && rates.mass > 0 && rates.mass < 1 && runnable.crafts === fitsWhileCrafting && fitsWhileCrafting < crafts) {
+      runnable = {crafts: fitsWhileCrafting, cycles: interruptedCycles(fitsWhileCrafting, crafts - fitsWhileCrafting, rates.mass)};
     }
     const durabilityUsed = Math.min(tool.current, Math.max(0, Math.ceil(runnable.cycles - 1e-9)));
     const done = element('done-' + index);
@@ -843,40 +2101,65 @@ function render(editing = null) {
     const timer = batchTimers[index];
     timer.cycleTime = cycleTime;
     timer.estimatedCycles = runnable.cycles;
-    timer.estimate = Math.round(runnable.cycles * cycleTime * 1000);
-    const seconds = Math.round(timer.estimate / 1000);
+    // Whole seconds, so the estimate, the countdown, and the summary agree.
+    const seconds = Math.round(runnable.cycles * cycleTime);
+    timer.estimate = seconds * 1000;
     element('duration-' + index).textContent = `${format(Math.floor(seconds / 60))}m ${seconds % 60}s`;
     const over = [crafts > weightLimit ? 'weight' : '', requestedDurability > tool.current ? 'durability' : ''].filter(Boolean);
-    element('warning-' + index).textContent = manual && over.length ? 'Over ' + over.join(' and ') + ' budget' : '';
-    const limitNote = runnable.crafts < crafts ? ` · Estimate covers ${format(runnable.crafts)} crafts` :
-      !manual && crafts < weightLimit ? ` · Tool limit (weight fits ${format(weightLimit)})` : '';
-    const higherNote = higher ? ` + ${format(higher)} higher-grade` : '';
-    element('estimate-' + index).textContent = `Avg. ${format(regular)} regular${higherNote} per craft · ~${format(Math.round(crafts * (regular + higher)))} items total · Max ${format(crafts * maxYield)} items (${format(crafts * maxYield * unitWeight / 100)} LT)`;
+    element('warning-' + index).textContent = manual && over.length ? 'Over ' + over.join(' and ') + (over.length > 1 ? ' limits' : ' limit') : '';
+    renderLuck(index, crafts, {budget, input, output, rates, durability: tool.current, fits: !over.length});
+    // At the maximum, one limit is binding: durability if weight has room, otherwise the heavier end.
+    const limitName = maximum.crafts < weightLimit ? 'Durability' : input >= output ? 'Start weight' : 'End weight';
+    const limitNote = tool.current === 0 ? 'Tool worn out. Press New tool when you have one.' :
+      runnable.crafts < crafts ? `Estimate covers ${format(runnable.crafts)} of ${craftCount(crafts)}` :
+      crafts < maximum.crafts ? `${craftCount(maximum.crafts - crafts)} below the maximum` :
+      crafts === maximum.crafts && limitName === 'Durability' ? `Tool limits this batch. Weight allows ${format(weightLimit)}.` :
+      crafts === maximum.crafts ? 'Weight limits this batch.' : '';
+    const higherNote = higher && crafts ? ` · ~${format(Math.round(crafts * higher))} of them higher-grade` : '';
+    element('estimate-' + index).innerHTML = `<b>~${format(Math.round(crafts * (regular + higher)))} items</b>${higherNote}`;
     const craftField = element('count-' + index);
     if (editing !== craftField && document.activeElement !== craftField) craftField.value = format(crafts);
-    element('stats-' + index).textContent = 'Start ' + format(crafts * input / 1000) + ' LT · Est. end ' +
-      format(crafts * output / 1000) + ' LT · ~' + format(requestedDurability) + ' durability for full batch' + limitNote;
-    ingredients.forEach(([item, count, itemWeight], itemIndex) => {
-      const cell = element(`ingredient-${index}-${itemIndex}`);
-      const rows = [`${format(itemWeight / 100)} LT each`];
-      const percentages = fairy > 100 ? [50, 100, fairy] : [50, 100];
-      for (const percent of percentages) {
-        const capacity = weight * percent / 100;
-        const units = Math.floor(weight * percent / itemWeight);
-        rows.push(`${percent}% max weight — ${format(units)} items (${format(capacity)} LT)`);
-      }
-      cell.title = rows.join('\n');
-      cell.setAttribute('aria-label', item + ', ' + rows.join(', '));
+    setText(craftField.nextElementSibling, crafts === 1 ? 'craft' : 'crafts');
+    element('stats-' + index).textContent = limitNote;
+    renderLimits(index, [
+      {name: 'Start weight', used: startWeight / 1000, limit: shownUsable / 1000, unit: ' LT', over: startWeight > budget},
+      {name: 'End weight', used: crafts * output / 1000, limit: shownUsable / 1000, unit: ' LT', over: crafts > weightLimit && crafts * output > budget},
+      {name: 'Durability', used: requestedDurability, limit: tool.current, unit: '', approx: '~', over: requestedDurability > tool.current}
+    ].map(row => ({...row, binding: crafts === maximum.crafts && row.name === limitName})));
+    const shares = fairy > 100 ? [50, 100, fairy] : [50, 100];
+    element('capacity-' + index).innerHTML = `<thead><tr><th scope="col">Ingredient</th>${shares.map(percent =>
+      `<th scope="col">${percent}%<small>${format(weight * percent / 100)} LT</small></th>`).join('')}</tr></thead>
+      <tbody>${ingredients.map(([item, , itemWeight]) => `<tr><th scope="row">${item}<small>${format(itemWeight / 100)} LT each</small></th>${shares.map(percent =>
+        `<td>${format(Math.floor(weight * percent / itemWeight))}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    ingredients.forEach(([, count], itemIndex) => {
       const quantityField = element(`total-${index}-${itemIndex}`);
       if (editing !== quantityField && document.activeElement !== quantityField) quantityField.value = format(count * crafts);
     });
   });
+  renderTargetPlan();
+  refreshSetupGuide(weight, fairy, reserve);
+  refreshSettingsToggle();
   refreshTimers();
   try {
-    localStorage.setItem(storageKey, JSON.stringify({weight, fairy, reserve, activeSkill, pinnedBySkill, selectedBySkill, timing, customCrafts, batchHistory, starred: [...starred], alertSound: element('alert-sound').value, alertRepeat: element('alert-repeat').value, alertVolume: Number(element('alert-volume').value), startDelay: startDelaySeconds()}));
+    saveSettings({
+      weight, fairy, reserve, activeSkill, pinnedBySkill, selectedBySkill, timing, customCrafts, batchHistory,
+      starred: [...starred],
+      alertSound: element('alert-sound').value,
+      alertRepeat: element('alert-repeat').value,
+      alertVolume: Number(element('alert-volume').value),
+      startDelay: startDelaySeconds(),
+      keepScreenOn: element('keep-screen-on').checked,
+      activeBatch: batchToSave(),
+      targetPlan: {...targetPlans, open: element('target-plan').open},
+      stock,
+      setupGuideOpen: setupGuide.open,
+      settingsOpen
+    });
   } catch {
     // The calculator still works when storage is unavailable.
   }
+  if (incoming) takeInSettings();
+  releaseIdleBatch();
 }
 
 element('weight-slider').addEventListener('input', event => {
@@ -887,8 +2170,13 @@ element('weight').addEventListener('input', event => {
   element('weight-slider').value = clampWeight(event.target.value);
   render();
 });
+// A field left empty, or holding text a browser can't read as a number, goes back to what it held.
+const beforeEdit = {};
+for (const id of ['weight', 'reserve']) element(id).addEventListener('focus', event => {
+  beforeEdit[id] = event.target.value;
+});
 element('weight').addEventListener('change', event => {
-  event.target.value = clampWeight(event.target.value);
+  event.target.value = clampWeight(event.target.value || beforeEdit.weight);
   element('weight-slider').value = event.target.value;
   render();
 });
@@ -899,16 +2187,28 @@ function renderRecipeList() {
     const index = recipeNames.indexOf(name);
     const active = pinned.includes(name);
     const favorite = starred.has(name);
-    return `<li><span>${name}</span>
+    return `<li data-search="${[name, ...recipes[index][4].map(([item]) => item)].join(' ').toLowerCase()}"><span>${name}</span>
       <button class="star" data-star="${index}" aria-pressed="${favorite}" aria-label="Star ${name}">${favorite ? '★' : '☆'}</button>
       <button type="button" class="pin-icon" id="pin-${index}" data-pin="${index}" title="${active ? 'Unpin' : 'Pin'}" aria-label="${active ? 'Unpin' : 'Pin'} ${name}" ${!active && pinned.length >= 3 ? 'disabled' : ''}>${pinIcon(active)}</button></li>`;
   }).join('');
+  filterRecipes();
 }
 
+function filterRecipes() {
+  const query = element('recipe-filter').value.trim().toLowerCase();
+  const rows = [...element('recipe-list').children];
+  for (const row of rows) row.hidden = !row.dataset.search.includes(query);
+  const shown = rows.filter(row => !row.hidden).length;
+  element('pin-count').textContent = `${pinned.length} of 3 recipes pinned` + (query ? ` · ${shown ? format(shown) : 'No'} ${shown === 1 ? 'match' : 'matches'}` : '');
+}
+element('recipe-filter').addEventListener('input', filterRecipes);
+
 function refreshCards() {
-  renderCards();
-  renderRecipeList();
-  render();
+  keepCardFocus(() => {
+    renderCards();
+    renderRecipeList();
+    render();
+  });
 }
 
 function togglePin(name) {
@@ -954,7 +2254,7 @@ function editBatchQuantity(event) {
   const recipe = recipes[index];
   const units = field.dataset.item === undefined ? 1 : recipe[4][field.dataset.item][1];
   const crafts = Math.floor(Number(value) / units);
-  if (!recipe[4].every(([, count]) => Number.isSafeInteger(count * crafts))) return;
+  if (crafts > maximumCrafts) return;
   customCrafts[recipe[1]] = crafts;
   render(field);
 }
@@ -964,9 +2264,9 @@ cards.addEventListener('focusout', event => {
 });
 cards.addEventListener('click', event => {
   const select = event.target.closest('[data-select-recipe]');
-  const card = select || (!event.target.closest('button, input, a, label, [tabindex]') && event.target.closest('[data-card]'));
+  const card = select || (!event.target.closest('button, input, a, label, summary') && event.target.closest('[data-card]'));
   if (card) {
-    if (lockedRecipeIndex() !== -1) return;
+    if (lockedRecipeIndex() !== -1 || document.body.classList.contains('compact')) return;
     const name = recipeNames[card.dataset.selectRecipe ?? card.dataset.card];
     selectedBySkill[activeSkill] = selectedBySkill[activeSkill] === name ? null : name;
     render();
@@ -976,6 +2276,13 @@ cards.addEventListener('click', event => {
   if (maximize) {
     delete customCrafts[recipeNames[maximize.dataset.maximize]];
     render();
+    return;
+  }
+  const safer = event.target.closest('[data-safe-recipe]');
+  if (safer) {
+    customCrafts[recipeNames[safer.dataset.safeRecipe]] = Number(safer.dataset.safe);
+    render();
+    element('count-' + safer.dataset.safeRecipe).focus();
     return;
   }
   const timerControl = event.target.closest('[data-timer]');
@@ -1007,33 +2314,142 @@ function completeBatch(index, trigger) {
     if (batchHistory.length > 100) batchHistory.splice(0, batchHistory.length - 100);
   }
   tool.current -= used;
+  lastCompletion = {index, used, record, timer: {...timer}, active: footerTimer === index,
+    ringing: ringingTimers.has(index), seconds: tool.seconds, current: tool.current, max: tool.max};
   resetBatchTimer(index);
   if (skill === activeSkill) element('durability').value = tool.current;
   element('completion-status').textContent = `${recipeNames[index]} done · ${format(used)} durability deducted · ${format(tool.current)} left`;
   render();
-  if (record) showBatchSummary(record, trigger);
+  if (record) {
+    // An early finish can also mean the cycle time is too high, so the player says which it was.
+    // Differences of 1% or less are normal luck and rounding.
+    const ran = Math.min(used, Math.floor(record.elapsed / record.cycleTime + 1e-9));
+    if (used - ran > Math.max(1, used / 100)) lastCompletion.ran = ran;
+    showBatchSummary(record, trigger);
+  }
 }
+
+// Keep only the cycles that ran. The batch wasn't finished, so its record would give a wrong cycle time.
+function stopBatchEarly() {
+  // As below, the second tap of a double tap must not choose anything.
+  if (!canUndoCompletion() || lastCompletion.ran === undefined || Date.now() - summaryOpenedAt < 400) return;
+  const {index, used, record, ran} = lastCompletion;
+  const skill = recipes[index][0];
+  const tool = timing[skill];
+  tool.current += used - ran;
+  Object.assign(lastCompletion, {used: ran, current: tool.current});
+  const recorded = batchHistory.indexOf(record);
+  if (recorded !== -1) batchHistory.splice(recorded, 1);
+  pendingCalibration = null;
+  element('batch-summary-dialog').close();
+  if (skill === activeSkill) showToolSettings();
+  element('completion-status').textContent = `${recipeNames[index]} stopped early · ${format(ran)} durability deducted · ${format(tool.current)} left`;
+  render();
+}
+element('stopped-early').addEventListener('click', stopBatchEarly);
+
+// Undo the last Batch completed. Only offered while the tool is
+// unchanged since then and no other batch is active, so it can't overwrite newer work.
+let lastCompletion = null;
+function canUndoCompletion() {
+  if (!lastCompletion || footerTimer !== -1 || delayedStart) return false;
+  const [skill, name] = recipes[lastCompletion.index];
+  const tool = timing[skill];
+  return tool.current === lastCompletion.current && tool.max === lastCompletion.max &&
+    (!lastCompletion.active || pinnedBySkill[skill].includes(name));
+}
+
+function refreshUndo() {
+  const available = canUndoCompletion();
+  const button = element('undo-completion');
+  button.hidden = !available;
+  element('batch-summary-undo').hidden = !available;
+  if (!available) return;
+  const {index, used, active} = lastCompletion;
+  const label = `Undo completion of ${recipeNames[index]}: restore ${format(used)} durability${active ? ' and its timer' : ''}`;
+  if (button.title === label) return;
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
+
+function undoCompletion() {
+  if (!canUndoCompletion()) return;
+  const {index, used, record, timer, active, ringing, seconds, accepted} = lastCompletion;
+  lastCompletion = null;
+  const skill = recipes[index][0];
+  const tool = timing[skill];
+  tool.current += used;
+  // A cycle time taken from a mistaken completion is wrong too.
+  if (accepted !== undefined && tool.seconds === accepted) tool.seconds = seconds;
+  const recorded = batchHistory.indexOf(record);
+  if (recorded !== -1) batchHistory.splice(recorded, 1);
+  if (active) {
+    // endsAt is a clock time, so a running batch resumes where it really is.
+    Object.assign(batchTimers[index], timer);
+    footerTimer = index;
+    selectedBySkill[skill] = recipeNames[index];
+    // Card only shows one card, so it has to be the one with the timer.
+    if (skill !== activeSkill && document.body.classList.contains('compact')) selectSkill(skill);
+    if (ringing) ringingTimers.add(index);
+    if (timer.expiredAt !== null) element('alarm-status').textContent = recipeNames[index] + ' finished. Press Batch completed.';
+  }
+  pendingCalibration = null;
+  if (element('batch-summary-dialog').open) element('batch-summary-dialog').close();
+  if (skill === activeSkill) showToolSettings();
+  else if (active && document.body.classList.contains('compact')) selectSkill(skill);
+  element('completion-status').textContent = `${recipeNames[index]} completion undone · ${format(used)} durability restored · ${format(tool.current)} left`;
+  render();
+  if (focusCompactNext()) return;
+  const next = active ? element('footer-done') : element('done-' + index);
+  next?.focus({preventScroll: true});
+}
+element('undo-completion').addEventListener('click', undoCompletion);
+element('batch-summary-undo').addEventListener('click', undoCompletion);
 
 function showBatchSummary(record, trigger) {
   const measured = record.elapsed / record.cycles;
   const proposal = Math.max(minimumCycleSeconds, Math.round(measured * 1000) / 1000);
   const skill = recipes[recipeNames.indexOf(record.recipe)][0];
-  pendingCalibration = record.elapsed > 0 ? {skill, proposal} : null;
-  element('accept-cycle-time').textContent = skill === 'cooking' ? 'Use for Cooking' : 'Use for Alchemy';
-  const offset = Math.round(Math.abs(record.difference));
-  const difference = offset === 0 ? 'On time' : format(offset) + 's ' + (record.difference < 0 ? 'early' : 'over');
+  // Well under the minimum, the run was too short to have been the whole batch.
+  const tooShort = measured < minimumCycleSeconds * 0.9;
+  // A couple of seconds is only how fast the button was tapped.
+  const matched = Math.abs(record.difference) <= Math.min(2, record.expected / 100);
+  const unchanged = proposal === record.cycleTime;
+  pendingCalibration = tooShort || matched || unchanged ? null : {skill, proposal};
+  const current = timing[skill].seconds;
+  element('accept-cycle-time').textContent = `Use ${format(proposal)} s`;
+  const elapsed = Math.round(record.elapsed);
+  const expected = Math.round(record.expected);
+  const offset = Math.abs(elapsed - expected);
+  const difference = matched || offset === 0 ? 'On time' : clockText(offset) + (record.difference < 0 ? ' early' : ' late');
   element('batch-summary-name').textContent = record.recipe + ' completed';
-  element('batch-summary-observed').textContent = difference + ' · ' + format(record.elapsed) +
-    's elapsed / ' + format(record.expected) + 's estimated';
-  const cycleLabel = recipes[recipeNames.indexOf(record.recipe)][0] === 'cooking' ? ' estimated cycles' : ' cycles';
-  element('batch-summary-proposed').textContent = pendingCalibration ?
-    format(record.cycleTime) + ' → ' + format(proposal) + ' s/cycle · ' + format(record.cycles) + cycleLabel +
-      (measured < minimumCycleSeconds ? ' · Minimum ' + format(minimumCycleSeconds) + ' s/cycle' : '') :
-    'No cycle time suggested because no elapsed time was recorded.';
-  element('accept-cycle-time').disabled = !pendingCalibration;
+  element('batch-summary-observed').textContent = `${difference} · took ${clockText(elapsed)}, estimated ${clockText(expected)}`;
+  // Time away after the batch counts as crafting time here, and an accepted time changes every later timer.
+  element('batch-summary-proposed').textContent = tooShort ? 'No cycle time suggested: this was too short for the whole batch.' :
+    matched ? `Matches your ${format(record.cycleTime)} s per cycle.` :
+    unchanged ? `Cycle time stays at ${format(proposal)} s${proposal === minimumCycleSeconds ? ', the minimum' : ''}.` :
+    `If the whole batch ended just as you tapped, use ${format(proposal)} s per cycle${proposal === minimumCycleSeconds ? ' (the minimum)' : ''}.`;
+  element('accept-cycle-time').hidden = !pendingCalibration;
+  element('batch-summary-dialog').querySelector('[value=dismiss]').textContent = pendingCalibration ? `Keep ${format(current)} s` : 'Close';
+  const {used, ran} = lastCompletion;
+  // The early-stop line already explains a run that was too short.
+  element('batch-summary-proposed').hidden = tooShort && ran !== undefined;
+  element('batch-summary-stopped').hidden = element('stopped-early').hidden = ran === undefined;
+  if (ran !== undefined) {
+    element('batch-summary-stopped').textContent = `Deducted ${format(used)} durability.`;
+    element('stopped-early').textContent = `Stopped early: deduct ${format(ran)}`;
+  }
+  offerNextBatch();
+  element('batch-summary-dialog').showModal();
+  summaryOpenedAt = Date.now();
+  placeBatchSummary(trigger);
+}
+
+let summaryTrigger = null;
+function placeBatchSummary(trigger) {
+  summaryTrigger = trigger;
   const dialog = element('batch-summary-dialog');
   const anchor = trigger.getBoundingClientRect();
-  dialog.showModal();
   const {width, height} = dialog.getBoundingClientRect();
   const center = anchor.left + anchor.width / 2;
   const left = clamp(center - width / 2, 10, Math.max(10, window.innerWidth - width - 10));
@@ -1047,13 +2463,62 @@ function showBatchSummary(record, trigger) {
 }
 
 element('accept-cycle-time').addEventListener('click', () => {
-  if (!pendingCalibration) return;
+  if (!pendingCalibration || Date.now() - summaryOpenedAt < 400) return;
   const {skill, proposal} = pendingCalibration;
   timing[skill].seconds = proposal;
+  if (lastCompletion) lastCompletion.accepted = proposal;
   if (activeSkill === skill) element('seconds').value = proposal;
-  element('batch-summary-dialog').close();
   render();
+  // The next batch is still one tap away, now with the new time.
+  if (element('new-tool-next').hidden && element('start-next').hidden) {
+    element('batch-summary-dialog').close();
+    return;
+  }
+  pendingCalibration = null;
+  // Accepting means the whole batch ran, so it can't also have stopped early.
+  element('accept-cycle-time').hidden = element('batch-summary-stopped').hidden = element('stopped-early').hidden = true;
+  element('batch-summary-proposed').textContent = `Cycle time is now ${format(proposal)} s.`;
+  const dismiss = element('batch-summary-dialog').querySelector('[value=dismiss]');
+  dismiss.textContent = 'Close';
+  dismiss.focus();
 });
+
+// Offer a new tool when what is left can't repeat the batch, and the old one while it has anything left.
+let summaryOpenedAt = 0;
+function offerNextBatch() {
+  const {index, used} = lastCompletion;
+  const {current} = timing[recipes[index][0]];
+  const blocked = batchTimers[index].startWeight > usableWeight;
+  const short = current < used;
+  const fresh = element('new-tool-next');
+  const same = element('start-next');
+  fresh.hidden = blocked || !short;
+  same.hidden = blocked || current === 0;
+  // A tool good for at least half the batch is worth using up, so that choice comes first.
+  if (current * 2 >= used) fresh.before(same);
+  else same.before(fresh);
+  element('start-next').textContent = short ? `Start with ${format(current)} durability left` : 'Start next batch';
+}
+
+function startNextBatch(newTool) {
+  // A double tap on Batch completed can land here, and must not start anything.
+  if (!lastCompletion || Date.now() - summaryOpenedAt < 400) return;
+  const {index} = lastCompletion;
+  const skill = recipes[index][0];
+  // Undo would now overwrite the new batch, so it is withdrawn for good.
+  lastCompletion = null;
+  pendingCalibration = null;
+  element('batch-summary-dialog').close();
+  if (newTool) timing[skill].current = timing[skill].max;
+  if (skill === activeSkill) showToolSettings();
+  else selectSkill(skill);
+  render();
+  changeTimer('start', index);
+  element('completion-status').textContent = `${recipeNames[index]} ${batchTimers[index].endsAt === null ? 'could not start' : 'started'}${newTool ? ' · New tool' : ''}`;
+  focusFirst(['timer-pause-' + index, 'footer-pause']);
+}
+element('new-tool-next').addEventListener('click', () => startNextBatch(true));
+element('start-next').addEventListener('click', () => startNextBatch(false));
 
 for (const action of ['delay', 'start', 'pause', 'reset']) {
   element('footer-' + action).addEventListener('click', () => {
@@ -1072,6 +2537,14 @@ cards.addEventListener('keydown', event => {
   const name = recipeNames[handle.id.slice(5)];
   moveCard(name, pinned.indexOf(name) + direction);
   element(handle.id).focus();
+});
+// A tap, click or Enter on the grip moves the card one place, and the last one to the front.
+let gripDragged = false;
+cards.addEventListener('click', event => {
+  const handle = event.target.closest('.drag');
+  if (!handle || gripDragged) return;
+  const name = recipeNames[handle.id.slice(5)];
+  moveCard(name, (pinned.indexOf(name) + 1) % pinned.length);
 });
 cards.addEventListener('dragstart', event => {
   const handle = event.target.closest('.drag');
@@ -1103,20 +2576,77 @@ cards.addEventListener('dragend', () => {
   draggedRecipe = null;
   clearDropTarget();
 });
+// Touch and pen reorder. The mouse keeps the native drag above.
+let touchDrag = null;
+function scrollCardTo(card, top) {
+  window.scrollBy(0, card.getBoundingClientRect().top - top);
+}
+function foldCards(drag) {
+  const top = drag.card.getBoundingClientRect().top;
+  cards.classList.add('reordering');
+  drag.card.classList.add('drop-target');
+  const [first, second] = drag.order;
+  const pitch = second.getBoundingClientRect().top - first.getBoundingClientRect().top;
+  const after = drag.order.length - drag.from;
+  // Bring every header on screen, and shorten the steps if the finger has little room left.
+  scrollCardTo(drag.card, Math.max(8 + drag.from * pitch, Math.min(top, innerHeight - alarmFooter.offsetHeight - after * pitch)));
+  drag.step = Math.max(12, Math.min(pitch, (drag.y - 16) / drag.from, (innerHeight - 16 - drag.y) / (after - 1)));
+}
+function endTouchDrag(event) {
+  if (event.pointerId !== touchDrag?.id) return;
+  const {handle, card, order, from, to, step} = touchDrag;
+  touchDrag = null;
+  handle.draggable = true;
+  if (!step) return;
+  // The click that follows a drag is not a tap.
+  gripDragged = true;
+  setTimeout(() => { gripDragged = false; }, 50);
+  const top = card.getBoundingClientRect().top;
+  cards.classList.remove('reordering');
+  clearDropTarget();
+  for (const item of order) item.style.order = '';
+  if (event.type === 'pointerup') moveCard(pinned[from], to);
+  scrollCardTo(element(card.id), top);
+}
+cards.addEventListener('pointerdown', event => {
+  const handle = event.target.closest('.drag');
+  if (!handle || event.pointerType === 'mouse' || touchDrag || pinned.length < 2) return;
+  // A long press would start the native drag and cancel this one.
+  handle.draggable = false;
+  handle.setPointerCapture(event.pointerId);
+  const card = handle.closest('[data-card]');
+  const order = [...cards.children];
+  const from = order.indexOf(card);
+  touchDrag = {id: event.pointerId, handle, card, order, from, to: from, y: event.clientY, step: 0};
+});
+cards.addEventListener('pointermove', event => {
+  const drag = touchDrag;
+  if (event.pointerId !== drag?.id) return;
+  const moved = event.clientY - drag.y;
+  if (!drag.step && Math.abs(moved) < 8) return;
+  if (!drag.step) foldCards(drag);
+  drag.to = clamp(drag.from + Math.round(moved / drag.step), 0, drag.order.length - 1);
+  const preview = drag.order.filter(item => item !== drag.card);
+  preview.splice(drag.to, 0, drag.card);
+  preview.forEach((item, position) => { item.style.order = position; });
+});
+cards.addEventListener('pointerup', endTouchDrag);
+cards.addEventListener('pointercancel', endTouchDrag);
 for (const id of ['fairy', 'reserve']) element(id).addEventListener('input', render);
 element('reserve').addEventListener('change', event => {
   const input = event.target;
-  input.value = Math.max(Number(input.min), Number(input.value) || 0);
+  input.value = Math.max(Number(input.min), Number(input.value || beforeEdit.reserve) || 0);
   render();
 });
 const timingInputs = {
-  seconds: 'seconds', mastery: 'mastery', durability: 'current', 'max-durability': 'max',
+  seconds: 'seconds', mastery: 'mastery', 'base-higher': 'baseHigher', durability: 'current', 'max-durability': 'max',
   'footer-current-durability': 'current'
 };
 function showToolSettings() {
   const tool = timing[activeSkill];
   for (const [id, key] of Object.entries(timingInputs)) element(id).value = tool[key];
   element('durability').max = tool.max;
+  element('max-durability').setAttribute('list', activeSkill + '-tools');
 }
 function selectSkill(skill) {
   activeSkill = skill;
@@ -1147,13 +2677,19 @@ for (const skill of skills) {
 }
 for (const [id, key] of Object.entries(timingInputs)) {
   const input = element(id);
+  let edit = null;
+  input.addEventListener('focus', () => { edit = null; });
   input.addEventListener('input', () => {
-    if (input.disabled || input.value === '' || !Number.isFinite(Number(input.value))) return;
+    if (input.disabled) return;
     const tool = timing[activeSkill];
+    if (edit?.tool !== tool) edit = {tool, before: tool[key]};
+    if (input.value === '' || !Number.isFinite(Number(input.value))) return;
     const value = Number(input.value);
     if (key === 'max') {
-      tool.max = Math.max(1, Math.floor(value));
-      tool.current = Math.min(tool.current, tool.max);
+      // The first digits of a new maximum must not cut the current durability down for good.
+      if (edit.capped !== tool.current) edit.current = tool.current;
+      tool.max = clamp(Math.floor(value), 1, maximumDurability);
+      tool.current = edit.capped = Math.min(edit.current, tool.max);
       element('durability').max = tool.max;
       element('durability').value = tool.current;
     } else if (key === 'current') {
@@ -1162,12 +2698,21 @@ for (const [id, key] of Object.entries(timingInputs)) {
       if (id !== 'durability') element('durability').value = tool.current;
     } else if (key === 'mastery') {
       tool.mastery = clamp(Math.floor(value), 0, 3000);
+    } else if (key === 'baseHigher') {
+      tool.baseHigher = clamp(value, 0, 100);
     } else {
-      tool.seconds = Math.max(minimumCycleSeconds, value);
+      tool.seconds = clamp(value, minimumCycleSeconds, maximumCycleSeconds);
     }
     render();
   });
-  input.addEventListener('change', showToolSettings);
+  input.addEventListener('change', () => {
+    if (input.value === '' && edit?.tool === timing[activeSkill]) {
+      input.value = edit.before;
+      input.dispatchEvent(new Event('input'));
+    }
+    edit = null;
+    showToolSettings();
+  });
 }
 function resetToolDurability() {
   if (element('reset-durability').disabled) return;
@@ -1178,22 +2723,21 @@ function resetToolDurability() {
   render();
 }
 element('reset-durability').addEventListener('click', resetToolDurability);
-element('footer-reset-durability').addEventListener('click', resetToolDurability);
-document.addEventListener('DOMContentLoaded', () => {
-  window.katex?.render(
-    String.raw`D_{\mathrm{projected}} = \max\left(0, D_{\mathrm{current}} - \left\lfloor\frac{t_{\mathrm{elapsed}}}{t_{\mathrm{cycle}}}\right\rfloor\right)`,
-    element('projection-equation'),
-    {throwOnError: false}
-  );
+element('footer-reset-durability').addEventListener('click', () => {
+  resetToolDurability();
+  if (!focusCompactNext()) return;
+  element('completion-status').textContent = `Tool durability reset to ${format(timing[activeSkill].current)}`;
 });
 selectSkill(activeSkill);
 for (const id of ['alert-sound', 'alert-repeat']) {
   element(id).addEventListener('change', () => {
     stopAlarmSound();
     if (element('alert-repeat').value === 'once') ringingTimers.clear();
+    if (audioNeeded()) enableAlarmAudio();
     render();
   });
 }
+element('alert-test').addEventListener('click', testAlarmSound);
 element('alert-volume').addEventListener('input', () => {
   syncAlarmVolume();
   render();
@@ -1212,6 +2756,7 @@ document.addEventListener('keydown', event => {
 const alarmFooter = document.querySelector('.alarm-footer');
 new ResizeObserver(() => {
   document.body.style.setProperty('--alarm-footer-height', alarmFooter.offsetHeight + 'px');
+  fitClock();
 }).observe(alarmFooter);
 element('cancel-delayed-start').addEventListener('click', cancelDelayedStart);
 element('delayed-start-dialog').addEventListener('cancel', event => {
@@ -1223,6 +2768,287 @@ element('start-delay').addEventListener('change', event => {
   event.target.value = startDelaySeconds();
   render();
 });
-setInterval(refreshTimers, 250);
-document.addEventListener('visibilitychange', refreshTimers);
+if (storedBatch()) claimBatch(2000);
+setInterval(tickTimers, 250);
+// Another tab saved newer settings. A reload would silence a running alarm or lose Undo, so those tabs take them in.
+window.addEventListener('storage', event => {
+  if (event.key !== storageKey || !event.newValue) return;
+  if (footerTimer !== -1 || delayedStart || canUndoCompletion()) render();
+  else location.reload();
+});
+
+// Move settings between devices as a text code. Batch history stays on the device it was recorded on.
+const transferKeys = ['weight', 'fairy', 'reserve', 'activeSkill', 'pinnedBySkill', 'selectedBySkill', 'timing',
+  'customCrafts', 'starred', 'alertSound', 'alertRepeat', 'alertVolume', 'startDelay', 'targetPlan', 'stock'];
+const transferable = raw => {
+  const settings = cleanSettings(raw);
+  return Object.fromEntries(transferKeys.map(key => [key, settings[key]]));
+};
+
+// The closing period shows that the whole code was copied. Returns null unless the code is complete.
+function readTransferCode(text) {
+  try {
+    const settings = transferable(JSON.parse(atob(text.replace(/\s/g, '').match(/bdo1\.([A-Za-z0-9+/=]+)\./)[1])));
+    const complete = [settings.weight, settings.fairy, settings.reserve,
+      ...skills.flatMap(skill => Object.values(settings.timing[skill]))].every(Number.isFinite);
+    return complete ? settings : null;
+  } catch {
+    return null;
+  }
+}
+
+element('transfer-copy').addEventListener('click', async () => {
+  const status = element('transfer-status');
+  const field = element('transfer-code');
+  let code;
+  try {
+    code = 'bdo1.' + btoa(JSON.stringify(transferable(JSON.parse(localStorage.getItem(storageKey))))) + '.';
+  } catch {
+    status.textContent = 'This browser is blocking saved settings, so there is nothing to copy.';
+    return;
+  }
+  element('transfer-load').disabled = true;
+  try {
+    await navigator.clipboard.writeText(code);
+    field.value = '';
+    status.textContent = 'Copied. Paste it into this box on the other device.';
+  } catch {
+    field.value = code;
+    field.focus();
+    field.select();
+    status.textContent = 'Copy the selected code, then paste it into this box on the other device.';
+  }
+});
+element('transfer-code').addEventListener('input', event => {
+  const settings = readTransferCode(event.target.value);
+  element('transfer-load').disabled = !settings;
+  element('transfer-status').textContent = !event.target.value.trim() ? '' : !settings ?
+    'This code is incomplete or not from this page. Copy it again on the other device.' :
+    `This code has ${format(settings.weight)} LT max weight, ${settings.fairy}% weight limit, ` + skills.map(skill => {
+      const {mastery, current, max} = settings.timing[skill];
+      return `${skill} mastery ${format(mastery)} with tool ${format(current)} / ${format(max)}`;
+    }).join(', ') + '.';
+});
+element('transfer-load').addEventListener('click', () => {
+  const settings = readTransferCode(element('transfer-code').value);
+  if (!settings) return;
+  if (footerTimer !== -1 || delayedStart) {
+    element('transfer-status').textContent = 'Complete or reset the active batch first, then load the code.';
+    return;
+  }
+  try {
+    const current = cleanSettings(JSON.parse(localStorage.getItem(storageKey)));
+    localStorage.setItem(storageKey, JSON.stringify({...current, ...settings, setupGuideOpen: false}));
+    sessionStorage.setItem(storageKey + '-loaded', '1');
+    location.reload();
+  } catch {
+    element('transfer-status').textContent = 'This browser is blocking saved settings, so the code can’t be loaded.';
+  }
+});
+try {
+  if (sessionStorage.getItem(storageKey + '-loaded')) {
+    sessionStorage.removeItem(storageKey + '-loaded');
+    element('transfer').open = true;
+    element('transfer-status').textContent = 'Settings loaded.';
+  }
+} catch {
+  // Loading a code needs storage, so there is nothing to announce.
+}
+document.addEventListener('visibilitychange', () => {
+  // Phones can suspend audio while the page is away.
+  if (!document.hidden && audioNeeded()) enableAlarmAudio();
+  // The tab that ran the batch may have been closed.
+  if (!document.hidden && storedBatch()) claimBatch();
+  refreshTimers();
+});
+
+// Folding or unfolding a phone changes the window width and reflows the page. Keep the field being typed in, or the card
+// being read, where it was on screen. The place is kept until the next scroll or tap, so folding back returns to it.
+let place = null;
+const pageWidth = () => document.documentElement.clientWidth;
+function notePlace() {
+  if (touchDrag || place && (place.width !== pageWidth() || Math.abs(place.y - scrollY) < 2)) return;
+  const floor = innerHeight - alarmFooter.offsetHeight;
+  const visible = item => {
+    const {top, bottom, height} = item.getBoundingClientRect();
+    return height > 0 && top < floor && bottom > 0;
+  };
+  const focused = document.activeElement.matches('input,select,textarea') && visible(document.activeElement);
+  const shown = [...document.querySelectorAll('#cards article, #target-plan, #recipe-list li')].filter(visible);
+  const card = shown.find(item => item.id === 'recipe-card-' + lockedRecipeIndex()) ?? shown[0];
+  const item = focused ? document.activeElement : card && ([...card.children].reverse().find(part =>
+    part.matches('.card-actions,.card-header') && visible(part)) ?? card);
+  place = {id: item?.id, item, focused, top: item?.getBoundingClientRect().top, y: scrollY, atTop: scrollY < 1, width: pageWidth()};
+}
+function keepPlace() {
+  if (element('batch-summary-dialog').open && summaryTrigger) placeBatchSummary(summaryTrigger);
+  if (!place || touchDrag || place.width === pageWidth()) return;
+  place.width = pageWidth();
+  const item = place.item?.isConnected ? place.item : place.id && element(place.id);
+  // At the top of the page the header is what was being read.
+  if (item && (place.focused || !place.atTop)) {
+    const compact = document.body.classList.contains('compact');
+    const ceiling = compact ? 60 : 8;
+    const floor = innerHeight - alarmFooter.offsetHeight - (compact && place.focused ? 76 : 8);
+    const fit = (box, top) => clamp(top, ceiling, Math.max(ceiling, floor - box.getBoundingClientRect().height));
+    scrollCardTo(item, item.matches('article,#target-plan') ? place.top : fit(item, place.top));
+    const card = item.closest('article');
+    if (card && card.offsetHeight <= floor - ceiling) scrollCardTo(card, fit(card, card.getBoundingClientRect().top));
+  }
+  place.y = scrollY;
+}
+window.addEventListener('resize', keepPlace);
+window.addEventListener('scroll', notePlace, {passive: true});
+// A tap can move the page or the focus without scrolling.
+for (const type of ['focusin', 'click']) document.addEventListener(type, () => {
+  place = null;
+  setTimeout(notePlace);
+});
+
+// Card only. Kept per window, so a small window can sit beside a full one. iOS can close the web view and drop
+// sessionStorage, so a touch device also remembers the view, for when no other visible window is showing it.
+const compactKey = storageKey + '-compact';
+const remembersCompact = matchMedia('(pointer:coarse)').matches;
+let releaseCompact = null;
+let claimingCompact = false;
+function holdCompact() {
+  const showing = () => document.body.classList.contains('compact') && !document.hidden;
+  if (!showing()) {
+    releaseCompact?.();
+    releaseCompact = null;
+    return;
+  }
+  if (!remembersCompact || !navigator.locks || releaseCompact || claimingCompact) return;
+  claimingCompact = true;
+  navigator.locks.request(compactKey, () => {
+    claimingCompact = false;
+    if (showing()) return new Promise(release => {
+      releaseCompact = release;
+    });
+  }).catch(() => {
+    claimingCompact = false;
+  });
+}
+document.addEventListener('visibilitychange', holdCompact);
+
+function compactIndex() {
+  const locked = lockedRecipeIndex();
+  return locked !== -1 ? locked : recipeNames.indexOf(selectedBySkill[activeSkill] ?? pinned[0]);
+}
+
+function syncCompact() {
+  if (!document.body.classList.contains('compact')) return;
+  const shown = compactIndex();
+  const select = element('compact-recipe');
+  const names = skills.flatMap(skill => pinnedBySkill[skill]);
+  if (select.dataset.names !== names.join('/')) {
+    select.dataset.names = names.join('/');
+    select.innerHTML = names.map(name => `<option>${name}</option>`).join('');
+  }
+  select.value = recipeNames[shown];
+  select.disabled = lockedRecipeIndex() !== -1;
+  for (const card of cards.children) card.classList.toggle('compact-shown', Number(card.dataset.card) === shown);
+  fitClock();
+}
+
+// An iPhone can draw text larger than the page asks for. Shrink the ingredients until they fit the window, then the big
+// countdown, so it never runs into them or pushes the buttons off the screen.
+const standing = matchMedia('(min-width:550px) and (max-height:540px),(min-width:800px) and (max-height:620px)');
+function fitClock() {
+  const card = document.querySelector('.compact .compact-shown');
+  const output = card?.querySelector('.card-timer output');
+  if (!output || !standing.matches) return;
+  const key = [output.textContent.length, card.className, card.querySelector('.budget-warning').textContent, innerWidth, innerHeight,
+    getComputedStyle(document.body).getPropertyValue('--alarm-footer-height')].join();
+  if (output.dataset.fit === key) return;
+  output.dataset.fit = key;
+  output.style.setProperty('--clock-fit', 1);
+  const table = card.querySelector('table');
+  const room = innerHeight - alarmFooter.offsetHeight - 80;
+  let size = 1;
+  card.style.setProperty('--table-fit', size);
+  while (table.offsetHeight > room && size > 0.6) card.style.setProperty('--table-fit', size -= 0.05);
+  // Nothing fits above an open keyboard, so keep the text readable and scroll.
+  if (table.offsetHeight > room) card.style.setProperty('--table-fit', 1);
+  const text = document.createRange();
+  text.selectNodeContents(output);
+  let fit = Math.min(1, 0.98 * output.clientWidth / text.getBoundingClientRect().width);
+  output.style.setProperty('--clock-fit', fit);
+  const over = document.documentElement.scrollHeight - innerHeight;
+  if (over > 0) fit *= Math.max(0.45, 1 - (over + 1) / output.offsetHeight);
+  output.style.setProperty('--clock-fit', fit);
+}
+window.addEventListener('resize', fitClock);
+
+function showInCompact(index) {
+  const [skill, name] = recipes[index];
+  if (skill !== activeSkill) selectSkill(skill);
+  if (lockedRecipeIndex() === -1) selectedBySkill[skill] = name;
+  render();
+}
+
+// The footer controls used here hide themselves, so move on to the next step of the batch:
+// reset a worn-out tool, start, pause, or complete. A screen reader would otherwise lose its place.
+function focusCompactNext() {
+  if (!document.body.classList.contains('compact')) return false;
+  const index = compactIndex();
+  const worn = timing[activeSkill].current === 0 && footerTimer === -1;
+  focusFirst([...(worn ? ['footer-reset-durability'] : []), 'timer-start-' + index, 'timer-pause-' + index, 'done-' + index],
+    document.activeElement.matches(':focus-visible'));
+  return true;
+}
+
+// Nothing behind an open dialog is announced, so say what the batch changed once it closes.
+element('batch-summary-dialog').addEventListener('close', () => {
+  if (!focusCompactNext()) return;
+  const status = element('completion-status');
+  const text = status.textContent;
+  status.textContent = '';
+  setTimeout(() => {
+    if (!status.textContent) status.textContent = text;
+  }, 150);
+});
+
+function setCompact(on) {
+  const index = lockedRecipeIndex() !== -1 || pinned.length ? compactIndex() :
+    recipeNames.indexOf(skills.flatMap(skill => pinnedBySkill[skill])[0]);
+  if (on && index === -1) return false;
+  document.body.classList.toggle('compact', on);
+  alertSettings.open = false;
+  if (on) element('compact-off').before(alertSettings);
+  else document.querySelector('.footer-batch-row').append(alertSettings);
+  try {
+    if (on) sessionStorage.setItem(compactKey, '1');
+    else sessionStorage.removeItem(compactKey);
+    if (on && remembersCompact) localStorage.setItem(compactKey, '1');
+    else localStorage.removeItem(compactKey);
+  } catch {
+    // The view still changes when storage is unavailable.
+  }
+  holdCompact();
+  if (on) showInCompact(index);
+  window.scrollTo(0, 0);
+  return true;
+}
+
+element('compact-on').addEventListener('click', () => {
+  if (setCompact(true)) element('compact-off').focus();
+});
+element('compact-off').addEventListener('click', () => {
+  setCompact(false);
+  element('compact-on').focus();
+});
+element('compact-recipe').addEventListener('change', event => showInCompact(recipeNames.indexOf(event.target.value)));
+try {
+  const reopen = () => setCompact(true);
+  if (sessionStorage.getItem(compactKey)) reopen();
+  else if (remembersCompact && localStorage.getItem(compactKey)) {
+    if (navigator.locks) navigator.locks.request(compactKey, {ifAvailable: true}, lock => {
+      if (lock) reopen();
+    }).catch(reopen);
+    else reopen();
+  }
+} catch {
+  // Without storage the page opens in full view.
+}
 </script>
