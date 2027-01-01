@@ -578,7 +578,7 @@ article.timer-finished .card-actions>button:enabled{color:#111916;background:#ff
 <p id="bowl-note-cooking" class="stats" role="status"></p>
 <p id="bowl-note-alchemy" class="stats" role="status"></p>
 <p id="bowl-levels" class="stats"></p>
-<small class="wide">The bowl feeds pets for free. It takes 1,000 of each, plus a Jar of Plenty. Higher mastery improves the drop rate, but the game doesn't publish it, so this uses your own. Sources: <a href="https://garmoth.com/guides/post/ataniss-shining-bowl">Garmoth</a> · <a href="https://bdx.gg/patches/2026-12-10/">patch summary</a></small>
+<small class="wide">The bowl feeds pets for free. It takes 1,000 of each, plus a Jar of Plenty. The game doesn't publish the drop rate. Estimates use the average of player reports on <a href="https://bdoworkshop.com/shining-bowl-tracking">BDO Workshop</a> (January 1, 2027): 1 in 3,125 crafts for Cooking and 1 in 320 for Alchemy. More: <a href="https://garmoth.com/guides/post/ataniss-shining-bowl">Garmoth</a> · <a href="https://bdx.gg/patches/2026-12-10/">patch summary</a></small>
 </details>
 <details id="batch-log" class="target-plan" hidden><summary id="batch-log-title"></summary>
 <table aria-label="Completed batches"><thead><tr><th>When</th><th>Batch</th><th>Crafts</th><th>Time</th><th>Tool use</th></tr></thead><tbody id="batch-log-rows"></tbody></table>
@@ -2278,10 +2278,13 @@ function planDuration(totalSeconds) {
   return '~' + (minutes < 60 ? minutes + 'm' : format(Math.floor(minutes / 60)) + 'h ' + minutes % 60 + 'm');
 }
 
-// Atanis's Shining Bowl takes 1,000 drops from each skill. The rate is not published, so it comes from the player's own count:
+// Atanis's Shining Bowl takes 1,000 drops from each skill. The game doesn't publish the rate, so estimates use the average of
+// player reports on bdoworkshop.com/shining-bowl-tracking, read on January 1, 2027: 43,240 drops in 135,108,429 cooking crafts
+// and 48,623 in 15,556,456 alchemy crafts. The player's own rate is shown beside it:
 // `from` is the first count entered, `crafts` what was completed since, `counted` the crafts when the count was last updated.
 const bowlNeeds = 1000;
 const bowlDrops = {cooking: 'Crystals of Flavor', alchemy: 'Traces of Blessing'};
+const bowlCraftsPerDrop = {cooking: 3125, alchemy: 320};
 const bowlLevels = {
   'Skilled 1': ['Essence of Liquor', 'Vinegar', 'Clear Liquid Reagent', 'Pure Powder Reagent'],
   'Professional 1': ['Grilled Bird Meat', 'Beer', 'Meat Stew', 'Resurrection Elixir', "Sinner's Blood", "Clown's Blood", "Legendary Beast's Blood", "Wise Man's Blood"],
@@ -2310,12 +2313,13 @@ function renderBowl() {
     let note = '';
     if (bowlErrors[skill]) note = 'Whole numbers only.';
     else if (left <= 0) note = `All ${format(bowlNeeds)} ${bowlDrops[skill]} collected.`;
-    else if (gained >= 1 && counted >= 1) {
-      const needed = Math.ceil(left * counted / gained);
+    else if (have !== undefined) {
+      const needed = left * bowlCraftsPerDrop[skill];
       const {mass} = masteryRates(skill, timing[skill]);
-      note = `${bowlDrops[skill]}: ${format(left)} to go. You got ${format(gained)} in ${craftCount(counted)}, so about ${format(needed)} more crafts, ${planDuration(expectedCycles(needed, mass) * timing[skill].seconds)}.` +
-        (gained < 20 ? ' Rough until you have more drops.' : '');
-    } else if (have !== undefined) note = `${bowlDrops[skill]}: ${format(left)} to go. ${crafts ? `${craftCount(crafts)} completed since.` : 'Complete some batches here.'} Then update this number for an estimate.`;
+      note = `${bowlDrops[skill]}: ${format(left)} to go, about ${format(needed)} crafts or ${planDuration(expectedCycles(needed, mass) * timing[skill].seconds)} of crafting.` +
+        (gained && counted ? ` Your rate so far: ${format(gained)} in ${craftCount(counted)}, 1 in ${format(Math.round(counted / gained))}.` :
+          crafts ? ` ${craftCount(crafts)} completed since you entered this. Update it to see your own rate.` : '');
+    }
     setText(element('bowl-note-' + skill), note);
   }
   const levels = pinned.map(name => [name, Object.keys(bowlLevels).find(level => bowlLevels[level].includes(name))]).filter(([, level]) => level);
