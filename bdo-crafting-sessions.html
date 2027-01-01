@@ -30,9 +30,9 @@ button:disabled{opacity:.55;cursor:default}
 .card-header h3{flex:1}
 .drag{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 article.drop-target{outline:2px solid #bfe58d}
-.wide{grid-column:1/-1}.weight{display:flex;align-items:center}
+.wide{grid-column:1/-1}
 input[type=range]{width:100%}input[type=number],select{box-sizing:border-box;width:100%;padding:8px;background:#111916;border:1px solid #62786a;border-radius:6px;color:inherit;font:inherit}
-.weight input[type=number]{flex:none}label{display:block}small{color:#bdcbbf}
+label{display:block}small{color:#bdcbbf}
 input[type=range]{min-height:24px}
 #budget{font-weight:700;color:#c7efa0;margin:0}
 .cards{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
@@ -77,6 +77,22 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 .timer-icon svg{width:13px;height:13px;fill:currentColor}
 .timer-icon:hover:enabled{color:#e8eee8;border-color:#8ba695}
 .card-actions button{color:#bdcbbf;background:transparent;border-color:#465a4c;font-size:.75rem;line-height:1.25;padding:3px 6px;min-height:24px}
+/* Full view has one clock: the estimate, then the countdown, with its buttons. Card only sizes its own. */
+body:not(.compact) .duration{display:none}
+body:not(.compact) article .card-actions{justify-content:flex-start;align-items:baseline;gap:6px 4px;margin:0 0 8px}
+body:not(.compact) article .card-timer{display:contents}
+body:not(.compact) article .card-timer output{min-width:7rem;box-sizing:border-box;font-size:1.35rem;font-weight:750;line-height:1.3}
+body:not(.compact) article .card-timer output.long-clock{font-size:1.15rem;line-height:1.53}
+/* The clock and finish time fill their line, so the buttons stay put when a batch starts. */
+body:not(.compact) article .finish-time{display:block;flex:1 0 calc(100% - 7rem - 4px);text-align:right;color:#bdcbbf;font-size:.85rem}
+body:not(.compact) article .card-actions button{align-self:center}
+body:not(.compact) article .card-actions>button{margin-left:auto}
+@media not all and (pointer:coarse){@container (min-width:500px){
+  body:not(.compact) article .card-actions{flex-wrap:nowrap}
+  body:not(.compact) article .card-timer output:is(*,.long-clock){min-width:0;font-size:1.35rem;line-height:1.3}
+  body:not(.compact) article .finish-time{flex:1 1 0;margin-left:6px;text-align:left}
+  body:not(.compact) article .card-actions>button{flex:none;margin-left:4px}
+}}
 #completion-status:not(:empty){margin-top:10px}
 @media(max-width:760px){.skill-settings{grid-template-columns:1fr}}
 @media(max-width:380px){.skill-settings .controls{grid-template-columns:1fr}}
@@ -88,9 +104,6 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 .header-settings label{min-width:0}
 @media(max-width:840px){.page-header{grid-template-columns:minmax(0,1fr);gap:10px}}
 .weight-controls input[type=number],.weight-controls select{padding:4px}
-.weight-controls .weight{gap:7px;margin-top:3px}
-.weight-controls .weight input[type=number]{width:68px}
-.weight-controls .weight input[type=range]{flex:1;min-width:0;margin:0}
 .weight-controls #budget{font-size:.78rem}
 .weight-controls .reserve-label{min-width:0}
 .weight-controls #reserve-minimum{font-size:.75rem}
@@ -102,7 +115,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
   .page-header h1{font-size:1.7rem;letter-spacing:-.03em;margin:0}
   .page-header p{margin:0}
   .header-settings .weight-controls{grid-template-columns:minmax(0,1.6fr) minmax(0,1.25fr) minmax(0,.8fr) minmax(0,1.55fr);gap:0 20px;padding:4px 16px 10px}
-  .weight-controls>.wide:first-of-type,.weight-controls>label{grid-column:auto;grid-row:1/3}
+  .weight-controls>label{grid-column:auto;grid-row:1/3}
   .weight-controls>#budget{grid-column:4;grid-row:1;align-self:end;font-size:.85rem}
   .weight-controls>#reserve-minimum{grid-column:4;grid-row:2}
   main>.setup-guide{margin-top:12px;padding:7px 16px}
@@ -131,6 +144,8 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 .footer-batch-row output{color:#ffe29e;font-variant-numeric:tabular-nums}
 .alarm-footer .timer-icon{display:inline-grid;place-items:center;width:25px;height:25px;padding:0}
 #footer-done{font-size:.78rem;padding:3px 6px}
+/* With nothing to start, pause or complete, the batch controls would only cover the page. */
+.footer-batch-row:has(#footer-start:disabled):has(#footer-done:disabled)>:is(#footer-batch-name,.card-timer,#footer-done){display:none}
 .alert-controls{position:relative;margin:0;block-size:25px;align-self:center;flex:0 0 auto;font-size:.8rem}
 .alert-controls summary{list-style:none;display:grid;place-items:center;box-sizing:border-box;width:25px;height:25px;padding:0;border-radius:5px;border:1px solid #465a4c;line-height:1}
 .budget-warning{color:#ffad89;font-weight:700}
@@ -143,7 +158,7 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 .alert-controls #start-delay{width:52px;padding:3px}
 #alarm-status:empty{position:absolute}
 #keep-screen-on-label[hidden]{display:none}
-#spoken-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#spoken-status,#compact-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .shortcuts-label small{display:block;font-size:.75rem}
 @media not all and (any-pointer:fine){.shortcuts-label{display:none}}
 .batch-summary input[type=text],td input.session-quantity{width:8ch;text-align:right;padding:2px 4px;color:inherit;background:#111916;border:1px solid #62786a;border-radius:5px;font:inherit;font-variant-numeric:tabular-nums}
@@ -164,11 +179,7 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 .tabs button.alarm-attention{color:#ffe29e;border-color:#ffe29e;box-shadow:0 0 21px rgba(191,229,141,.68)}
 .footer-tool{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-right:auto;font-size:.85rem}
 .footer-tool input[type=number]{width:66px;padding:2px 4px}
-.footer-projection{position:relative;padding:2px 0;color:#ffe29e;font-variant-numeric:tabular-nums;cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
-.projection-tooltip{display:none;position:absolute;bottom:calc(100% + 10px);left:0;z-index:1;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 10px;background:#1a2520;color:#e8eee8;border:1px solid #465a4c;border-radius:8px;text-decoration:none}
-.footer-projection:hover .projection-tooltip,.footer-projection:focus .projection-tooltip{display:block}
-.projection-tooltip>span{display:block}
-@media(max-width:700px){.projection-tooltip{position:fixed;bottom:var(--alarm-footer-height,48px);left:12px}}
+.footer-projection{color:#ffe29e;font-variant-numeric:tabular-nums}
 #delayed-start-dialog{color:#e8eee8;background:#19231d;border:1px solid #718b76;border-radius:14px;text-align:center;padding:20px 32px}
 #delayed-start-dialog::backdrop{background:rgba(0,0,0,.55)}
 #delayed-start-dialog p{margin:0}
@@ -210,9 +221,6 @@ html:has(body.compact .timer-finished){background:#5c4508}
   html.flash-dim .cards article.timer-finished,html.flash-dim:has(.timer-finished) body.compact #compact-bar,html.flash-dim:has(body.compact .timer-finished){background:#1a2520}
   .flash-dim .tabs button.alarm-attention{box-shadow:0 0 7px rgba(191,229,141,.38)}
 }
-/* Formula */
-#projection-equation math{font-size:1.15em}
-@media(max-width:480px){#projection-equation math{font-size:1em}}
 /* Luck */
 .batch-luck{margin-top:6px}
 .batch-luck button{color:#c7efa0;background:transparent;border-color:#62786a;font-size:.78rem;padding:2px 6px}
@@ -221,11 +229,12 @@ html:has(body.compact .timer-finished){background:#5c4508}
 .target-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px 16px;margin-top:10px}
 .target-fields input{box-sizing:border-box;width:100%;padding:8px;background:#111916;border:1px solid #62786a;border-radius:6px;color:inherit;font:inherit}
 .target-plan #target-status{margin:10px 0 0;color:#c7efa0;font-weight:700}
-.target-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 28px;align-items:start}
-.target-results dl{margin-top:12px;font-size:.88rem}
+.target-results{display:flex;flex-wrap:wrap;gap:0 28px;align-items:start}
+.target-results dl{flex:1 1 min(100%,260px);margin-top:12px;font-size:.88rem}
+.target-results small{flex:1 0 100%}
 .target-results dd{text-align:right}
 .target-results dl:empty{display:none}
-.target-ingredients{min-width:0;overflow-x:auto}
+.target-ingredients{flex:2 1 min(100%,420px);min-width:0;overflow-x:auto}
 #target-stock-note{margin:8px 0}
 .target-make{display:flex;align-items:center;gap:6px;color:#bdcbbf;font-size:.8rem;cursor:pointer}
 .target-make input{flex:none;margin:0}
@@ -255,6 +264,8 @@ html:has(body.compact .timer-finished){background:#5c4508}
 #undo-completion{font-size:.78rem;padding:3px 6px}
 /* Focus */
 :focus-visible{outline:3px solid #ffda80;outline-offset:2px}
+/* Browsers scroll to a text box's cursor, which ignores its margin. */
+html:has(#transfer-code:focus){scroll-padding-bottom:150px}
 main :focus-visible{scroll-margin-block:12px calc(var(--alarm-footer-height,48px) + 12px)}
 /* Forced colors: high-contrast themes drop backgrounds and shadows, which carry these states */
 @media(forced-colors:active){
@@ -295,7 +306,6 @@ main :focus-visible{scroll-margin-block:12px calc(var(--alarm-footer-height,48px
   input[type=number],input[type=text],select,td input.session-quantity,.alert-controls select{font-size:max(16px,1em)}
   input[type=number],select{min-height:44px}
   input[type=range]{height:44px}
-  .weight-controls .weight input[type=number]{width:max(80px,calc(5.3ch + 10px))}
   td input.session-quantity{min-height:38px;box-sizing:border-box;width:9ch}
   .cards article{padding:14px}
   .card-header{align-items:center}
@@ -326,14 +336,17 @@ main :focus-visible{scroll-margin-block:12px calc(var(--alarm-footer-height,48px
   .alarm-footer-inner{gap:4px}
   #footer-batch-name{flex:1 0 100%;line-height:1.3}
   #footer-done{flex:1 1 0;min-width:80px}
-  /* With nothing to start, pause or complete, the batch controls would only cover the page. */
   .footer-batch-row:has(#footer-start:disabled):has(#footer-done:disabled){width:auto;margin-left:auto}
-  .footer-batch-row:has(#footer-start:disabled):has(#footer-done:disabled)>:is(#footer-batch-name,.card-timer,#footer-done){display:none}
   .alarm-footer:has(#footer-start:disabled):has(#footer-done:disabled) .footer-tool{width:auto}
 }
 @media(max-height:500px) and (pointer:coarse){
   .alarm-footer button,.alert-controls summary,.footer-tool input[type=number]{min-height:36px;min-width:36px}
   .alert-controls summary{width:36px;height:36px}
+}
+/* Zoomed in to 400%, a pinned footer would cover half the window. */
+@media(max-width:500px) and (max-height:300px){
+  body:not(.compact){padding-bottom:0}
+  body:not(.compact) .alarm-footer{position:static;margin-inline:calc(-1*clamp(16px,4vw,58px))}
 }
 /* Settings toggle: the settings fold away so the recipes come first */
 @media all{
@@ -360,6 +373,7 @@ main:has(>.setup-guide[open]) :is(.header-settings,.skill-settings){display:none
 #setup-close{color:#111916;background:#c7efa0;border-color:#c7efa0;font-weight:700;padding:8px 16px}
 .sample-note{color:#ffe29e;font-size:.9rem;font-weight:400}
 .setup-guide p{margin:8px 0;font-size:.88rem}
+.setup-guide p:empty{display:none}
 .setup-guide small{display:block;margin-top:8px}
 @media(max-width:600px){.setup-guide{margin-top:12px;padding:10px 12px}.setup-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}.setup-steps>:first-child{grid-column:1/-1}}
 .setup-guide a{color:#c7efa0}
@@ -431,6 +445,8 @@ body.compact:not(:has(#footer-durability-warning:not(:empty),.alert-controls[ope
   body.compact .batch-active .card-timer output.long-clock{font-size:calc(var(--clock-fit,1)*min(24cqi,15vh))}
   body.compact .batch-active .finish-time{order:0;font-size:1.4rem;line-height:1.2;text-align:center}
   body.compact .batch-active .card-timer{flex:1 1 100%}
+  body.compact .batch-active td{padding-block:1px}
+  body.compact .batch-active td input.session-quantity{min-height:34px}
   body.compact .batch-active .timer-icon{flex:1 0 44px}
   body.compact #alarm-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
@@ -480,12 +496,13 @@ body.compact:not(:has(#footer-durability-warning:not(:empty),.alert-controls[ope
   body.compact .card-timer output,body.compact .batch-active .card-timer output{font-size:calc(var(--clock-fit,1)*min(15cqi,calc(22vh - var(--alarm-footer-height,0px)*.5)))}
 }
 /* One character crafts one thing at a time, so only the active batch shows timer buttons. */
-.cards:has(.batch-active) article:not(.batch-active) .card-actions{visibility:hidden}
+body:not(.compact) .cards:has(.batch-active) article:not(.batch-active) .card-actions button{visibility:hidden}
+body.compact .cards:has(.batch-active) article:not(.batch-active) .card-actions{visibility:hidden}
 /* When time is up, the next step stands out. */
 article.timer-finished .card-actions>button:enabled{color:#111916;background:#ffe29e;border-color:#ffe29e;font-weight:700}
 </style>
 <main>
-<div id="compact-bar"><select id="compact-recipe" aria-label="Recipe shown"></select><button type="button" id="compact-off">Full view</button></div>
+<div id="compact-bar"><select id="compact-recipe" aria-label="Recipe shown"></select><button type="button" id="compact-off">Full view</button><h2 id="compact-title"></h2></div>
 <header class="page-header">
 <div><h1>BDO crafting sessions</h1>
 <p>Plan a batch around your weight, recipe yield, and tool durability.</p>
@@ -494,7 +511,7 @@ article.timer-finished .card-actions>button:enabled{color:#111916;background:#ff
 <div class="header-settings">
 <fieldset class="controls weight-controls">
 <legend>Weight settings</legend>
-<div class="wide"><label for="weight-slider">Displayed max weight (LT)</label><div class="weight"><input id="weight-slider" type="range" min="500" max="10000" value="5990"><input id="weight" aria-label="Displayed max weight in LT" type="number" min="500" max="10000" value="5990"></div></div>
+<label class="wide">Max weight (LT)<input id="weight" type="number" min="500" max="10000" value="5990"></label>
 <label>Weight limit<select id="fairy"><option value="100">100% · No fairy bonus</option><option value="105">105% · Fairy I</option><option value="110">110% · Fairy II</option><option value="115">115% · Fairy III</option><option value="120" selected>120% · Fairy IV</option><option value="125">125% · Fairy V</option></select></label>
 <label class="reserve-label" title="Inventory and byproduct reserve in LT">Reserve (LT)<input id="reserve" type="number" min="0" step="0.01" value="300" aria-describedby="reserve-minimum"></label>
 
@@ -514,6 +531,7 @@ article.timer-finished .card-actions>button:enabled{color:#111916;background:#ff
 <li><div class="setup-tool"><label>6. Tool<select data-tool></select></label><label>Left<input type="number" min="0" data-setup="durability" aria-label="Tool durability left"></label><label>Max<input type="number" min="1" data-setup="max-durability" aria-label="Max tool durability"></label></div>Durability. One action uses one.</li>
 <li><label>7. Seconds per action<input type="number" min="0.9" step="0.1" data-setup="seconds"></label>Time one crafting action in game. Mass cooking counts as one.</li>
 </ol>
+<p id="setup-samples" class="sample-note"></p>
 <button type="button" id="setup-close">Show my batch</button>
 <small>Sources: <a href="https://garmoth.com/guides/post/fairy-laila-companion">Feathery Steps ranks</a> · <a href="https://www.blackdesertfoundry.com/life-skill-mastery/">where mastery is shown</a></small>
 </details>
@@ -535,7 +553,7 @@ article.timer-finished .card-actions>button:enabled{color:#111916;background:#ff
 <label>Regular items made<input id="measure-regular" type="text" inputmode="numeric" autocomplete="off" aria-describedby="measure-recipes"></label>
 <label>Higher-grade made<input id="measure-higher" type="text" inputmode="numeric" autocomplete="off" aria-describedby="measure-recipes"></label>
 </div>
-<p id="measure-result" role="status"></p>
+<p id="measure-result"></p>
 <button type="button" id="measure-use" hidden></button>
 </details>
 <small id="mastery-summary" class="wide"></small>
@@ -553,7 +571,7 @@ article.timer-finished .card-actions>button:enabled{color:#111916;background:#ff
 </div>
 <div id="completion-status" role="status"></div>
 
-<h2>Pinned recipes <span id="sample-note" class="sample-note" hidden>using sample numbers</span></h2>
+<h2>Pinned recipes <span id="sample-note" class="sample-note"></span></h2>
 <div class="cards" id="cards"></div>
 <details id="target-plan" class="target-plan"><summary>Plan a target amount</summary>
 <div class="target-fields">
@@ -561,13 +579,13 @@ article.timer-finished .card-actions>button:enabled{color:#111916;background:#ff
 <label>Regular items wanted<input id="target-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="5,000"></label>
 <label id="target-made-label" hidden>Made so far<input id="target-made" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label>
 </div>
-<p id="target-status" role="status"></p>
+<p id="target-status"></p>
 <button type="button" id="target-load" hidden></button>
 <div class="target-results">
 <dl id="target-results"></dl>
 <div class="target-ingredients"><table aria-label="Ingredients for target"><thead><tr><th>Ingredient</th><th>Total</th><th>Have</th><th>Still need</th></tr></thead><tbody id="target-stock"></tbody></table>
 <p id="target-stock-note" class="stats"></p></div>
-<small class="wide">Based on average yields. Each tool runs to 0, and new ones start at your Max durability. Time excludes reloading. Completing a batch updates Made so far and every Have you filled in. Correct them if the real count differs.</small>
+<small class="wide">Based on average yields. Each tool runs to 0, and new ones start at your Max durability. Time excludes reloading. Haves you fill in limit the plan's batches and go down as you craft. Made so far counts batches once you load the plan, until you change its recipe or amount. Correct either if the real count differs.</small>
 </div>
 </details>
 <details id="bowl" class="target-plan"><summary id="bowl-title">Atanis's Shining Bowl</summary>
@@ -598,11 +616,11 @@ article.timer-finished .card-actions>button:enabled{color:#111916;background:#ff
 <p><b>Not confirmed in game:</b> how a mass cook rolls its yield, whether crafting stops at your weight limit, and the 20% base higher-grade chance. <a href="https://www.blackdesertfoundry.com/cooking-guide/">Black Desert Foundry</a> lists 15% to 30% by cooking level, but only for yellow-grade meals. The Luck line does not cover these unknowns.</p>
 <details><summary>Sources</summary>
 <p><a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/cooking-bdo-en/cooking-mastery/">Cooking Mastery table</a> · <a href="https://orbit-games.com/en/black-desert-en/life-skill-bdo/alchemy-bdo-en/alchemy-mastery/">Alchemy Mastery table</a></p>
-<p>Recipe quantities and item weights: <a href="https://bdocodex.com/us/recipes/">BDO Codex</a> · <a href="https://bdolytics.com/en/db/recipes">Bdolytics</a> · <a href="https://www.invenglobal.com/blackdesertonline/item/detail/5007">Inven Global</a> (Monk's Branch weight) · <a href="https://www.blackdesertfoundry.com/all-recipes/">Black Desert Foundry</a> and <a href="https://bdolifespot.com/en/alchemy/">BDO LifeSpot</a> (bloods and oils). Resurrection Elixir uses its in-game 0.20 LT; databases list 0.50. Suggested tool durability: BDO Codex (<a href="https://bdocodex.com/us/item/3719">Advanced</a>, <a href="https://bdocodex.com/us/item/3749">Morning Light</a>), Inven Global (<a href="https://www.invenglobal.com/blackdesertonline/item/detail/3703">alchemy Advanced</a>) and Black Desert Foundry (<a href="https://www.blackdesertfoundry.com/cooking-guide/">Supreme cooking</a>). Supreme alchemy is player-reported. Grain, fruit, flower, vegetable, meat, and blood ingredients show one example from their group. Maximum yields assume up to 4 regular items, plus up to 2 higher-grade items where the recipe has one.</p>
+<p>Recipe quantities and item weights: <a href="https://bdocodex.com/us/recipes/">BDO Codex</a> · <a href="https://bdolytics.com/en/db/recipes">Bdolytics</a> · <a href="https://www.invenglobal.com/blackdesertonline/item/detail/5007">Inven Global</a> (Monk's Branch, teff flour, freekeh, star anise, olive oil and Valencia meat weights) · <a href="https://www.blackdesertfoundry.com/all-recipes/">Black Desert Foundry</a> and <a href="https://bdolifespot.com/en/alchemy/">BDO LifeSpot</a> (bloods and oils). Resurrection Elixir follows the game: 0.20 LT, made with one HP Potion (Medium) at 0.38 LT. BDO Codex lists 0.50 LT and two small potions. Suggested tool durability: BDO Codex (<a href="https://bdocodex.com/us/item/3719">Advanced</a>, <a href="https://bdocodex.com/us/item/3749">Morning Light</a>), Inven Global (<a href="https://www.invenglobal.com/blackdesertonline/item/detail/3703">alchemy Advanced</a>) and Black Desert Foundry (<a href="https://www.blackdesertfoundry.com/cooking-guide/">Supreme cooking</a>). Supreme alchemy is player-reported. Grain, fruit, flower, vegetable, meat, and blood ingredients show one example from their group. Maximum yields assume up to 4 regular items, plus up to 2 higher-grade items where the recipe has one.</p>
 </details>
 </details>
 <details id="transfer" class="transfer"><summary>Move settings to another device</summary>
-<p>Settings are saved only in this browser. To use them on your phone or another PC, copy the code, open this page there, and paste it below.</p>
+<p>Settings are saved only in this browser. To use them on your phone or another PC, copy the code, open this page there, and paste it below. The batch log stays here.</p>
 <p><button type="button" id="transfer-copy">Copy settings code</button></p>
 <label for="transfer-code">Code from another device</label>
 <textarea id="transfer-code" rows="3" maxlength="20000" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="transfer-status"></textarea>
@@ -615,14 +633,7 @@ article.timer-finished .card-actions>button:enabled{color:#111916;background:#ff
 <div class="footer-tool" role="group" aria-labelledby="footer-skill">
 <strong id="footer-skill"></strong><label for="footer-current-durability">Durability</label>
 <input id="footer-current-durability" type="number" min="0" step="1" aria-label="Current tool durability">
-<span class="footer-projection" id="footer-projection" tabindex="0" aria-describedby="projection-tooltip" hidden>
-<output id="footer-projected-durability" aria-live="off"></output>
-<span class="projection-tooltip" id="projection-tooltip" role="tooltip">
-<span id="projection-equation"><math aria-label="Projected = current − completed cycles (rounded down, minimum 0)"><msub><mi>D</mi><mi>projected</mi></msub><mo>=</mo><mi>max</mi><mrow><mo>(</mo><mn>0</mn><mo>,</mo><msub><mi>D</mi><mi>current</mi></msub><mo>−</mo><mrow><mo>⌊</mo><mfrac><msub><mi>t</mi><mi>elapsed</mi></msub><msub><mi>t</mi><mi>cycle</mi></msub></mfrac><mo>⌋</mo></mrow><mo>)</mo></mrow></math></span>
-<span id="projection-rate"></span>
-<span id="projection-elapsed"></span>
-</span>
-</span>
+<span class="footer-projection" id="footer-projection" hidden><output id="footer-projected-durability" aria-live="off" title="Projected durability now" aria-label="Projected durability now"></output></span>
 <span aria-hidden="true">/</span><output id="footer-max-durability" aria-live="off" aria-label="Max tool durability"></output><button id="footer-reset-durability" class="durability-refresh" type="button" title="Reset current durability to max" aria-label="Reset current durability to max"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(24 0) scale(-1 1)" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg><span id="footer-new-tool"></span></button>
 </div>
 <div id="alarm-status" class="stats" role="status"></div>
@@ -687,7 +698,7 @@ const recipes = [
   ['cooking', 'Vinegar', 1, 4, [['Wheat', 1, 10], ['Strawberry', 1, 10], ['Leavening Agent', 1, 1], ['Sugar', 1, 1]]],
   ['alchemy', 'Clear Liquid Reagent', 10, 4, [['Sunrise Herb', 1, 10], ['Purified Water', 1, 10], ['Wild Grass or Weeds', 1, 10], ['Salt', 1, 1]]],
   ['alchemy', 'Pure Powder Reagent', 10, 4, [['Silver Azalea', 1, 10], ['Purified Water', 1, 10], ['Wild Grass or Weeds', 1, 10], ['Sugar', 1, 1]]],
-  ['alchemy', 'Resurrection Elixir', 20, 6, [['Sunrise Herb', 3, 10], ['Purified Water', 3, 10], ['Clear Liquid Reagent', 1, 10], ['HP Potion (Small)', 2, 20]]],
+  ['alchemy', 'Resurrection Elixir', 20, 6, [['Sunrise Herb', 3, 10], ['Purified Water', 3, 10], ['Clear Liquid Reagent', 1, 10], ['HP Potion (Medium)', 1, 38]]],
   ['cooking', 'Honey Wine', 10, 6, [['Cooking Honey', 3, 10], ['Essence of Liquor', 2, 1], ['Mineral Water', 6, 1], ['Sugar', 2, 1]]],
   ['cooking', 'Pickled Vegetables', 10, 6, [['Cabbage', 8, 10], ['Vinegar', 4, 1], ['Leavening Agent', 2, 1], ['Sugar', 2, 1]]],
   ['cooking', 'Tea With Fine Scent', 10, 6, [['Sunflower', 4, 10], ['Strawberry', 4, 10], ['Mineral Water', 7, 1], ['Cooking Honey', 3, 10]]],
@@ -702,7 +713,16 @@ const recipes = [
   ['alchemy', "Wise Man's Blood", 10, 4, [['Fox Blood', 2, 10], ['Trace of Nature', 1, 10], ["Monk's Branch", 1, 10], ['Clear Liquid Reagent', 1, 10]]],
   ['alchemy', 'Oil of Regeneration', 10, 4, [["Legendary Beast's Blood", 1, 10], ['Fruit of Nature', 1, 10], ['Powder of Rifts', 1, 10], ['Red Tree Lump', 1, 10]]],
   ['alchemy', 'Oil of Tranquility', 10, 4, [["Wise Man's Blood", 1, 10], ['Fruit of Nature', 1, 10], ['Powder of Earth', 1, 10], ['Bloody Tree Knot', 1, 10]]],
-  ['alchemy', 'Oil of Corruption', 10, 4, [["Sinner's Blood", 1, 10], ['Fruit of Nature', 1, 10], ['Powder of Darkness', 1, 10], ["Spirit's Leaf", 1, 10]]]
+  ['alchemy', 'Oil of Corruption', 10, 4, [["Sinner's Blood", 1, 10], ['Fruit of Nature', 1, 10], ['Powder of Darkness', 1, 10], ["Spirit's Leaf", 1, 10]]],
+  ['cooking', 'Valencia Meal', 10, 6, [['Teff Sandwich', 1, 10], ['King of Jungle Hamburg', 1, 10], ['Couscous', 1, 10], ['Fig Pie', 2, 10], ['Date Palm Wine', 2, 10]]],
+  ['cooking', 'King of Jungle Hamburg', 10, 6, [['Teff Bread', 4, 10], ['Pickled Vegetables', 2, 10], ['Lion Meat', 4, 3], ['Nutmeg', 3, 10]]],
+  ['cooking', 'Fig Pie', 10, 6, [['Fig', 5, 10], ['Wheat Dough', 3, 10], ['Sugar', 3, 1], ['Olive Oil', 2, 1]]],
+  ['cooking', 'Teff Bread', 10, 6, [['Teff Flour', 5, 10], ['Mineral Water', 3, 1], ['Leavening Agent', 2, 1], ['Salt', 2, 1]]],
+  ['cooking', 'Teff Sandwich', 10, 6, [['Teff Bread', 1, 10], ['Grilled Scorpion', 1, 10], ['Freekeh Snake Stew', 1, 10], ['Red Sauce', 3, 1]]],
+  ['cooking', 'Couscous', 10, 6, [['Freekeh Snake Stew', 1, 10], ['Teff Flour Dough', 6, 10], ['Nutmeg', 3, 10], ['Cabbage', 4, 10]]],
+  ['cooking', 'Grilled Scorpion', 10, 6, [['Scorpion Meat', 3, 3], ['Butter', 2, 1], ['Nutmeg', 3, 10], ['Hot Pepper', 3, 10]]],
+  ['cooking', 'Freekeh Snake Stew', 10, 6, [['Freekeh', 6, 10], ['Snake Meat', 3, 3], ['Star Anise', 2, 10], ['Mineral Water', 5, 1]]],
+  ['cooking', 'Stir-Fried Vegetables', 10, 6, [['Cabbage', 5, 10], ['Hot Pepper', 2, 10], ['Olive Oil', 2, 1], ['Salt', 1, 1]]]
 ];
 const element = id => document.getElementById(id);
 const format = new Intl.NumberFormat('en-US', {maximumFractionDigits: 3}).format;
@@ -712,6 +732,13 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const maximumCycleSeconds = 3600;
 const maximumDurability = 1000000;
 const maximumCrafts = 10000000;
+// The numbers a new player starts with. Each stays a sample until it is edited or accepted.
+const sampleNames = {
+  weight: 'max weight', fairy: 'weight limit', reserve: 'reserve',
+  ...Object.fromEntries(['cooking', 'alchemy'].flatMap(skill =>
+    ['mastery', 'tool', 'seconds'].map(name => [skill + '.' + name, name])))
+};
+const maximumRecords = 500;
 
 // Saved and pasted settings can hold anything. Known fields come back valid or undefined, and undefined means default.
 function cleanSettings(raw) {
@@ -723,6 +750,39 @@ function cleanSettings(raw) {
   const names = (value, allowed) => Array.isArray(value) ? value.filter(name => allowed.includes(name)) : undefined;
   const all = recipes.map(([, name]) => name);
   const atLeastZero = (value, max = 1e9) => value >= 0 ? number(value, 0, max) : undefined;
+  const records = value => (Array.isArray(value) ? value : []).filter(record => all.includes(object(record).recipe) &&
+    ['completedAt', 'elapsed', 'expected', 'difference', 'cycles', 'cycleTime'].every(key => Number.isFinite(record[key])) &&
+    // The latest time a date can hold.
+    record.completedAt >= 0 && record.completedAt <= 8.64e15).map(record => ({
+    ...record,
+    // Batches from before the log was shown have none of these.
+    crafts: atLeastZero(record.crafts, maximumCrafts),
+    used: atLeastZero(record.used, maximumDurability),
+    stopped: record.stopped === true ? true : undefined
+  }));
+  // What Undo needs after a reload. It is kept whole or not at all, and an empty one means there is nothing to undo.
+  const completion = value => {
+    const kept = object(value);
+    const [record] = records([kept.record]);
+    const positive = value => Number.isFinite(value) && value >= 0;
+    const typed = value => typeof value === 'string' && /^[\d\s,]{1,20}$/.test(value);
+    const whole = value => Number.isInteger(value) && value >= 0;
+    const fits = {
+      stock: [key => recipes.some(([, , , , items]) => items.some(([item]) => item === key)), typed],
+      made: [key => all.includes(key), typed],
+      customCrafts: [key => all.includes(key), value => whole(value) && value <= maximumCrafts],
+      bowl: [key => key === 'crafts', whole],
+      plan: [key => key === 'follow', value => typeof value === 'boolean']
+    };
+    const valid = record && ['used', 'seconds', 'current', 'max'].every(key => positive(kept[key])) &&
+      ['crafts', 'ran', 'accepted'].every(key => kept[key] === undefined || positive(kept[key])) &&
+      Array.isArray(kept.credit) && kept.credit.every(change => Array.isArray(change) && Object.hasOwn(fits, change[0]) &&
+        fits[change[0]][0](change[1]) && change.slice(2).every(value => value === null || fits[change[0]][1](value)));
+    if (!valid) return {};
+    const {used, crafts, seconds, current, max, ran, accepted, credit} = kept;
+    return {record, used, crafts, seconds, current, max, ran, accepted, credit, open: kept.open === true,
+      timer: kept.timer ? object(kept.timer) : undefined};
+  };
   raw = object(raw);
   return {
     ...raw,
@@ -742,16 +802,9 @@ function cleanSettings(raw) {
     })),
     customCrafts: Object.fromEntries(Object.entries(object(raw.customCrafts)).filter(([name, count]) =>
       all.includes(name) && Number.isInteger(count) && count >= 0 && count <= maximumCrafts)),
-    batchHistory: (Array.isArray(raw.batchHistory) ? raw.batchHistory : []).filter(record => all.includes(object(record).recipe) &&
-      ['completedAt', 'elapsed', 'expected', 'difference', 'cycles', 'cycleTime'].every(key => Number.isFinite(record[key])) &&
-      // The latest time a date can hold.
-      record.completedAt >= 0 && record.completedAt <= 8.64e15).slice(-100).map(record => ({
-      ...record,
-      // Batches from before the log was shown have none of these.
-      crafts: atLeastZero(record.crafts, maximumCrafts),
-      used: atLeastZero(record.used, maximumDurability),
-      stopped: record.stopped === true ? true : undefined
-    })),
+    // One over the limit, so an undo still leaves a full log.
+    batchHistory: records(raw.batchHistory).slice(-maximumRecords - 1),
+    completion: completion(raw.completion),
     starred: names(raw.starred, all),
     alertSound: choice(raw.alertSound, ['beeps', 'tone', 'visual']),
     alertRepeat: choice(raw.alertRepeat, ['once', 'repeat']),
@@ -778,7 +831,8 @@ function cleanSettings(raw) {
     stock: Object.fromEntries(Object.entries(object(raw.stock)).filter(([, count]) => /^[\d\s,]{1,20}$/.test(count) && typeof count === 'string')),
     made: Object.fromEntries(Object.entries(object(raw.made)).filter(([name, count]) => all.includes(name) && /^[\d\s,]{1,20}$/.test(count) && typeof count === 'string')),
     setupGuideOpen: choice(raw.setupGuideOpen, [true, false]),
-    settingsOpen: choice(raw.settingsOpen, [true, false])
+    settingsOpen: choice(raw.settingsOpen, [true, false]),
+    samples: names(raw.samples, Object.keys(sampleNames))
   };
 }
 
@@ -792,9 +846,9 @@ function clampWeight(value) {
   const field = element('weight');
   return clamp(Number(value) || Number(field.min), Number(field.min), Number(field.max));
 }
-const sampleWeight = 5990;
-element('weight').value = clampWeight(saved.weight ?? sampleWeight);
-element('weight-slider').value = element('weight').value;
+// Saves from before samples were tracked count as set up.
+const samples = new Set(saved.samples ?? (saved.weight === undefined ? Object.keys(sampleNames) : []));
+element('weight').value = clampWeight(saved.weight ?? 5990);
 element('fairy').value = saved.fairy ?? 120;
 element('reserve').value = saved.reserve ?? 300;
 
@@ -963,6 +1017,21 @@ function interruptedCycles(fits, beyond, mass) {
     cycles.push(n + beyond < 10 ? single : (1 - mass) * single + (n < 10 ? 0 : mass * (1 + cycles[n - 10])));
   }
   return cycles[fits];
+}
+
+// Average crafts made once this many cycles of a batch have run. Chances are kept by how many mass cooks
+// have landed, each adding nine crafts, and the last crafts are single because no mass cook fits them.
+function craftsAfter(cycles, crafts, mass) {
+  const landed = [1];
+  for (let ran = 0; ran < cycles; ran++) {
+    for (let hits = landed.length - 1; hits >= 0; hits--) {
+      if (crafts - ran - 9 * hits < 10) continue;
+      const moved = landed[hits] * mass;
+      landed[hits + 1] = (landed[hits + 1] ?? 0) + moved;
+      landed[hits] -= moved;
+    }
+  }
+  return landed.reduce((sum, chance, hits) => sum + chance * Math.min(crafts, cycles + 9 * hits), 0);
 }
 
 function expectedCycles(crafts, mass) {
@@ -1174,15 +1243,16 @@ function renderBatchLog() {
   setText(element('batch-log-clear'), 'Clear log');
 }
 element('batch-log').addEventListener('toggle', renderBatchLog);
-// A second tap within five seconds confirms. An embedded page may not be allowed to open a confirm window.
+// A second tap within ten seconds confirms. An embedded page may not be allowed to open a confirm window.
 let clearAskedAt = 0;
 element('batch-log-clear').addEventListener('click', event => {
   const waited = Date.now() - clearAskedAt;
   if (waited < 400) return;
-  if (event.target.textContent === 'Clear log' || waited > 5000) {
+  if (event.target.textContent === 'Clear log' || waited > 10000) {
     clearAskedAt = Date.now();
-    setTimeout(() => setText(event.target, 'Clear log'), 5000);
+    setTimeout(() => setText(event.target, 'Clear log'), 10000);
     event.target.textContent = `Tap again to clear ${batchHistory.length === 1 ? 'this batch' : `all ${format(batchHistory.length)} batches`}`;
+    speak(event.target.textContent);
     return;
   }
   batchHistory.length = 0;
@@ -1415,10 +1485,14 @@ function playAlarm(at) {
   source.onended = () => {
     // The page may not have noticed the finish yet, and must see that this alarm covered it.
     refreshTimers();
-    if (scheduledAlarm?.source === source) scheduledAlarm = null;
+    if (scheduledAlarm?.source !== source) return;
+    scheduledAlarm = null;
+    ringingTimers.clear();
   };
   source.connect(alarmGain);
   source.start(at);
+  // Nobody is there to hear it after ten minutes.
+  if (source.loop) source.stop(at + 600);
   scheduledAlarm = {source, at};
 }
 
@@ -1445,6 +1519,19 @@ function syncAlarm(now) {
   if (scheduledAlarm && Math.abs(scheduledAlarm.at - at) < 0.25) return;
   stopAlarmSound();
   playAlarm(at);
+}
+
+const alarmRepeating = () => ringingTimers.has(footerTimer) && Boolean(scheduledAlarm) && alarmAudioReady() &&
+  alarmAudio.currentTime > scheduledAlarm.at;
+// The first tap or key stops a repeating alarm and still does its usual job. It acts on the press, because
+// the release can turn on blocked sound, and the same tap must not silence that again.
+for (const type of ['pointerdown', 'keydown']) {
+  document.addEventListener(type, event => {
+    if (event.repeat || !alarmRepeating()) return;
+    ringingTimers.clear();
+    stopAlarmSound();
+    refreshTimers();
+  }, true);
 }
 
 function canStartTimer(index) {
@@ -1492,6 +1579,10 @@ function storedBatch() {
   } catch {
     // An unreadable save has no batch to restore.
   }
+  return validBatch(batch);
+}
+
+function validBatch(batch) {
   if (!batch || !recipeNames.includes(batch.recipe)) return null;
   if (!batchFields.every(key => Number.isFinite(batch[key]) && batch[key] >= 0)) return null;
   if (batch.batchDuration === 0 || batch.batchCycles === 0 || batch.batchCycleTime < minimumCycleSeconds) return null;
@@ -1571,10 +1662,13 @@ function releaseIdleBatch() {
 
 // Browsers keep a reloaded page silent until it is clicked, tapped, or typed in.
 let silentSince = 0;
+let unsaved = false;
 function refreshSoundNotice(now) {
   const silent = audioNeeded() && !alarmAudioReady();
   silentSince = silent ? silentSince || now : 0;
-  const text = silent && Math.abs(now - silentSince) >= 1000 ? 'Alarm is silent. Click or tap the page to turn it on.' : '';
+  const text = silent && Math.abs(now - silentSince) >= 1000 ? 'Alarm is silent. Click or tap the page to turn it on.' :
+    // The full view has its own, longer warning.
+    unsaved && document.body.classList.contains('compact') ? 'Not saving. A reload loses your changes.' : '';
   setText(element('sound-notice'), text);
 }
 for (const type of ['pointerup', 'click', 'keydown']) {
@@ -1703,6 +1797,19 @@ function speak(text) {
   speaking = setTimeout(() => { element('spoken-status').textContent = text; }, 100);
 }
 
+// Typing changes these results with every digit, so they are read out only after a pause.
+for (const [box, id] of [['.measure-higher', 'measure-result'], ['#target-plan', 'target-status']]) {
+  let waiting = 0;
+  let said = '';
+  document.querySelector(box).addEventListener('input', () => {
+    clearTimeout(waiting);
+    waiting = setTimeout(() => {
+      const text = element(id).textContent;
+      if (text !== said) speak(said = text);
+    }, 1000);
+  });
+}
+
 function spokenTime(timer, now) {
   const late = timer.expiredAt !== null;
   const seconds = Math.max(0, Math.ceil((late ? now - timer.expiredAt : timer.endsAt !== null ? timer.endsAt - now : timer.remaining) / 1000));
@@ -1713,7 +1820,7 @@ function spokenTime(timer, now) {
 
 const clockTime = new Intl.DateTimeFormat([], {hour: 'numeric', minute: '2-digit'});
 function finishNote(timer, now) {
-  if (timer.expiredAt !== null) return 'Finished at ' + clockTime.format(timer.expiredAt);
+  if (timer.expiredAt !== null) return alarmRepeating() ? 'Tap to stop alarm' : 'Finished at ' + clockTime.format(timer.expiredAt);
   if (timer.endsAt !== null) return 'Done at ' + clockTime.format(timer.endsAt);
   if (timer.remaining !== null) return 'Paused';
   return timer.estimate > 0 ? 'Done by ' + clockTime.format(now + timer.estimate) : '';
@@ -1781,8 +1888,6 @@ function refreshFooterDurability(now) {
   const completedCycles = batch.expiredAt !== null ? batch.batchCost : Math.min(batch.batchCost, Math.floor(seconds / cycleTime + 1e-9));
   const projected = '(' + format(Math.max(0, tool.current - completedCycles)) + ')';
   setText(element('footer-projected-durability'), projected);
-  setText(element('projection-rate'), format(1 / cycleTime) + ' cycles/sec (' + format(cycleTime) + ' sec per cycle)');
-  element('projection-elapsed').textContent = format(seconds) + ' elapsed seconds';
 }
 
 // Keep keyboard focus when a control is disabled or its card is rebuilt.
@@ -2057,6 +2162,15 @@ function renderCards() {
         </div>
         <button id="done-${index}" type="button" data-done="${index}" aria-label="Batch completed for ${name}">Batch completed</button></footer></article>`;
   }).join('');
+  placeTimers();
+}
+
+// The timer follows the craft count in full view and closes the card in Card only, in tab order too.
+function placeTimers() {
+  const compact = document.body.classList.contains('compact');
+  for (const card of element('cards').children) {
+    card.querySelector(compact ? '.capacity' : '.batch-summary').after(card.querySelector('.card-actions'));
+  }
 }
 
 
@@ -2113,6 +2227,22 @@ function ingredientTotals(recipe, crafts, make, rates) {
   return {totals, makeCrafts};
 }
 
+// Phones lay these rows out with flex, which can make Safari stop treating them as a table. Roles keep it one.
+function keepTableRoles(table) {
+  for (const [part, role] of [['thead, tbody', 'rowgroup'], ['tr', 'row'], ['thead th', 'columnheader'], ['tbody th', 'rowheader'], ['td', 'cell']]) {
+    for (const node of table.querySelectorAll(part)) node.setAttribute('role', role);
+  }
+  table.setAttribute('role', 'table');
+}
+
+// Crafts that the filled-in Haves cover, and the ingredients that run out first. Blank ones set no limit.
+function stockLimit(recipe, make, rates) {
+  const short = count => [...ingredientTotals(recipe, count, make, rates).totals]
+    .filter(([item, total]) => !make.includes(item) && Number.isInteger(ownedCount(item)) && total > ownedCount(item)).map(([item]) => item);
+  const tooMany = firstPassing(1, 1e12, count => short(count).length > 0);
+  return tooMany === 1e12 ? {covers: Infinity, short: []} : {covers: tooMany - 1, short: short(tooMany)};
+}
+
 // Rows are rebuilt only when the recipe or what is made changes, so a field keeps focus while typing.
 function renderStock(recipe, rates, crafts, make) {
   const body = element('target-stock');
@@ -2125,6 +2255,7 @@ function renderStock(recipe, rates, crafts, make) {
       `<label class="target-make"><input type="checkbox" data-make="${item}" aria-label="Make ${item}"${make.includes(item) ? ' checked' : ''}><span></span></label>` : ''}</td><td></td>
       <td><input class="session-quantity" type="text" inputmode="numeric" autocomplete="off" data-stock="${item}" aria-label="${item} you have" aria-describedby="still-need-${index}"></td><td id="still-need-${index}"></td></tr>`).join('');
     for (const field of body.querySelectorAll('[data-stock]')) field.value = stock[field.dataset.stock] ?? '';
+    keepTableRoles(body.parentElement);
   }
   const owned = items.map(item => ownedCount(item));
   items.forEach((item, index) => {
@@ -2136,16 +2267,9 @@ function renderStock(recipe, rates, crafts, make) {
     const makeNote = name.querySelector('.target-make span');
     if (makeNote) makeNote.textContent = crafts && makeCrafts.has(item) ? `Make it: ${craftCount(makeCrafts.get(item))}` : 'Make it';
   });
-  let note = '';
-  if (owned.every(Number.isInteger)) {
-    const short = count => [...ingredientTotals(recipe, count, make, rates).totals]
-      .filter(([item, total]) => !make.includes(item) && total > ownedCount(item)).map(([item]) => item);
-    const tooMany = firstPassing(1, 1e12, count => short(count).length > 0);
-    note = tooMany === 1 ? `Not enough for one craft: short of ${short(1).join(' and ')}.` :
-      `You have enough for ${craftCount(tooMany - 1)}, about ${format(Math.floor((tooMany - 1) * craftProfile(recipe, rates).regular))} regular ${recipe[1]}. Limited by ${short(tooMany).join(' and ')}.`;
-  } else if (owned.some(Number.isInteger)) {
-    note = 'Fill in every Have to see how much you can make.';
-  }
+  const {covers, short} = stockLimit(recipe, make, rates);
+  const note = covers === 0 ? `Not enough for one craft: short of ${short.join(' and ')}. Update Have, or clear it to plan without it.` :
+    short.length ? `You have enough ${short.join(' and ')} for ${craftCount(covers)}, about ${format(Math.floor(covers * craftProfile(recipe, rates).regular))} regular ${recipe[1]}.` : '';
   element('target-stock-note').textContent = note;
 }
 
@@ -2177,27 +2301,33 @@ function planSessions(crafts, weightLimit, tool, mass) {
 }
 
 // What is left of a skill's plan. The target is null when blank and undefined when it can't be read.
+// A blank target plans everything the filled-in Haves cover. With a target, they only limit the next batch.
 // Ingredients come first and share the tool with the recipe they are for.
 function planSteps(skill) {
   const {recipe: name, amount, make} = targetPlans[skill];
   const digits = amount.replace(/[\s,]/g, '');
-  if (digits === '') return {target: null};
-  const target = Number(digits);
-  if (!/^\d+$/.test(digits) || target < 1 || target > maximumTarget) return {};
+  const target = digits === '' ? null : Number(digits);
+  if (target !== null && (!/^\d+$/.test(digits) || target < 1 || target > maximumTarget)) return {};
   const recipe = recipes[recipeNames.indexOf(name)];
   const tool = timing[skill];
   const rates = masteryRates(skill, tool);
   const done = ownedCount(name, made) ?? 0;
-  const crafts = Math.ceil(Math.max(0, target - (done || 0)) / craftProfile(recipe, rates).regular - 1e-9);
-  const steps = [...ingredientTotals(recipe, crafts, make, rates).makeCrafts].reverse().concat([[name, crafts]])
+  const {regular} = craftProfile(recipe, rates);
+  const {covers, short} = stockLimit(recipe, make, rates);
+  if (target === null && covers === Infinity) return {target};
+  const crafts = target === null ? Math.min(covers, Math.floor(maximumTarget / regular)) :
+    Math.ceil(Math.max(0, target - (done || 0)) / regular - 1e-9);
+  const stepsFor = count => [...ingredientTotals(recipe, count, make, rates).makeCrafts].reverse().concat([[name, count]])
     .filter(([, count]) => count > 0);
-  if (Number.isNaN(done) || !steps.length) return {target, done, crafts, steps, next: null};
-  const [first, left] = steps[0];
+  const steps = stepsFor(crafts);
+  const covered = crafts > covers ? stepsFor(covers) : steps;
+  if ((target !== null && Number.isNaN(done)) || !covered.length || covers === 0) return {target, done, crafts, steps, next: null, short};
+  const [first, left] = covered[0];
   const {input, output} = craftProfile(recipes[recipeNames.indexOf(first)], rates);
   const weightLimit = Math.floor(usableWeight / Math.max(input, output));
   const size = durability => estimateBatch(Math.min(left, weightLimit, durability * 10), durability, rates.mass).crafts;
   const next = {name: first, left, crafts: size(tool.current || tool.max), fresh: size(tool.max)};
-  return {target, done, crafts, steps, next};
+  return {target, done, crafts, steps, next, short};
 }
 
 // Put the plan's next batch on its card, sized by the limits unless less than that is left to make.
@@ -2248,7 +2378,7 @@ function creditBatch(index, crafts) {
   for (const [item, each] of ingredients) if (Number.isInteger(ownedCount(item))) add(stock, item, -each * crafts);
   if (Number.isInteger(ownedCount(name))) add(stock, name, regular);
   if (bowl[skill].have !== undefined) set(bowl[skill], 'crafts', bowl[skill].crafts + Math.round(crafts));
-  if (plan.recipe === name && planSteps(skill).target && !Number.isNaN(ownedCount(name, made))) add(made, name, regular);
+  if (plan.follow && plan.recipe === name && planSteps(skill).target && !Number.isNaN(ownedCount(name, made))) add(made, name, regular);
   if (plan.follow) {
     // Shrink the card's batch to what is left, and go back to Max once nothing is.
     const {next, steps} = planSteps(skill);
@@ -2256,7 +2386,7 @@ function creditBatch(index, crafts) {
     if (next?.name === name) {
       if (custom === undefined ? next.fresh === next.left : next.left < custom) set(customCrafts, name, next.left);
     } else if (custom !== undefined) set(customCrafts, name, undefined);
-    if (steps && !steps.length) set(plan, 'follow', false);
+    if (!steps?.length) set(plan, 'follow', false);
   }
   refillPlanFields();
   return changes;
@@ -2285,15 +2415,20 @@ function planDuration(totalSeconds) {
 const bowlNeeds = 1000;
 const bowlDrops = {cooking: 'Crystals of Flavor', alchemy: 'Traces of Blessing'};
 const bowlCraftsPerDrop = {cooking: 3125, alchemy: 320};
+// Cooking drops seem to come ten at a time, so the player's own rate means little before this many.
+const bowlRateDrops = 100;
 const bowlLevels = {
   'Skilled 1': ['Essence of Liquor', 'Vinegar', 'Clear Liquid Reagent', 'Pure Powder Reagent'],
   'Professional 1': ['Grilled Bird Meat', 'Beer', 'Meat Stew', 'Resurrection Elixir', "Sinner's Blood", "Clown's Blood", "Legendary Beast's Blood", "Wise Man's Blood"],
-  'Professional 5': ['Fruit Juice'],
+  'Professional 5': ['Fruit Juice', 'Teff Bread', 'Stir-Fried Vegetables'],
   'Professional 9': ['Honey Wine', 'Pickled Vegetables', 'Tea With Fine Scent'],
-  'Artisan 1': ['Oil of Fortitude', 'Oil of Regeneration', 'Oil of Tranquility', 'Oil of Corruption'],
+  'Artisan 1': ['Oil of Fortitude', 'Oil of Regeneration', 'Oil of Tranquility', 'Oil of Corruption', 'Fig Pie', 'Freekeh Snake Stew'],
   'Artisan 6': ['Date Palm Wine'],
   'Artisan 7': ['Milk Tea', 'Sute Tea'],
-  'Master 1': ['Balenos Meal']
+  'Master 1': ['Balenos Meal', 'Grilled Scorpion'],
+  'Master 6': ['Couscous'],
+  'Master 11': ['King of Jungle Hamburg', 'Teff Sandwich'],
+  'Master 16': ['Valencia Meal']
 };
 const bowl = Object.fromEntries(skills.map(skill => [skill, {...saved.bowl?.[skill]}]));
 const bowlErrors = {};
@@ -2305,7 +2440,9 @@ function renderBowl() {
   if (!element('bowl').open) return;
   for (const skill of skills) {
     const field = element('bowl-' + skill);
-    const {have, from, crafts, counted} = bowl[skill];
+    const {have, from, crafts} = bowl[skill];
+    // An undone batch no longer counts.
+    const counted = Math.min(bowl[skill].counted, crafts);
     if (document.activeElement !== field && !bowlErrors[skill]) field.value = have === undefined ? '' : format(have);
     field.setAttribute('aria-invalid', String(Boolean(bowlErrors[skill])));
     const left = bowlNeeds - have;
@@ -2317,8 +2454,9 @@ function renderBowl() {
       const needed = left * bowlCraftsPerDrop[skill];
       const {mass} = masteryRates(skill, timing[skill]);
       note = `${bowlDrops[skill]}: ${format(left)} to go, about ${format(needed)} crafts or ${planDuration(expectedCycles(needed, mass) * timing[skill].seconds)} of crafting.` +
-        (gained && counted ? ` Your rate so far: ${format(gained)} in ${craftCount(counted)}, 1 in ${format(Math.round(counted / gained))}.` :
-          crafts ? ` ${craftCount(crafts)} completed since you entered this. Update it to see your own rate.` : '');
+        (gained >= bowlRateDrops && counted ? ` Your rate so far: ${format(gained)} in ${craftCount(counted)}, 1 in ${format(Math.round(counted / gained))}.` :
+          crafts ? ` ${craftCount(crafts)} completed since your first count. ${gained >= bowlRateDrops ? 'Update it to see your own rate.' :
+            `Your own rate shows after ${bowlRateDrops} more drops${gained ? `, ${format(gained)} so far` : ''}.`}` : '');
     }
     setText(element('bowl-note-' + skill), note);
   }
@@ -2356,7 +2494,7 @@ function renderTargetPlan() {
   const recipe = recipes[recipeNames.indexOf(choice.recipe)];
   const tool = timing[activeSkill];
   const rates = masteryRates(activeSkill, tool);
-  const {regular, higher} = craftProfile(recipe, rates);
+  const {regular} = craftProfile(recipe, rates);
   const load = element('target-load');
   load.hidden = true;
   const show = (status, results = '', crafts = 0) => {
@@ -2364,13 +2502,14 @@ function renderTargetPlan() {
     if (element('target-status').textContent !== status) element('target-status').textContent = status;
     element('target-results').innerHTML = results;
   };
-  const {target, done, crafts, steps, next} = planSteps(activeSkill);
+  const {target, done, crafts, steps, next, short} = planSteps(activeSkill);
   const madeField = element('target-made');
   element('target-made-label').hidden = target === null || target === undefined;
   madeField.setAttribute('aria-invalid', String(Number.isNaN(done)));
-  if (target === null) return show('Enter an amount, or fill in Have to see how much you can make.');
+  if (target === null && !steps) return show('Enter an amount, or fill in Have to plan from what you have.');
   if (target === undefined) return show(`Enter a whole number from 1 to ${format(maximumTarget)}.`);
-  if (Number.isNaN(done)) return show('Made so far takes whole numbers only.');
+  if (target !== null && Number.isNaN(done)) return show('Made so far takes whole numbers only.');
+  if (target === null && crafts === 0) return show('');
   if (crafts === 0) return show(`Target reached: about ${format(done)} of ${format(target)} regular ${choice.recipe} made.`);
   const rows = [];
   let current = tool.current;
@@ -2394,11 +2533,13 @@ function renderTargetPlan() {
   const tools = (tool.current > 0 ? 'Current' + (newTools ? ' + ' : '') : '') +
     (newTools ? format(newTools) + ' new' : '');
   rows.push(['Tools', `${tools} (~${format(durability)} durability)`], ['Crafting time', planDuration(cycles * tool.seconds)]);
-  if (higher) rows.push(['Higher-grade extras', '~' + format(Math.round(crafts * higher))]);
-  load.hidden = false;
+  load.hidden = !next;
   load.disabled = lockedRecipeIndex() !== -1;
-  load.textContent = `Load next batch: ${steps.length > 1 ? next.name + ', ' : ''}${craftCount(next.crafts)}`;
-  show(`${craftCount(crafts)} ${done ? 'left ' : ''}for about ${format(target)} regular ${choice.recipe}`,
+  // The batch that uses up an ingredient says which one.
+  const last = next?.name === choice.recipe && next.crafts === next.left && (target === null || next.left < crafts);
+  if (next) load.textContent = `Load next batch: ${steps.length > 1 ? next.name + ', ' : ''}${craftCount(next.crafts)}${last && short.length ? ` (all your ${short.join(' and ')})` : ''}`;
+  show(target === null ? `${craftCount(crafts)} for about ${format(Math.floor(crafts * regular))} regular ${choice.recipe}` :
+    `${craftCount(crafts)} ${done ? 'left ' : ''}for about ${format(target)} regular ${choice.recipe}`,
     rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join(''), crafts);
 }
 
@@ -2413,7 +2554,7 @@ element('target-made').addEventListener('input', event => {
 });
 element('target-load').addEventListener('click', () => loadPlanBatch(activeSkill));
 element('target-amount').addEventListener('input', event => {
-  targetPlans[activeSkill].amount = event.target.value;
+  Object.assign(targetPlans[activeSkill], {amount: event.target.value, follow: false});
   render();
 });
 element('target-stock').addEventListener('input', event => {
@@ -2469,7 +2610,7 @@ function shownRecipe(skill = activeSkill) {
   return selectedBySkill[skill] ?? pinnedBySkill[skill][0];
 }
 
-function refreshSetupGuide(weight) {
+function refreshSetupGuide() {
   const {max} = timing[activeSkill];
   element('setup-mastery-label').textContent = '5. ' + (activeSkill === 'cooking' ? 'Cooking' : 'Alchemy') + ' Mastery';
   for (const field of setupFields) if (field !== document.activeElement) field.value = element(field.dataset.setup).value;
@@ -2481,13 +2622,29 @@ function refreshSetupGuide(weight) {
     }
     picker.value = toolsBySkill[activeSkill].some(([, size]) => size === max) ? max : '';
   }
-  // Max weight is the one sample no player is likely to share, so it tells whether the page has been set up.
-  const sample = weight === sampleWeight;
-  element('setup-title').textContent = sample ? 'Sample numbers in use. Enter yours' : 'Setup guide';
-  element('sample-note').hidden = !sample || !setupGuide.open;
+  const left = shownSamples();
+  const list = left.map(key => sampleNames[key]).join(', ');
+  element('setup-title').textContent = left.length ? 'Sample numbers in use. Enter yours' : 'Setup guide';
+  element('setup-samples').textContent = left.length ? `Still sample: ${list}. Show my batch keeps what is left.` : '';
+  element('sample-note').textContent = left.length ? 'using sample ' + (left.length < 6 ? list : 'numbers') : '';
 }
 
-setupGuide.addEventListener('toggle', () => render());
+// Samples the shown batches use. Mastery, tool and seconds belong to one skill each.
+function shownSamples(skill = activeSkill) {
+  return Object.keys(sampleNames).filter(key => samples.has(key) && (!key.includes('.') || key.startsWith(skill + '.')));
+}
+
+// Runs before the field's own handler, which shows and saves the change. Guide fields pass through here too.
+document.addEventListener('input', ({target}) => {
+  const key = {durability: 'tool', 'max-durability': 'tool', 'footer-current-durability': 'tool'}[target.id] ?? (target.dataset?.tool ? 'tool' : target.id);
+  if (target.value) for (const sample of [key, activeSkill + '.' + key]) samples.delete(sample);
+}, true);
+
+setupGuide.addEventListener('toggle', () => {
+  // A pick stays once the guide closes.
+  if (!setupGuide.open) for (const skill of skills) delete guidePicks[skill];
+  render();
+});
 // Guide fields pass their edits to the settings they stand for, which check and save them.
 for (const field of setupFields) for (const type of ['focus', 'input', 'change']) {
   field.addEventListener(type, () => {
@@ -2509,18 +2666,31 @@ for (const picker of toolPickers) picker.addEventListener('change', () => {
     max.select();
   }
 });
+const guidePicks = {};
 element('setup-recipe').addEventListener('change', event => {
   const name = event.target.value;
   const [skill] = recipes[recipeNames.indexOf(name)];
   const names = pinnedBySkill[skill];
-  // The choice takes the place of the recipe shown before it, so changing your mind leaves no extra cards.
-  if (!names.includes(name)) names.splice(Math.max(0, names.indexOf(shownRecipe(skill))), 1, name);
+  let replaced;
+  if (!names.includes(name)) {
+    const shown = shownRecipe(skill);
+    // Changing your mind leaves no extra cards: an earlier pick here gives way, or the card a new player starts with.
+    const spare = names.includes(guidePicks[skill]) ? guidePicks[skill] :
+      defaults.includes(shown) && samples.has(skill + '.mastery') ? shown : undefined;
+    // Otherwise it takes a free slot, and the shown card's place only when there is none.
+    replaced = spare || names.length < 3 ? undefined : shown;
+    if (spare ?? replaced) names.splice(names.indexOf(spare ?? replaced), 1, name);
+    else names.push(name);
+    guidePicks[skill] = name;
+  }
   selectedBySkill[skill] = name;
   selectSkill(skill);
+  if (replaced) element('completion-status').textContent = `${name} replaced ${replaced}`;
 });
 element('setup-close').addEventListener('click', () => {
   const index = lockedRecipeIndex() !== -1 ? lockedRecipeIndex() : recipeNames.indexOf(shownRecipe());
   if (index !== -1 && lockedRecipeIndex() === -1) selectedBySkill[activeSkill] = recipeNames[index];
+  for (const key of shownSamples()) samples.delete(key);
   setupGuide.open = false;
   settingsOpen = false;
   render();
@@ -2540,7 +2710,7 @@ function refreshSettingsToggle() {
   const {mastery, seconds} = timing[activeSkill];
   element('settings-toggle').setAttribute('aria-expanded', String(settingsOpen));
   document.querySelector('main').classList.toggle('settings-closed', !settingsOpen);
-  element('settings-summary').textContent = (Number(element('weight').value) === sampleWeight ? 'Sample numbers · ' : '') + `${format(Math.floor(shownUsable / 1000))} LT usable · ${format(mastery)} mastery · ${format(seconds)} s`;
+  element('settings-summary').textContent = `${format(Math.floor(shownUsable / 1000))} LT usable · ${format(mastery)} mastery · ${format(seconds)} s`;
 }
 
 // Tabs share one save. Each save keeps what other tabs changed and adds only what this tab changed.
@@ -2595,7 +2765,8 @@ function takeInSettings() {
   const fields = {weight: 'weight', fairy: 'fairy', reserve: 'reserve', alertSound: 'alert-sound',
     alertRepeat: 'alert-repeat', alertEarly: 'alert-early', alertVolume: 'alert-volume', startDelay: 'start-delay'};
   for (const [key, id] of Object.entries(fields)) if (changed(key)) element(id).value = merged[key];
-  element('weight-slider').value = merged.weight;
+  samples.clear();
+  for (const key of merged.samples) samples.add(key);
   syncAlarmVolume();
   if (changed('alertSound') || changed('alertRepeat')) {
     stopAlarmSound();
@@ -2632,6 +2803,11 @@ function takeInSettings() {
   if (changed('bowl')) for (const skill of skills) {
     for (const key of Object.keys(bowl[skill])) delete bowl[skill][key];
     Object.assign(bowl[skill], merged.bowl[skill]);
+  }
+  // The other tab undid this batch, moved on from it, or completed another.
+  if (changed('completion')) {
+    lastCompletion = restoreCompletion(merged.completion);
+    if (element('batch-summary-dialog').open) element('batch-summary-dialog').close();
   }
   if (changed('pinnedBySkill') || changed('starred')) refreshCards();
   else render();
@@ -2721,6 +2897,7 @@ function render(editing = null) {
       `<th scope="col">${percent}%<small>${format(weight * percent / 100)} LT</small></th>`).join('')}</tr></thead>
       <tbody>${ingredients.map(([item, , itemWeight]) => `<tr><th scope="row">${item}<small>${format(itemWeight / 100)} LT each</small></th>${shares.map(percent =>
         `<td>${format(Math.floor(weight * percent / itemWeight))}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    keepTableRoles(element('capacity-' + index));
     ingredients.forEach(([, count], itemIndex) => {
       const quantityField = element(`total-${index}-${itemIndex}`);
       if (editing !== quantityField && document.activeElement !== quantityField) quantityField.value = format(count * crafts);
@@ -2730,7 +2907,7 @@ function render(editing = null) {
   renderMeasure();
   renderBowl();
   renderBatchLog();
-  refreshSetupGuide(weight, fairy, reserve);
+  refreshSetupGuide();
   refreshSettingsToggle();
   refreshTimers();
   try {
@@ -2747,26 +2924,23 @@ function render(editing = null) {
       activeBatch: batchToSave(),
       targetPlan: {...targetPlans, open: element('target-plan').open},
       stock, made, bowl,
+      completion: completionToSave(),
       setupGuideOpen: setupGuide.open,
-      settingsOpen
+      settingsOpen,
+      samples: [...samples]
     });
+    unsaved = false;
     setText(element('save-warning'), '');
   } catch {
     // The calculator still works when storage is unavailable.
+    unsaved = true;
     setText(element('save-warning'), 'This browser isn’t saving your settings. Closing or reloading the page loses them, and any running batch.');
   }
   if (incoming) takeInSettings();
   releaseIdleBatch();
 }
 
-element('weight-slider').addEventListener('input', event => {
-  element('weight').value = event.target.value;
-  render();
-});
-element('weight').addEventListener('input', event => {
-  element('weight-slider').value = clampWeight(event.target.value);
-  render();
-});
+element('weight').addEventListener('input', () => render());
 // A field left empty, or holding text a browser can't read as a number, goes back to what it held.
 const beforeEdit = {};
 for (const id of ['weight', 'reserve']) element(id).addEventListener('focus', event => {
@@ -2774,7 +2948,6 @@ for (const id of ['weight', 'reserve']) element(id).addEventListener('focus', ev
 });
 element('weight').addEventListener('change', event => {
   event.target.value = clampWeight(event.target.value || beforeEdit.weight);
-  element('weight-slider').value = event.target.value;
   render();
 });
 // With three pinned, a new recipe takes the last card that has no batch running.
@@ -2786,7 +2959,6 @@ function replaceablePin() {
 function renderRecipeList() {
   const replaced = replaceablePin();
   const ordered = recipes.filter(([group]) => group === activeSkill).map(([, name]) => name).sort((a, b) => Number(starred.has(b)) - Number(starred.has(a)));
-  element('pin-count').textContent = `${pinned.length} of 3 recipes pinned`;
   element('recipe-list').innerHTML = ordered.map(name => {
     const index = recipeNames.indexOf(name);
     const active = pinned.includes(name);
@@ -2803,7 +2975,7 @@ function filterRecipes() {
   const rows = [...element('recipe-list').children];
   for (const row of rows) row.hidden = !row.dataset.search.includes(query);
   const shown = rows.filter(row => !row.hidden).length;
-  element('pin-count').textContent = `${pinned.length} of 3 recipes pinned` + (query ? ` · ${shown ? format(shown) : 'No'} ${shown === 1 ? 'match' : 'matches'}` : '');
+  setText(element('pin-count'), `${pinned.length} of 3 recipes pinned` + (query ? ` · ${shown ? format(shown) : 'No'} ${shown === 1 ? 'match' : 'matches'}` : ''));
 }
 element('recipe-filter').addEventListener('input', filterRecipes);
 
@@ -2831,6 +3003,7 @@ function togglePin(name) {
   }
   refreshCards();
   if (replaced) element('pin-count').textContent += ` · ${name} replaced ${replaced}`;
+  return replaced;
 }
 
 function moveCard(name, target) {
@@ -2923,12 +3096,13 @@ function completeBatch(index, trigger) {
     difference: elapsed - expected, cycles: timed ? timer.batchCycles : timer.estimatedCycles,
     cycleTime: timed ? timer.batchCycleTime : timer.cycleTime,
     crafts: (timed ? timer.batchCrafts : timer.estimatedCrafts) ?? undefined, used};
+  // Trimmed before adding, so an undo leaves a full log.
+  if (batchHistory.length > maximumRecords) batchHistory.splice(0, batchHistory.length - maximumRecords);
   batchHistory.push(record);
-  if (batchHistory.length > 100) batchHistory.splice(0, batchHistory.length - 100);
   const {crafts} = record;
   tool.current -= used;
   lastCompletion = {index, used, record, crafts, credit: creditBatch(index, crafts), timer: {...timer}, active: footerTimer === index,
-    ringing: ringingTimers.has(index), seconds: tool.seconds, current: tool.current, max: tool.max};
+    seconds: tool.seconds, current: tool.current, max: tool.max};
   resetBatchTimer(index);
   if (skill === activeSkill) element('durability').value = tool.current;
   const counted = lastCompletion.credit.some(({counts}) => counts === stock) ? ' · Have updated' : '';
@@ -2952,8 +3126,8 @@ function stopBatchEarly() {
   const tool = timing[skill];
   tool.current += used - ran;
   revertCredit(credit);
-  // The share of the batch that ran, so the log, Made so far and Have agree.
-  const madeCrafts = crafts && Math.round(crafts * Math.min(1, ran / record.cycles));
+  // The crafts that ran, so the log, Made so far and Have agree.
+  const madeCrafts = crafts && Math.round(craftsAfter(ran, crafts, masteryRates(skill, tool).mass));
   Object.assign(lastCompletion, {used: ran, current: tool.current, credit: creditBatch(index, madeCrafts)});
   const recorded = batchHistory[recordedIndex(record)];
   if (recorded) Object.assign(recorded, {used: ran, stopped: true, crafts: madeCrafts});
@@ -2967,7 +3141,52 @@ element('stopped-early').addEventListener('click', stopBatchEarly);
 
 // Undo the last Batch completed. Only offered while the tool is
 // unchanged since then and no other batch is active, so it can't overwrite newer work.
-let lastCompletion = null;
+let lastCompletion = storedBatch() ? null : restoreCompletion(saved.completion);
+
+// The lists a completed batch changes, by the name they are saved under.
+function creditLists(skill) {
+  return {stock, made, customCrafts, bowl: bowl[skill], plan: targetPlans[skill]};
+}
+
+// Saved so a reload keeps Undo, and the summary if it was open. Empty once Undo no longer applies.
+function completionToSave() {
+  if (!canUndoCompletion()) return {};
+  const {index, used, record, crafts, credit, timer, active, seconds, current, max, ran, accepted, open} = lastCompletion;
+  const lists = Object.entries(creditLists(recipes[index][0]));
+  return {record, used, crafts, seconds, current, max, ran, accepted, open: open === true,
+    credit: credit.map(({counts, key, before, after}) => [lists.find(([, list]) => list === counts)?.[0], key, before ?? null, after ?? null]),
+    timer: active ? pickBatch({...timer, recipe: recipeNames[index]}) : undefined};
+}
+
+function restoreCompletion(kept) {
+  if (!kept?.record) return null;
+  const batch = kept.timer && validBatch(kept.timer);
+  if (kept.timer && !batch) return null;
+  const index = recipeNames.indexOf(kept.record.recipe);
+  const lists = creditLists(recipes[index][0]);
+  const {recipe, ...timer} = batch || {};
+  // It had finished before it was completed, so an undo shows that but doesn't ring again.
+  if (timer.expiredAt !== undefined) Object.assign(timer, {endsAt: null, remaining: 0});
+  return {...kept, index, timer, active: Boolean(batch), ringing: false,
+    credit: kept.credit.map(([list, key, before, after]) => ({counts: lists[list], key, before: before ?? undefined, after: after ?? undefined}))};
+}
+
+// The dialog's open completion. A summary closed because another tab moved on must not change that tab's completion.
+let summaryOf = null;
+function reopenSummary() {
+  let followed = null;
+  try {
+    followed = sessionStorage.getItem(storageKey + '-followed');
+    sessionStorage.removeItem(storageKey + '-followed');
+  } catch {
+    // Without storage there is no completion to bring back.
+  }
+  // A tab in the background, or one that reloaded to follow another tab, keeps Undo without a dialog.
+  if (followed || !lastCompletion?.open || !canUndoCompletion() || document.hidden || element('batch-summary-dialog').open) return;
+  const {index, record} = lastCompletion;
+  const shown = [element('done-' + index), element('footer-done')].find(button => button?.offsetParent);
+  showBatchSummary(record, shown ?? document.body);
+}
 function canUndoCompletion() {
   if (!lastCompletion || footerTimer !== -1 || delayedStart) return false;
   const [skill, name] = recipes[lastCompletion.index];
@@ -2981,7 +3200,10 @@ function refreshUndo() {
   const button = element('undo-completion');
   button.hidden = !available;
   element('batch-summary-undo').hidden = !available;
-  if (!available) return;
+  if (!available) {
+    element('batch-summary-stopped').hidden = element('stopped-early').hidden = true;
+    return;
+  }
   const {index, used, active} = lastCompletion;
   const label = `Undo completion of ${recipeNames[index]}: restore ${format(used)} durability${active ? ' and its timer' : ''}`;
   if (button.title === label) return;
@@ -2991,7 +3213,7 @@ function refreshUndo() {
 
 function undoCompletion() {
   if (!canUndoCompletion()) return;
-  const {index, used, record, timer, active, ringing, seconds, accepted, credit} = lastCompletion;
+  const {index, used, record, timer, active, seconds, accepted, credit} = lastCompletion;
   lastCompletion = null;
   revertCredit(credit);
   const skill = recipes[index][0];
@@ -3002,13 +3224,13 @@ function undoCompletion() {
   const recorded = recordedIndex(record);
   if (recorded !== -1) batchHistory.splice(recorded, 1);
   if (active) {
-    // endsAt is a clock time, so a running batch resumes where it really is.
+    // endsAt is a clock time, so a running batch resumes where it really is. One that has ended since doesn't ring late.
+    if (timer.endsAt !== null && timer.endsAt <= Date.now()) Object.assign(timer, {expiredAt: timer.endsAt, endsAt: null, remaining: 0});
     Object.assign(batchTimers[index], timer);
     footerTimer = index;
     selectedBySkill[skill] = recipeNames[index];
     // Card only shows one card, so it has to be the one with the timer.
     if (skill !== activeSkill && document.body.classList.contains('compact')) selectSkill(skill);
-    if (ringing) ringingTimers.add(index);
     if (timer.expiredAt !== null) element('alarm-status').textContent = recipeNames[index] + ' finished. Press Batch completed.';
   }
   pendingCalibration = null;
@@ -3024,14 +3246,24 @@ function undoCompletion() {
 element('undo-completion').addEventListener('click', undoCompletion);
 element('batch-summary-undo').addEventListener('click', undoCompletion);
 
+// Seconds per cycle of a skill's last five whole batches, shortest first.
+// Well under the minimum, a run was too short to have been the whole batch.
+function recentCycleTimes(skill) {
+  return batchHistory.filter(({recipe, elapsed, cycles, stopped}) => !stopped && elapsed > 0 && cycles > 0 &&
+    elapsed / cycles >= minimumCycleSeconds * 0.9 && recipes[recipeNames.indexOf(recipe)][0] === skill)
+    .sort((a, b) => a.completedAt - b.completedAt).slice(-5).map(({elapsed, cycles}) => elapsed / cycles).sort((a, b) => a - b);
+}
+
 function showBatchSummary(record, trigger) {
-  const measured = record.elapsed / record.cycles;
-  const proposal = Math.max(minimumCycleSeconds, Math.round(measured * 1000) / 1000);
   const skill = recipes[recipeNames.indexOf(record.recipe)][0];
-  // Well under the minimum, the run was too short to have been the whole batch.
-  const tooShort = measured < minimumCycleSeconds * 0.9;
+  const recent = recentCycleTimes(skill);
+  const tooShort = record.elapsed / record.cycles < minimumCycleSeconds * 0.9;
+  // The middle one, so a single late tap changes nothing. Of two middle ones the shorter, since taps run late.
+  const measured = tooShort ? record.elapsed / record.cycles : recent[Math.floor((recent.length - 1) / 2)];
+  const proposal = Math.max(minimumCycleSeconds, Math.round(measured * 1000) / 1000);
   // A couple of seconds is only how fast the button was tapped.
-  const matched = Math.abs(record.difference) <= Math.min(2, record.expected / 100);
+  const close = seconds => Math.abs(seconds) <= Math.min(2, record.expected / 100);
+  const matched = close(measured * record.cycles - record.expected);
   const unchanged = proposal === record.cycleTime;
   pendingCalibration = tooShort || matched || unchanged ? null : {skill, proposal};
   const current = timing[skill].seconds;
@@ -3039,14 +3271,15 @@ function showBatchSummary(record, trigger) {
   const elapsed = Math.round(record.elapsed);
   const expected = Math.round(record.expected);
   const offset = Math.abs(elapsed - expected);
-  const difference = matched || offset === 0 ? 'On time' : clockText(offset) + (record.difference < 0 ? ' early' : ' late');
+  const difference = close(record.difference) || offset === 0 ? 'On time' : clockText(offset) + (record.difference < 0 ? ' early' : ' late');
   element('batch-summary-name').textContent = record.recipe + ' completed';
   element('batch-summary-observed').textContent = `${difference} · took ${clockText(elapsed)}, estimated ${clockText(expected)}`;
-  // Time away after the batch counts as crafting time here, and an accepted time changes every later timer.
+  // With one batch, time away after it counts as crafting time, and an accepted time changes every later timer.
+  const several = recent.length > 1 && `Your last ${recent.length} ${skill} batches`;
   element('batch-summary-proposed').textContent = tooShort ? 'No cycle time suggested: this was too short for the whole batch.' :
-    matched ? `Matches your ${format(record.cycleTime)} s per cycle.` :
+    matched ? `${several ? several + ' match' : 'Matches'} your ${format(record.cycleTime)} s per cycle.` :
     unchanged ? `Cycle time stays at ${format(proposal)} s${proposal === minimumCycleSeconds ? ', the minimum' : ''}.` :
-    `If the whole batch ended just as you tapped, use ${format(proposal)} s per cycle${proposal === minimumCycleSeconds ? ' (the minimum)' : ''}.`;
+    `${several ? several + ' suggest' : 'If the whole batch ended just as you tapped, use'} ${format(proposal)} s per cycle${proposal === minimumCycleSeconds ? ' (the minimum)' : ''}.`;
   element('accept-cycle-time').hidden = !pendingCalibration;
   element('batch-summary-dialog').querySelector('[value=dismiss]').textContent = pendingCalibration ? `Keep ${format(current)} s` : 'Close';
   const {used, ran} = lastCompletion;
@@ -3062,6 +3295,9 @@ function showBatchSummary(record, trigger) {
   element('batch-summary-dialog').showModal();
   summaryOpenedAt = Date.now();
   placeBatchSummary(trigger);
+  summaryOf = lastCompletion;
+  summaryOf.open = true;
+  render();
 }
 
 // How far the plan is after this batch. When a loaded plan moves on to another recipe, offer that instead of a repeat.
@@ -3069,16 +3305,18 @@ function showPlanProgress() {
   const {index, credit} = lastCompletion;
   const [skill, name] = recipes[index];
   const plan = targetPlans[skill];
-  const {target, done, next} = planSteps(skill);
-  const counted = credit.some(({counts, key}) => counts === made || (plan.follow && counts === stock && key === name));
+  const {target, done, crafts, next, short} = planSteps(skill);
+  const counted = credit.some(({counts, key}) => counts === made || counts === plan || (plan.follow && (name === plan.recipe || (counts === stock && key === name))));
   const line = element('batch-summary-plan');
-  line.hidden = !counted || !target;
+  line.hidden = !counted || crafts === undefined || (target !== null && Number.isNaN(done));
   const load = element('load-next');
   load.hidden = line.hidden || !plan.follow || !next?.crafts || next.name === name;
   if (line.hidden) return;
-  const progress = `Plan: about ${format(done)} of ${format(target)} made.`;
-  line.textContent = !next ? progress + ' Target reached.' : next.name !== name ? `Plan: ${name} ready for ${plan.recipe}.` :
-    name === plan.recipe ? `${progress} ${craftCount(next.left)} left.` : `Plan: ${craftCount(next.left)} of ${name} left.`;
+  const progress = target === null ? 'Plan from what you have.' : `Plan: about ${format(done)} of ${format(target)} made.`;
+  line.textContent = !next ? progress + (target !== null && crafts === 0 ? ' Target reached.' : short?.length ? ` Out of ${short.join(' and ')}.` : '') : next.name !== name ? `Plan: ${name} ready for ${plan.recipe}.` :
+    name === plan.recipe ? `${progress} ${craftCount(crafts)} left.` : `Plan: ${craftCount(next.left)} of ${name} left.`;
+  // Repeating the batch would count items there is nothing left to make from.
+  if (!next && (target === null || crafts > 0)) element('start-next').hidden = element('new-tool-next').hidden = true;
   if (load.hidden) return;
   load.textContent = `Load ${next.name}, ${craftCount(next.crafts)}`;
   element('start-next').hidden = element('new-tool-next').hidden = true;
@@ -3111,7 +3349,9 @@ element('accept-cycle-time').addEventListener('click', () => {
   if (!pendingCalibration || Date.now() - summaryOpenedAt < 400) return;
   const {skill, proposal} = pendingCalibration;
   timing[skill].seconds = proposal;
-  if (lastCompletion) lastCompletion.accepted = proposal;
+  samples.delete(skill + '.seconds');
+  // The time is settled, so a reload brings back only Undo.
+  if (lastCompletion) Object.assign(lastCompletion, {accepted: proposal, open: false});
   if (activeSkill === skill) element('seconds').value = proposal;
   render();
   // The next batch is still one tap away, now with the new time.
@@ -3422,7 +3662,10 @@ setInterval(tickTimers, 250);
 window.addEventListener('storage', event => {
   if (event.key !== storageKey || !event.newValue) return;
   if (footerTimer !== -1 || delayedStart || canUndoCompletion()) render();
-  else location.reload();
+  else {
+    sessionStorage.setItem(storageKey + '-followed', '1');
+    location.reload();
+  }
 });
 
 // Move settings between devices as a text code. Batch history stays on the device it was recorded on.
@@ -3436,7 +3679,10 @@ const transferable = raw => {
 // The closing period shows that the whole code was copied. Returns null unless the code is complete.
 function readTransferCode(text) {
   try {
-    const settings = transferable(JSON.parse(atob(text.replace(/\s/g, '').match(/bdo1\.([A-Za-z0-9+/=]+)\./)[1])));
+    const raw = JSON.parse(atob(text.replace(/\s/g, '').match(/bdo1\.([A-Za-z0-9+/=]+)\./)[1]));
+    const settings = transferable(raw);
+    // An older page's code lacks the newer settings. Those stay as they are on this device.
+    for (const key of transferKeys) if (raw[key] === undefined) delete settings[key];
     const complete = [settings.weight, settings.fairy, settings.reserve,
       ...skills.flatMap(skill => Object.values(settings.timing[skill]))].every(Number.isFinite);
     return complete ? settings : null;
@@ -3487,7 +3733,7 @@ element('transfer-load').addEventListener('click', () => {
   }
   try {
     const current = cleanSettings(JSON.parse(localStorage.getItem(storageKey)));
-    localStorage.setItem(storageKey, JSON.stringify({...current, ...settings, setupGuideOpen: false}));
+    localStorage.setItem(storageKey, JSON.stringify({...current, ...settings, completion: {}, setupGuideOpen: false, samples: []}));
     sessionStorage.setItem(storageKey + '-loaded', '1');
     location.reload();
   } catch {
@@ -3590,11 +3836,16 @@ function syncCompact() {
   const shown = compactIndex();
   const select = element('compact-recipe');
   const names = skills.flatMap(skill => pinnedBySkill[skill]);
-  if (select.dataset.names !== names.join('/')) {
-    select.dataset.names = names.join('/');
-    select.innerHTML = names.map(name => `<option>${name}</option>`).join('');
+  const key = [...names, '', ...starred].join('/');
+  if (select.dataset.names !== key) {
+    select.dataset.names = key;
+    const more = skill => recipes.filter(([group, name]) => group === skill && !names.includes(name)).map(([, name]) => name)
+      .sort((a, b) => Number(starred.has(b)) - Number(starred.has(a)));
+    select.innerHTML = [['Pinned', names], ...skills.map(skill => ['More ' + skill, more(skill)])].map(([label, group]) =>
+      group.length ? `<optgroup label="${label}">${group.map(name => `<option>${name}</option>`).join('')}</optgroup>` : '').join('');
   }
   select.value = recipeNames[shown];
+  setText(element('compact-title'), recipeNames[shown]);
   select.disabled = lockedRecipeIndex() !== -1;
   for (const card of cards.children) card.classList.toggle('compact-shown', Number(card.dataset.card) === shown);
   fitClock();
@@ -3624,9 +3875,10 @@ function fitClock() {
   text.selectNodeContents(output);
   let fit = Math.min(1, 0.98 * output.clientWidth / text.getBoundingClientRect().width);
   output.style.setProperty('--clock-fit', fit);
-  // An upright window can scroll its ingredients, so there the countdown only has to fit the width.
-  const over = upright ? 0 : document.documentElement.scrollHeight - innerHeight;
-  if (over > 0) fit *= Math.max(0.45, 1 - (over + 1) / output.offsetHeight);
+  // An upright window can scroll its ingredients, so there the countdown only gives up height when a little ends the scrolling.
+  const over = document.documentElement.scrollHeight - innerHeight;
+  const gives = !upright || (card.classList.contains('batch-active') && over < output.offsetHeight * 0.4);
+  if (over > 0 && gives) fit *= Math.max(0.45, 1 - (over + 1) / output.offsetHeight);
   output.style.setProperty('--clock-fit', fit);
 }
 window.addEventListener('resize', fitClock);
@@ -3634,8 +3886,11 @@ window.addEventListener('resize', fitClock);
 function showInCompact(index) {
   const [skill, name] = recipes[index];
   if (skill !== activeSkill) selectSkill(skill);
+  const added = !pinned.includes(name);
+  const replaced = added && togglePin(name);
   if (lockedRecipeIndex() === -1) selectedBySkill[skill] = name;
   render();
+  if (added) element('completion-status').textContent = `${name} pinned${replaced ? ` · ${replaced} unpinned` : ''}`;
 }
 
 // The footer controls used here hide themselves, so move on to the next step of the batch:
@@ -3651,6 +3906,10 @@ function focusCompactNext() {
 
 // Nothing behind an open dialog is announced, so say what the batch changed once it closes.
 element('batch-summary-dialog').addEventListener('close', () => {
+  if (summaryOf?.open && summaryOf === lastCompletion) {
+    summaryOf.open = false;
+    render();
+  }
   if (!focusCompactNext()) return;
   const status = element('completion-status');
   const text = status.textContent;
@@ -3665,6 +3924,7 @@ function setCompact(on) {
     recipeNames.indexOf(skills.flatMap(skill => pinnedBySkill[skill])[0]);
   if (on && index === -1) return false;
   document.body.classList.toggle('compact', on);
+  placeTimers();
   alertSettings.open = false;
   if (on) element('compact-off').before(alertSettings);
   else document.querySelector('.footer-batch-row').append(alertSettings);
@@ -3702,4 +3962,6 @@ try {
 } catch {
   // Without storage the page opens in full view.
 }
+// Card only can take a moment to return, and the summary is placed beside its button.
+setTimeout(reopenSummary, 100);
 </script>
