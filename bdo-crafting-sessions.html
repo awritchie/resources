@@ -359,6 +359,8 @@ body.compact.bowl-mode .timer-finished .bowl-strip{display:none}
 .pet-wings{transform-origin:center;animation:pet-flap .11s linear infinite alternate}
 @keyframes pet-step{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
 @keyframes pet-flap{from{transform:none}to{transform:scaleX(.35)}}
+/* The materials for a batch of a new size stand out for a moment. */
+.new-counts td input.session-quantity{border-color:#ffd27a;color:#ffe29e;transition:none}
 /* Batch log */
 #batch-log td:not(:nth-child(2)){white-space:nowrap}
 #batch-log :is(th,td):nth-child(2){text-align:left;padding-left:14px}
@@ -4292,11 +4294,23 @@ element('accept-cycle-time').addEventListener('click', () => {
   dismiss.focus();
 });
 
+// Crafts in the next batch with this much durability.
+function nextCrafts(index, durability) {
+  const [skill, name] = recipes[index];
+  const rates = masteryRates(skill, timing[skill]);
+  const {input, output} = craftProfile(recipes[index], rates);
+  const most = estimateBatch(Math.floor(usableWeight / Math.max(input, output)), durability, rates.mass).crafts;
+  return Math.min(customCrafts[name] ?? Infinity, most);
+}
+// Card only hides the ingredients while a batch runs, so a batch of another size shows its materials before it starts.
+const needsMaterials = (index, crafts, durability) => document.body.classList.contains('compact') &&
+  crafts !== undefined && nextCrafts(index, durability) !== crafts;
+
 // Offer a new tool when what is left can't repeat the batch, and the old one while it has anything left.
 let summaryOpenedAt = 0;
 function offerNextBatch() {
-  const {index, used} = lastCompletion;
-  const {current} = timing[recipes[index][0]];
+  const {index, used, crafts} = lastCompletion;
+  const {current, max} = timing[recipes[index][0]];
   const blocked = batchTimers[index].startWeight > usableWeight;
   // The last batch of a plan can need less than the one before.
   const short = current < used && !(batchTimers[index].estimatedCost > 0 && batchTimers[index].estimatedCost < current);
@@ -4307,14 +4321,18 @@ function offerNextBatch() {
   // A tool good for at least half the batch is worth using up, so that choice comes first.
   if (current * 2 >= used) fresh.before(same);
   else same.before(fresh);
-  element('start-next').textContent = short ? `Start with ${format(current)} durability left` : 'Start next batch';
+  fresh.textContent = needsMaterials(index, crafts, max) ? 'New tool: show materials' : 'Start with new tool';
+  same.textContent = !short ? 'Start next batch' : needsMaterials(index, crafts, current) ? `Use last ${format(current)}: show materials` :
+    `Start with ${format(current)} durability left`;
 }
 
 function startNextBatch(newTool) {
   // A double tap on Batch completed can land here, and must not start anything.
   if (!lastCompletion || Date.now() - summaryOpenedAt < 400) return;
-  const {index} = lastCompletion;
+  const {index, used, crafts} = lastCompletion;
   const skill = recipes[index][0];
+  const tool = timing[skill];
+  const wait = (newTool || tool.current < used) && needsMaterials(index, crafts, newTool ? tool.max : tool.current);
   // Undo would now overwrite the new batch, so it is withdrawn for good.
   lastCompletion = null;
   pendingCalibration = null;
@@ -4323,6 +4341,14 @@ function startNextBatch(newTool) {
   if (skill === activeSkill) showToolSettings();
   else selectSkill(skill);
   render();
+  if (wait) {
+    const card = element('recipe-card-' + index);
+    card.classList.add('new-counts');
+    setTimeout(() => card.classList.remove('new-counts'), 4000);
+    element('completion-status').textContent = `${newTool ? 'New tool' : 'Tool has ' + format(tool.current) + ' left'} · Materials for ${craftCount(batchTimers[index].estimatedCrafts)} shown · Start when ready`;
+    focusFirst(['timer-start-' + index]);
+    return;
+  }
   changeTimer('start', index);
   element('completion-status').textContent = `${recipeNames[index]} ${batchTimers[index].endsAt === null ? 'could not start' : 'started'}${newTool ? ' · New tool' : ''}`;
   focusFirst(['timer-pause-' + index, 'footer-pause']);
