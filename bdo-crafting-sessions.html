@@ -283,22 +283,17 @@ body.compact.bowl-mode .timer-finished .bowl-strip{display:none}
 .bowl-words [aria-invalid=true]{border-color:#ff8f70}
 [data-bowl=alchemy] .bowl-words input{color:#9fd4ff}
 .bowl-words b{font-weight:inherit}
-.bowl-luck{grid-area:2/1;color:#bdcbbf;font-size:.85rem;text-wrap:balance}
-.bowl-luck span{white-space:nowrap}
-/* Undo needs the room for a few seconds. */
-.bowl-words:has([data-bowl-undo]:not([hidden])) .bowl-luck span:not(:last-child){display:none}
-.bowl-words:has([data-bowl-undo]:not([hidden])) .bowl-luck span:last-child{display:inline-block}
-.bowl-words:has([data-bowl-undo]:not([hidden])) .bowl-luck span:last-child::first-letter{text-transform:uppercase}
+.bowl-left{grid-area:2/1;color:#bdcbbf;font-size:.85rem;text-wrap:balance}
 .bowl-strip button{flex:none;min-height:40px}
 .bowl-strip .bowl-add{min-width:52px;color:#111916;background:#ffd27a;border-color:#ffd27a;font-size:1.1rem;font-weight:700}
 [data-bowl=alchemy] .bowl-add{background:#9fd4ff;border-color:#9fd4ff}
 .bowl-strip [hidden]{display:none}
 @media(pointer:coarse){.bowl-strip button{min-height:44px;min-width:44px}}
 @container(max-width:400px){.bowl-words b{display:none}}
-@container(max-width:340px){.bowl-words:has([data-bowl-undo]:not([hidden])) span:not(.bowl-luck){display:none}}
+@container(max-width:340px){.bowl-words:has([data-bowl-undo]:not([hidden])) span:not(.bowl-left){display:none}}
 @media(pointer:coarse){
   @container(max-width:470px){.bowl-words b{display:none}}
-  @container(max-width:380px){.bowl-words:has([data-bowl-undo]:not([hidden])) span:not(.bowl-luck){display:none}}
+  @container(max-width:380px){.bowl-words:has([data-bowl-undo]:not([hidden])) span:not(.bowl-left){display:none}}
 }
 /* The bowl needs the height the ingredients had, so an upright phone hides them while the batch runs, as a folded one does. */
 @media(max-width:549px){
@@ -319,7 +314,7 @@ body.compact.bowl-mode .timer-finished .bowl-strip{display:none}
 @container(max-width:280px){
   .bowl-picture{width:54px;height:45px}
   .bowl-words label{flex-wrap:wrap;gap:0 5px}
-  .bowl-words b,.bowl-luck{display:none}
+  .bowl-words b,.bowl-left{display:none}
   .bowl-words [data-bowl-undo]{grid-area:2/1;justify-self:start;min-height:34px;padding-block:0}
   .bowl-words:has([data-bowl-undo]:not([hidden])) span{display:none}
 }
@@ -724,7 +719,6 @@ body.compact .batch-active :is([data-timer=pause],[data-timer=start]){order:2}
   body.compact .batch-active:not(.timer-soon,.timer-finished) .card-actions>button{align-self:center}
   body.compact article:not(.batch-active) .card-timer{flex:1 1 100%}
   body.compact article:not(.batch-active) .card-timer .timer-icon[data-timer=delay]{flex:1 0 64px;padding-inline:4px}
-  .bowl-words:has([data-bowl-undo]:not([hidden])) .bowl-luck span{white-space:normal}
   body.compact article td{padding-right:0}
   /* Four ingredients, the bowl and the time all fit at the finish. A longer list takes the bowl's place. */
   body.compact.bowl-mode article.timer-finished:has(tbody tr:nth-child(5)) .bowl-strip{display:none}
@@ -2872,40 +2866,10 @@ function offerBowlUndo(skill, before) {
   setTimeout(expire, 8000);
 }
 
-// The share of players with fewer drops after this many crafts, if drops land at random at the reported rate.
-// Players level with this one count half. Every craft counts, so a dry spell shows.
-function bowlLuck(skill) {
-  const {have, from} = bowl[skill];
-  const drops = Math.floor((have - from) / bowlStack[skill]);
-  const crafts = bowlCraftsSoFar(skill);
-  const expected = crafts / bowlCraftsPerDrop[skill] / bowlStack[skill];
-  // Before the first drop, luck says nothing until one was due.
-  if (!crafts || !(drops > 0) && !(expected >= 1)) return null;
-  let term = -expected;
-  let share = 0;
-  for (let count = 0; count < drops; count++) {
-    share += Math.exp(term);
-    term += Math.log(expected / (count + 1));
-  }
-  return Math.min(1, share + Math.exp(term) / 2);
-}
-// Batches like the one on the card until the bowl is full, at the reported rate.
-function bowlBatchesText(skill, index) {
+// Only what is certain: batches differ in size and drops are random, so the card makes no forecast.
+function bowlLeftText(skill) {
   const {have} = bowl[skill];
-  const timer = batchTimers[index];
-  const crafts = timer?.batchCrafts ?? timer?.estimatedCrafts;
-  if (have === undefined || have >= bowlNeeds || !(crafts > 0) || recipes[index][0] !== skill) return '';
-  const left = Math.ceil((bowlNeeds - have) * bowlCraftsPerDrop[skill] / crafts);
-  return `~${format(left)} ${left === 1 ? 'batch' : 'batches'} left`;
-}
-function bowlLuckText(skill) {
-  const {have} = bowl[skill];
-  if (have >= bowlNeeds) return 'All collected!';
-  if (have === undefined) return 'Type how many you have';
-  const share = bowlLuck(skill);
-  if (share === null) return `${format(bowlNeeds - have)} to go`;
-  const tenths = Math.min(9, Math.max(5, Math.round(Math.max(share, 1 - share) * 10)));
-  return tenths === 5 ? 'Average luck so far' : `${share > 0.5 ? 'Luckier' : 'Unluckier'} than ${tenths} in 10`;
+  return have === undefined ? 'Type how many you have' : have >= bowlNeeds ? 'All collected!' : `${format(bowlNeeds - have)} to go`;
 }
 
 // Drawn here rather than copied from the game: the treasure is a pet feeder, grey until it is earned, as in the game's own list.
@@ -2955,7 +2919,7 @@ function bowlPicture(skill, id) {
 function bowlStrip(index) {
   const [skill] = recipes[index];
   return `<div class="bowl-strip" role="group" aria-label="Atanis's Shining Bowl" data-bowl="${skill}">${bowlPicture(skill, 'bowl-shape-' + index)}
-        <div class="bowl-words"><label><input type="text" inputmode="numeric" autocomplete="off" data-bowl-count="${skill}" placeholder="0" aria-label="${bowlDrops[skill]} you have"> <span>/ ${format(bowlNeeds)}<b> ${bowlDrops[skill].split(' ')[0]}</b></span></label><span class="bowl-luck" title="Compared with the average player-reported drop rate"></span><button type="button" data-bowl-undo hidden>Undo</button></div>
+        <div class="bowl-words"><label><input type="text" inputmode="numeric" autocomplete="off" data-bowl-count="${skill}" placeholder="0" aria-label="${bowlDrops[skill]} you have"> <span>/ ${format(bowlNeeds)}<b> ${bowlDrops[skill].split(' ')[0]}</b></span></label><span class="bowl-left"></span><button type="button" data-bowl-undo hidden>Undo</button></div>
         <button type="button" class="bowl-add" data-bowl-add="${skill}" aria-label="Add ${bowlStack[skill]} ${bowlDrops[skill]}">+${bowlStack[skill]}</button></div>`;
 }
 function renderBowlCards() {
@@ -2971,12 +2935,7 @@ function renderBowlCards() {
     const field = strip.querySelector('input');
     if (document.activeElement !== field && !bowlErrors[skill]) field.value = have === undefined ? '' : format(have);
     field.setAttribute('aria-invalid', String(Boolean(bowlErrors[skill])));
-    const luck = strip.querySelector('.bowl-luck');
-    const batches = bowlErrors[skill] ? '' : bowlBatchesText(skill, shown);
-    const words = bowlErrors[skill] ? 'Whole numbers only' : bowlLuckText(skill);
-    const line = batches ? batches + ' · ' + words.charAt(0).toLowerCase() + words.slice(1) : words;
-    // Each half stays in one piece when a narrow card needs two lines.
-    if (luck.textContent !== line) luck.innerHTML = batches ? `<span>${batches} ·</span> <span>${line.slice(batches.length + 3)}</span>` : `<span>${words}</span>`;
+    setText(strip.querySelector('.bowl-left'), bowlErrors[skill] ? 'Whole numbers only' : bowlLeftText(skill));
     // Any drop shows, and the bowl is heaped only once it is full.
     const fill = have ? Math.max(0.16, Math.min(1, have / bowlNeeds)) : 0;
     strip.querySelector('.bowl-gems').style.transform = `translateY(${Math.round((1 - fill) * 210) / 10}px)`;
@@ -3445,7 +3404,7 @@ function addBowlDrop(skill, strip) {
   bowlDropEnds = setTimeout(() => strip.classList.remove('bowl-drop', 'bowl-big'), 3000);
   if (have >= bowlNeeds) strip.querySelector('[data-bowl-undo]').focus();
   // Said, not shown: a line above the cards would move the button from under the next tap.
-  speak(`${format(have)} of ${format(bowlNeeds)} ${bowlDrops[skill]}. ${bowlLuckText(skill)}`);
+  speak(`${format(have)} of ${format(bowlNeeds)} ${bowlDrops[skill]}. ${bowlLeftText(skill)}`);
   playDrop(big);
 }
 element('cards').addEventListener('click', event => {
