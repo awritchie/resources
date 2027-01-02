@@ -394,6 +394,18 @@ body.compact.bowl-mode .timer-finished .bowl-strip{display:none}
 }
 /* Undo */
 #undo-completion,#batch-summary-undo{color:#ffe29e}
+/* Correct a completed batch */
+#batch-edit{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+#batch-edit[hidden],#batch-edit [hidden]{display:none}
+#batch-edit label{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+#batch-edit input{width:7ch;min-width:0;padding:4px 8px;color:#c6f59c;background:#111916;border:2px solid #c7efa0;border-radius:6px;font:inherit;font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
+#batch-edit input[aria-invalid=true]{border-color:#ffb4a8}
+#batch-edit button{margin-left:auto;min-height:36px;padding:4px 14px;color:#c7efa0}
+#batch-edit-save{color:#111916!important;background:#c7efa0;border-color:#c7efa0;font-weight:700}
+#batch-edit-note b{color:#ffe29e}
+.editing .batch-summary-actions{opacity:.35}
+.editing :is(#batch-summary-proposed,#batch-summary-stopped,#batch-summary-plan,#batch-summary-next){display:none!important}
+@media(pointer:coarse){#batch-edit button{min-height:44px}}
 #undo-completion{font-size:.78rem;padding:3px 6px}
 /* Focus */
 :focus-visible{outline:3px solid #ffda80;outline-offset:2px}
@@ -994,6 +1006,11 @@ html:has(body.compact)::-webkit-scrollbar,body.compact::-webkit-scrollbar{displa
 <dialog id="batch-summary-dialog" aria-labelledby="batch-summary-name" aria-describedby="batch-summary-observed batch-summary-proposed">
 <h2 id="batch-summary-name"></h2>
 <p id="batch-summary-observed"></p>
+<form id="batch-edit" novalidate>
+<span id="batch-made"></span><button id="batch-edit-open" type="button">Edit</button>
+<label id="batch-edit-field" hidden>Made <input id="batch-edit-crafts" type="text" inputmode="numeric" autocomplete="off" aria-describedby="batch-edit-note"> crafts</label><button id="batch-edit-save" hidden>Save</button>
+</form>
+<p id="batch-edit-note" role="status" hidden></p>
 <p id="batch-summary-proposed"></p>
 <p id="batch-summary-stopped" hidden></p>
 <p id="batch-summary-plan" hidden></p>
@@ -1085,7 +1102,8 @@ function cleanSettings(raw) {
     // Batches from before the log was shown have none of these.
     crafts: atLeastZero(record.crafts, maximumCrafts),
     used: atLeastZero(record.used, maximumDurability),
-    stopped: record.stopped === true ? true : undefined
+    stopped: record.stopped === true ? true : undefined,
+    edited: record.edited === true ? true : undefined
   }));
   // What Undo needs after a reload. It is kept whole or not at all, and an empty one means there is nothing to undo.
   const completion = value => {
@@ -1102,12 +1120,12 @@ function cleanSettings(raw) {
       plan: [key => key === 'follow', value => typeof value === 'boolean']
     };
     const valid = record && ['used', 'seconds', 'current', 'max'].every(key => positive(kept[key])) &&
-      ['crafts', 'ran', 'accepted'].every(key => kept[key] === undefined || positive(kept[key])) &&
+      ['crafts', 'ran', 'accepted', 'plannedUsed', 'plannedCrafts'].every(key => kept[key] === undefined || positive(kept[key])) &&
       Array.isArray(kept.credit) && kept.credit.every(change => Array.isArray(change) && Object.hasOwn(fits, change[0]) &&
         fits[change[0]][0](change[1]) && change.slice(2).every(value => value === null || fits[change[0]][1](value)));
     if (!valid) return {};
-    const {used, crafts, seconds, current, max, ran, accepted, credit} = kept;
-    return {record, used, crafts, seconds, current, max, ran, accepted, credit, open: kept.open === true,
+    const {used, crafts, seconds, current, max, ran, accepted, plannedUsed, plannedCrafts, credit} = kept;
+    return {record, used, crafts, seconds, current, max, ran, accepted, plannedUsed, plannedCrafts, credit, open: kept.open === true,
       timer: kept.timer ? object(kept.timer) : undefined};
   };
   raw = object(raw);
@@ -1573,7 +1591,7 @@ function renderBatchLog() {
   const date = new Intl.DateTimeFormat([], {month: 'short', day: 'numeric'});
   element('batch-log-rows').innerHTML = [...days].map(([day, records]) => day === logDay ?
     row('Today', batches(records), records, true) + records.map(record =>
-      row(clockTime.format(record.completedAt), record.recipe + (record.stopped ? ' (stopped early)' : ''), [record])).join('') :
+      row(clockTime.format(record.completedAt), record.recipe + (record.stopped ? ' (stopped early)' : record.edited ? ' (edited)' : ''), [record])).join('') :
     row(date.format(records[0].completedAt), batches(records), records)).join('');
   setText(element('batch-log-clear'), 'Clear log');
 }
@@ -4314,6 +4332,94 @@ function stopBatchEarly() {
 }
 element('stopped-early').addEventListener('click', stopBatchEarly);
 
+// The player can have taken other materials than planned, so the crafts of a completed batch can be corrected.
+// Durability the batch would have used for that many crafts, out of what the tool had.
+function usedFor(crafts) {
+  const {index, used, plannedUsed = used, plannedCrafts = lastCompletion.crafts} = lastCompletion;
+  if (crafts === plannedCrafts) return plannedUsed;
+  const [skill] = recipes[index];
+  const cost = Math.ceil(expectedCycles(crafts, masteryRates(skill, timing[skill]).mass) - 1e-9);
+  return Math.min(cost, timing[skill].current + used);
+}
+function typedCrafts() {
+  const digits = element('batch-edit-crafts').value.replace(/[\s,]/g, '');
+  const crafts = /^\d{1,8}$/.test(digits) ? Number(digits) : 0;
+  return crafts > 0 && crafts <= maximumCrafts ? crafts : null;
+}
+function showBatchEdit(editing) {
+  const {crafts} = lastCompletion;
+  const dialog = element('batch-summary-dialog');
+  dialog.classList.toggle('editing', editing);
+  dialog.querySelector('.batch-summary-actions').inert = editing;
+  element('batch-edit').hidden = crafts === undefined;
+  element('batch-made').innerHTML = `Made <b>${format(crafts ?? 0)}</b> ${crafts === 1 ? 'craft' : 'crafts'}`;
+  element('batch-made').hidden = element('batch-edit-open').hidden = editing;
+  element('batch-edit-field').hidden = element('batch-edit-save').hidden = element('batch-edit-note').hidden = !editing;
+  if (!editing) return;
+  element('batch-edit-crafts').value = format(crafts);
+  showEditNote();
+}
+function showEditNote() {
+  const {index, used} = lastCompletion;
+  const {current} = timing[recipes[index][0]];
+  const crafts = typedCrafts();
+  element('batch-edit-crafts').setAttribute('aria-invalid', String(crafts === null));
+  const now = crafts === null ? used : usedFor(crafts);
+  element('batch-edit-note').innerHTML = crafts === null ? 'Type the crafts you made, 1 or more.' :
+    now === used ? 'Change it to what you really made.' :
+    `Tool used <b>${format(now)}</b> instead of ${format(used)}, so <b>${format(current + used - now)}</b> is left.`;
+}
+function editBatch() {
+  const crafts = typedCrafts();
+  if (!canUndoCompletion()) return element('batch-summary-dialog').close();
+  if (crafts === null) return element('batch-edit-crafts').focus();
+  if (crafts !== lastCompletion.crafts) {
+    const {index, used, record, credit, crafts: planned} = lastCompletion;
+    const [skill] = recipes[index];
+    const tool = timing[skill];
+    const now = usedFor(crafts);
+    tool.current += used - now;
+    revertCredit(credit);
+    // The next batch is still offered by the size of the planned one.
+    lastCompletion.plannedUsed ??= used;
+    lastCompletion.plannedCrafts ??= planned;
+    Object.assign(lastCompletion, {used: now, crafts, current: tool.current, ran: undefined, credit: creditBatch(index, crafts)});
+    const cycles = expectedCycles(crafts, masteryRates(skill, tool).mass);
+    const expected = cycles * record.cycleTime;
+    const correct = {crafts, used: now, cycles, expected, difference: record.elapsed - expected, edited: true, stopped: undefined};
+    const recorded = batchHistory[recordedIndex(record)];
+    if (recorded) Object.assign(recorded, correct);
+    Object.assign(record, correct);
+    if (skill === activeSkill) showToolSettings();
+    element('completion-status').textContent = `${recipeNames[index]} corrected to ${craftCount(crafts)} · ${format(now)} durability deducted · ${format(tool.current)} left`;
+    render();
+  }
+  showBatchSummary(lastCompletion.record, summaryTrigger);
+  element('batch-edit-open').focus();
+}
+element('batch-edit-open').addEventListener('click', () => {
+  // The second tap of a double tap on Batch completed must not choose anything.
+  if (!canUndoCompletion() || Date.now() - summaryOpenedAt < 400) return;
+  showBatchEdit(true);
+  placeBatchSummary(summaryTrigger);
+  element('batch-edit-crafts').focus();
+  element('batch-edit-crafts').select();
+});
+element('batch-edit-crafts').addEventListener('input', showEditNote);
+element('batch-edit').addEventListener('submit', event => {
+  event.preventDefault();
+  editBatch();
+});
+// Escape leaves the edit first, and the summary after that.
+element('batch-edit').addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || element('batch-edit-field').hidden) return;
+  event.preventDefault();
+  event.stopPropagation();
+  showBatchEdit(false);
+  placeBatchSummary(summaryTrigger);
+  element('batch-edit-open').focus();
+});
+
 // Undo the last Batch completed. Only offered while the tool is
 // unchanged since then and no other batch is active, so it can't overwrite newer work.
 let lastCompletion = storedBatch() ? null : restoreCompletion(saved.completion);
@@ -4326,9 +4432,9 @@ function creditLists(skill) {
 // Saved so a reload keeps Undo, and the summary if it was open. Empty once Undo no longer applies.
 function completionToSave() {
   if (!canUndoCompletion()) return {};
-  const {index, used, record, crafts, credit, timer, active, seconds, current, max, ran, accepted, open} = lastCompletion;
+  const {index, used, record, crafts, credit, timer, active, seconds, current, max, ran, accepted, plannedUsed, plannedCrafts, open} = lastCompletion;
   const lists = Object.entries(creditLists(recipes[index][0]));
-  return {record, used, crafts, seconds, current, max, ran, accepted, open: open === true,
+  return {record, used, crafts, seconds, current, max, ran, accepted, plannedUsed, plannedCrafts, open: open === true,
     credit: credit.map(({counts, key, before, after}) => [lists.find(([, list]) => list === counts)?.[0], key, before ?? null, after ?? null]),
     timer: active ? pickBatch({...timer, recipe: recipeNames[index]}) : undefined};
 }
@@ -4424,7 +4530,7 @@ element('batch-summary-undo').addEventListener('click', undoCompletion);
 // Seconds per cycle of a skill's last five whole batches, shortest first.
 // Well under the minimum, a run was too short to have been the whole batch.
 function recentCycleTimes(skill) {
-  return batchHistory.filter(({recipe, elapsed, cycles, stopped}) => !stopped && elapsed > 0 && cycles > 0 &&
+  return batchHistory.filter(({recipe, elapsed, cycles, stopped, edited}) => !stopped && !edited && elapsed > 0 && cycles > 0 &&
     elapsed / cycles >= minimumCycleSeconds * 0.9 && recipes[recipeNames.indexOf(recipe)][0] === skill)
     .sort((a, b) => a.completedAt - b.completedAt).slice(-5).map(({elapsed, cycles}) => elapsed / cycles).sort((a, b) => a - b);
 }
@@ -4440,7 +4546,7 @@ function showBatchSummary(record, trigger) {
   const close = seconds => Math.abs(seconds) <= Math.min(2, record.expected / 100);
   const matched = close(measured * record.cycles - record.expected);
   const unchanged = proposal === record.cycleTime;
-  pendingCalibration = tooShort || matched || unchanged ? null : {skill, proposal};
+  pendingCalibration = record.edited || tooShort || matched || unchanged ? null : {skill, proposal};
   const current = timing[skill].seconds;
   element('accept-cycle-time').textContent = `Use ${format(proposal)} s`;
   const elapsed = Math.round(record.elapsed);
@@ -4448,7 +4554,7 @@ function showBatchSummary(record, trigger) {
   const offset = Math.abs(elapsed - expected);
   const difference = close(record.difference) || offset === 0 ? 'On time' : clockText(offset) + (record.difference < 0 ? ' early' : ' late');
   element('batch-summary-name').textContent = record.recipe + ' completed';
-  element('batch-summary-observed').textContent = `${difference} · took ${clockText(elapsed)}, estimated ${clockText(expected)}`;
+  element('batch-summary-observed').textContent = record.edited ? `Corrected · took ${clockText(elapsed)}` : `${difference} · took ${clockText(elapsed)}, estimated ${clockText(expected)}`;
   // With one batch, time away after it counts as crafting time, and an accepted time changes every later timer.
   const several = recent.length > 1 && `Your last ${recent.length} ${skill} batches`;
   element('batch-summary-proposed').textContent = tooShort ? 'No cycle time suggested: this was too short for the whole batch.' :
@@ -4460,16 +4566,18 @@ function showBatchSummary(record, trigger) {
   element('batch-summary-dialog').querySelector('[value=dismiss]').textContent = pendingCalibration ? `Keep ${format(current)} s` : 'Close';
   const {used, ran} = lastCompletion;
   // The early-stop line already explains a run that was too short.
-  element('batch-summary-proposed').hidden = tooShort && ran !== undefined;
+  element('batch-summary-proposed').hidden = record.edited || tooShort && ran !== undefined;
   element('batch-summary-stopped').hidden = element('stopped-early').hidden = ran === undefined;
   if (ran !== undefined) {
     element('batch-summary-stopped').textContent = `Deducted ${format(used)} durability.`;
     element('stopped-early').textContent = `Stopped early: deduct ${format(ran)}`;
   }
+  showBatchEdit(false);
   offerNextBatch();
   showPlanProgress();
   showNextMaterials();
-  element('batch-summary-dialog').showModal();
+  // Still open after a correction.
+  if (!element('batch-summary-dialog').open) element('batch-summary-dialog').showModal();
   summaryOpenedAt = Date.now();
   placeBatchSummary(trigger);
   summaryOf = lastCompletion;
@@ -4581,7 +4689,7 @@ const needsMaterials = (index, crafts, durability) => document.body.classList.co
 // Offer a new tool when what is left can't repeat the batch, and the old one while it has anything left.
 let summaryOpenedAt = 0;
 function offerNextBatch() {
-  const {index, used, crafts} = lastCompletion;
+  const {index, plannedUsed: used = lastCompletion.used, plannedCrafts: crafts = lastCompletion.crafts} = lastCompletion;
   const {current, max} = timing[recipes[index][0]];
   const blocked = batchTimers[index].startWeight > usableWeight;
   // The last batch of a plan can need less than the one before.
@@ -4613,7 +4721,7 @@ function showNextMaterials() {
 function startNextBatch(newTool) {
   // A double tap on Batch completed can land here, and must not start anything.
   if (!lastCompletion || Date.now() - summaryOpenedAt < 400) return;
-  const {index, used, crafts} = lastCompletion;
+  const {index, plannedUsed: used = lastCompletion.used, plannedCrafts: crafts = lastCompletion.crafts} = lastCompletion;
   const skill = recipes[index][0];
   const tool = timing[skill];
   const wait = (newTool || tool.current < used) && needsMaterials(index, crafts, newTool ? tool.max : tool.current);
