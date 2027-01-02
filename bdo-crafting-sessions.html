@@ -510,6 +510,59 @@ body:not(.compact) .cards:has(.batch-active) article:not(.batch-active) .card-ac
 body.compact .cards:has(.batch-active) article:not(.batch-active) .card-actions{visibility:hidden}
 /* When time is up, the next step stands out. */
 article.timer-finished .card-actions>button:enabled{color:#111916;background:#ffe29e;border-color:#ffe29e;font-weight:700}
+/* Card only shows the buttons for the current step, with the next one filled in. */
+body.compact article:not(.batch-active) .card-actions :is([data-done],[data-timer=pause],[data-timer=reset]),body.compact article.timer-finished .card-actions .timer-icon{display:none}
+body.compact article:not(.batch-active) .card-actions [data-timer=start]{flex-grow:4}
+body.compact .card-actions [data-timer=start]:enabled,body.compact #footer-reset-durability:has(#footer-new-tool:not(:empty)){color:#111916;background:#bfe58d;border-color:#bfe58d;font-weight:700}
+body.compact article.timer-finished .card-actions [data-done]{min-width:100%;min-height:94px;font-size:1.35rem}
+@media(max-width:549px) and (max-height:500px){body.compact article.timer-finished .card-actions [data-done]{min-width:0;min-height:0;font-size:inherit}}
+body.compact .card-actions .timer-icon svg{width:20px;height:20px}
+@media(pointer:coarse){body.compact article:not(.batch-active) .card-actions .timer-icon{height:60px}}
+@media(pointer:fine) and (min-height:621px),(pointer:fine) and (min-height:541px) and (max-width:799px),(pointer:fine) and (min-height:501px) and (max-width:549px){
+  body.compact .card-actions .timer-icon{height:40px}
+  body.compact .card-actions>button[data-done]{flex:1 0 100%;min-height:40px;font-size:1rem}
+  body.compact article:not(.batch-active) .card-timer{flex:1 1 100%}
+  body.compact article:not(.batch-active) .card-timer .timer-icon{flex:1 0 48px}
+  body.compact article:not(.batch-active) .card-timer [data-timer=start]{flex-grow:4}
+}
+/* Paused must not pass for running. */
+.cards article.batch-active:not(.timer-running,.timer-finished){border-color:#62786a;box-shadow:none}
+body.compact .batch-active:not(.timer-running,.timer-finished) .card-timer output{color:#8fa095}
+body.compact .batch-active:not(.timer-running,.timer-finished) .finish-time{color:#ffe29e;font-weight:700}
+/* While a batch runs, a folded phone or a small PC window is mostly clock. Ingredients come back at the heads-up or the finish. */
+@media(min-width:550px) and (max-height:540px),(pointer:fine) and (max-width:620px) and (min-height:541px),(pointer:fine) and (max-width:549px) and (min-height:501px){
+  body.compact .batch-active:not(.timer-soon,.timer-finished) :is(table,.batch-summary,.card-header,.timer-icon:disabled){display:none}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .card-timer output{text-align:center}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) :is(.finish-time,.batch-left:not(:empty)){text-align:center;font-size:1.6rem}
+}
+@media(min-width:550px) and (max-height:540px){
+  body.compact article.batch-active:not(.timer-soon,.timer-finished){grid-template-columns:minmax(0,1fr) 0 0;column-gap:0}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .card-actions{flex-flow:row wrap;justify-content:center;align-content:space-evenly}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .card-actions>button[data-done]{flex:1 0 auto}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .card-timer{display:contents}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .card-timer output{font-size:calc(var(--clock-fit,1)*min(38cqi,calc(44vh - var(--alarm-footer-height,0px)*.7)))}
+}
+@media(pointer:fine) and (max-width:620px) and (min-height:541px),(pointer:fine) and (max-width:549px) and (min-height:501px){
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .card-actions{flex:1;flex-flow:column;align-items:stretch;gap:8px;margin-top:0;padding-top:0}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .card-actions>button[data-done]{flex:none}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .card-timer{flex:1;align-content:space-between}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .card-timer output{font-size:calc(var(--clock-fit,1)*min(38cqi,34vh))}
+}
+/* In full view, the bottom bar leaves out buttons that can't be used during a batch. */
+@media(min-width:480px){body:not(.compact) .footer-batch-row:has(#footer-reset:enabled) :is(#footer-delay,#footer-start:disabled,#footer-pause:disabled){display:none}}
+@media(min-width:480px) and (max-width:600px){
+  body:not(.compact) .footer-batch-row:has(#footer-reset:enabled) #footer-batch-name{flex:1 1 0;min-width:0}
+  body:not(.compact) .footer-batch-row:has(#footer-reset:enabled) #footer-done{flex:0 0 auto}
+}
+/* Alert settings line up in three columns. */
+.alert-controls>div,#compact-bar .alert-controls>div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.15fr);gap:6px 10px;width:min(var(--alert-width,460px),calc(100vw - 24px));max-width:100vw}
+#compact-bar .alert-controls>div{width:min(var(--alert-width,460px),calc(100vw - 16px))}
+.alert-controls>div>:is(select,input,button){width:100%;min-width:0}
+.alert-controls>div>:is(#alert-sound,label:has(#start-delay)){grid-column:1/3}
+.alert-controls>div>label:has(#alert-early){display:flex;align-items:center;gap:6px}
+.alert-controls #alert-early{flex:1;min-width:0}
+.alert-controls>div>:is(#keep-screen-on-label,.shortcuts-label){grid-column:1/-1}
+@media(pointer:coarse){.alert-controls{--alert-width:600px}#compact-bar .alert-controls>div{left:0;margin-inline:auto}}
 </style>
 <main>
 <div id="compact-bar"><select id="compact-recipe" aria-label="Recipe shown"></select><button type="button" id="compact-off">Full view</button><h2 id="compact-title"></h2></div>
@@ -670,7 +723,7 @@ article.timer-finished .card-actions>button:enabled{color:#111916;background:#ff
 <output id="alert-volume-value" for="alert-volume"></output>
 <button type="button" id="alert-test">Test sound</button>
 <label title="Delayed start countdown (1–10 seconds)">Start delay <input id="start-delay" type="number" min="1" max="10" step="1" value="5" aria-label="Start delay in seconds"> s</label>
-<label title="Two rising notes before the batch ends, so you can get the next ingredients ready">Heads-up <select id="alert-early"><option value="0">Off</option><option value="30">30 s before</option><option value="60">1 min before</option><option value="120">2 min before</option></select></label>
+<label title="Two rising notes before the batch ends, so you can get the next ingredients ready">Heads-up <select id="alert-early"><option value="0">Off</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option></select></label>
 <label id="keep-screen-on-label" title="A sleeping phone can silence the alarm. Uses more battery."><input id="keep-screen-on" type="checkbox"> Keep screen on while a timer runs<span id="keep-screen-on-status" class="budget-warning" role="status"></span></label>
 <label class="shortcuts-label"><input id="shortcuts" type="checkbox"> Keyboard shortcuts<small>Shift+P start or pause · Shift+C batch completed<br>Shift+T time left, for screen readers</small></label>
 </div>
@@ -3969,6 +4022,11 @@ function setCompact(on) {
   window.scrollTo(0, 0);
   return true;
 }
+
+// Typing a craft count replaces it instead of adding to it.
+element('cards').addEventListener('click', event => {
+  if (event.target.matches('[data-crafts]')) event.target.select();
+});
 
 element('compact-on').addEventListener('click', () => {
   if (setCompact(true)) element('compact-off').focus();
