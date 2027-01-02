@@ -2697,11 +2697,11 @@ const bowlGem = {
   alchemy: (x, y) => `<path fill="#e2f6ff" d="M${x + 3} ${y - 5}l-6 4 3 2z"/><path fill="#62b4f4" d="M${x + 3} ${y - 5}l-3 6 4 1z"/><path fill="#2a6cc0" d="M${x - 3} ${y - 1}l7 3-5 4z"/>`
 };
 const bowlPets = {
-  cooking: `<path class="bowl-tail" fill="none" stroke="#e59a4c" stroke-width="3.5" stroke-linecap="round" d="M65 55q7-2 4-11"/>
+  alchemy: `<path class="bowl-tail" fill="none" stroke="#e59a4c" stroke-width="3.5" stroke-linecap="round" d="M65 55q7-2 4-11"/>
     <path fill="#e59a4c" d="M50 58q-1-15 9-15t8 15z"/><path fill="#fbe3c0" d="M54 58q0-9 4-9t4 9z"/>
     <path fill="#e59a4c" d="M48 27l7 4h6l7-4-1 11q-1 7-9 7t-9-7z"/><path fill="#f8c9a0" d="M50 30l3 2-3 3zM66 30l-3 2 3 3z"/><path fill="#fbe3c0" d="M53 41q5-4 10 0-1 4-5 4t-5-4z"/>
     <path fill="none" stroke="#b86f28" stroke-width="1.3" stroke-linecap="round" d="M58 30v3M55.5 30.5v2M60.5 30.5v2"/>`,
-  alchemy: `<path class="bowl-tail" fill="none" stroke="#dfe6ee" stroke-width="4" stroke-linecap="round" d="M65 55q6-3 5-9"/>
+  cooking: `<path class="bowl-tail" fill="none" stroke="#dfe6ee" stroke-width="4" stroke-linecap="round" d="M65 55q6-3 5-9"/>
     <path fill="#c3cedb" d="M50 58q-1-15 9-15t8 15z"/><path fill="#f5f8fb" d="M54 58q0-9 4-9t4 9z"/>
     <ellipse cx="58" cy="36" rx="9" ry="8.5" fill="#dfe6ee"/><path fill="#7d8ea3" d="M51 29q-6 1-4 12 4 1 6-8zM65 29q6 1 4 12-4 1-6-8z"/><path fill="#f5f8fb" d="M53.5 41q4.5-4 9 0-1 4-4.5 4t-4.5-4z"/>`
 };
@@ -2776,7 +2776,7 @@ setInterval(() => {
 }, 6000);
 // Pet tricks: while a batch runs, the pet leaves its place now and then to play on the card.
 // Everything is drawn on a layer over the card that lets every tap through and goes away with the trick.
-const petLooks = {cooking: {coat: '#e59a4c', light: '#fbe3c0', dark: '#b86f28'}, alchemy: {coat: '#dfe6ee', light: '#f5f8fb', dark: '#7d8ea3'}};
+const petLooks = {cooking: {coat: '#dfe6ee', light: '#f5f8fb', dark: '#7d8ea3'}, alchemy: {coat: '#e59a4c', light: '#fbe3c0', dark: '#b86f28'}};
 const petEyes = {
   open: '<g fill="#1c1512"><ellipse cx="54.5" cy="37" rx="1.5" ry="2"/><ellipse cx="61.5" cy="37" rx="1.5" ry="2"/></g>',
   wide: '<g fill="#fff"><circle cx="54" cy="36.5" r="3"/><circle cx="62" cy="36.5" r="3"/></g><g fill="#1c1512"><circle cx="54" cy="36.5" r="1.2"/><circle cx="62" cy="36.5" r="1.2"/></g>',
@@ -2786,7 +2786,7 @@ const petEyes = {
 const petHat = '<path fill="#fff" d="M50 30q-5-1-4-5t6-3q2-5 6-5t6 5q5-1 6 3t-4 5z"/><path fill="#dcdcdc" d="M50 28h16v3.5H50z"/>';
 function petArt(skill, pose, eyes = 'open', hat = false) {
   const {coat, light, dark} = petLooks[skill];
-  const cat = skill === 'cooking';
+  const cat = skill === 'alchemy';
   if (pose === 'sit') return `<svg viewBox="45 ${hat ? 15 : 24} 28 ${hat ? 45 : 36}">${bowlPets[skill]}${petEyes[eyes]}<path fill="#7a3b33" d="M56.5 40h3L58 41.7z"/>${hat ? petHat : ''}</svg>`;
   const side = cat ? `<path fill="${coat}" d="M32 8l0-8 5 4h4l5-4v9z"/>` : '';
   const ear = cat ? '' : `<path fill="${dark}" d="M34 4q-6 3-3 11 5 0 6-8z"/>`;
