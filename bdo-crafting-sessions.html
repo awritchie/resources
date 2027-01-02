@@ -377,6 +377,8 @@ body.compact.bowl-mode .timer-finished .bowl-strip{display:none}
 #batch-log td:not(:nth-child(2)){white-space:nowrap}
 #batch-log :is(th,td):nth-child(2){text-align:left;padding-left:14px}
 #batch-log tbody tr.log-total{color:#c7efa0;font-weight:700}
+#batch-log .log-drop{color:#ffd27a}#batch-log .log-drop[data-bowl=alchemy]{color:#9fd4ff}
+#batch-log .log-drop :nth-child(2){white-space:normal}
 #batch-log table+p{margin:10px 0}
 #save-warning{margin:12px 0 0}#save-warning:empty{margin:0}
 @media(max-width:480px){#batch-log{padding-inline:12px}#batch-log table{font-size:.78rem}#batch-log :is(th,td){padding-inline:5px 0}#batch-log :is(th,td):first-child{padding-left:0}#batch-log :is(th,td):nth-child(2){padding-left:8px}}
@@ -933,7 +935,7 @@ html:has(body.compact)::-webkit-scrollbar,body.compact::-webkit-scrollbar{displa
 </details>
 <details id="batch-log" class="target-plan" hidden><summary id="batch-log-title"></summary>
 <table aria-label="Completed batches"><thead><tr><th>When</th><th>Batch</th><th>Crafts</th><th>Time</th><th>Tool use</th></tr></thead><tbody id="batch-log-rows"></tbody></table>
-<p class="stats">Last 100 batches, Cooking and Alchemy together, kept in this browser. Time past a batch's estimate isn't counted.</p>
+<p class="stats">Last 500 batches and your bowl drops, Cooking and Alchemy together, kept in this browser. Time past a batch's estimate isn't counted.</p>
 <button type="button" id="batch-log-clear"></button>
 </details>
 <h2>Recipes</h2>
@@ -1083,6 +1085,7 @@ const sampleNames = {
     ['mastery', 'tool', 'seconds'].map(name => [skill + '.' + name, name])))
 };
 const maximumRecords = 500;
+const maximumDrops = 1000;
 
 // Saved and pasted settings can hold anything. Known fields come back valid or undefined, and undefined means default.
 function cleanSettings(raw) {
@@ -1149,6 +1152,9 @@ function cleanSettings(raw) {
       all.includes(name) && Number.isInteger(count) && count >= 0 && count <= maximumCrafts)),
     // One over the limit, so an undo still leaves a full log.
     batchHistory: records(raw.batchHistory).slice(-maximumRecords - 1),
+    bowlLog: (Array.isArray(raw.bowlLog) ? raw.bowlLog : []).map(object).filter(({skill, at, got, have}) =>
+      ['cooking', 'alchemy'].includes(skill) && at >= 0 && at <= 8.64e15 && [at, got, have].every(Number.isInteger) && got > 0 && got <= 1e9 && have >= 0 && have <= 1e9)
+      .map(({skill, at, got, have}) => ({skill, at, got, have})).slice(-maximumDrops),
     completion: completion(raw.completion),
     starred: names(raw.starred, all),
     alertSound: choice(raw.alertSound, ['beeps', 'tone', 'visual']),
@@ -1551,6 +1557,8 @@ function renderLuck(index, crafts, {budget, input, output, rates, durability, fi
 }
 
 const batchHistory = saved.batchHistory ?? [];
+// Each time the bowl count went up: when, by how many, and to what.
+const bowlLog = saved.bowlLog ?? [];
 let pendingCalibration = null;
 
 // Another tab's save replaces the list, so a batch is found by when it ended.
@@ -1564,8 +1572,15 @@ function renderBatchLog() {
   const dayOf = time => new Date(time).toDateString();
   logDay = dayOf(Date.now());
   const log = element('batch-log');
-  log.hidden = !batchHistory.length;
+  log.hidden = !batchHistory.length && !bowlLog.length;
   const days = new Map();
+  const drops = new Map();
+  for (const drop of bowlLog) {
+    const day = dayOf(drop.at);
+    if (!days.has(day)) days.set(day, []);
+    if (!drops.has(day)) drops.set(day, []);
+    drops.get(day).push(drop);
+  }
   for (const record of [...batchHistory].sort((a, b) => b.completedAt - a.completedAt)) {
     const day = dayOf(record.completedAt);
     if (!days.has(day)) days.set(day, []);
@@ -1578,10 +1593,13 @@ function renderBatchLog() {
     return known.length ? format(sum(known, record => record.crafts)) + (known.length < records.length ? '+' : '') : '–';
   };
   const batches = records => format(records.length) + (records.length === 1 ? ' batch' : ' batches');
-  const today = days.get(logDay);
+  const today = days.get(logDay)?.length ? days.get(logDay) : null;
   setText(element('batch-log-title'), 'Batch log' + (today ? ` · Today: ${batches(today)}` +
     (crafts(today) === '–' ? '' : `, ${crafts(today)} crafts`) : ''));
   if (!log.open) return;
+  const dropped = (day, skill) => sum((drops.get(day) ?? []).filter(drop => drop.skill === skill), ({got}) => got);
+  const dayText = (day, records) => [records.length ? batches(records) : '',
+    ...skills.map(skill => dropped(day, skill) ? `+${format(dropped(day, skill))} ${bowlDrops[skill].split(' ')[0]}` : '')].filter(Boolean).join(' · ');
   const row = (when, name, records, total) => {
     // Time past the estimate is mostly time away from the game.
     const seconds = sum(records, ({elapsed, expected}) => Math.max(0, Math.min(elapsed, expected)));
@@ -1589,10 +1607,23 @@ function renderBatchLog() {
       <td>${format(sum(records, ({used, cycles}) => used ?? Math.max(0, Math.ceil(cycles - 1e-9))))}</td></tr>`;
   };
   const date = new Intl.DateTimeFormat([], {month: 'short', day: 'numeric'});
-  element('batch-log-rows').innerHTML = [...days].map(([day, records]) => day === logDay ?
-    row('Today', batches(records), records, true) + records.map(record =>
-      row(clockTime.format(record.completedAt), record.recipe + (record.stopped ? ' (stopped early)' : record.edited ? ' (edited)' : ''), [record])).join('') :
-    row(date.format(records[0].completedAt), batches(records), records)).join('');
+  const dropRow = ({skill, at, got, have}) => `<tr class="log-drop" data-bowl="${skill}"><td>${clockTime.format(at)}</td><td colspan="4">+${format(got)} ${bowlDrops[skill]} · ${format(have)} of ${format(bowlNeeds)}</td></tr>`;
+  // Newest first. Traces come one at a time, so those between two batches share a line.
+  const todayRows = records => {
+    const lines = [...records.map(record => ({at: record.completedAt, record})), ...(drops.get(logDay) ?? [])].sort((a, b) => a.at - b.at);
+    const shown = [];
+    for (const line of lines) {
+      const last = shown.at(-1);
+      if (line.skill && bowlStack[line.skill] === 1 && last?.skill === line.skill) shown[shown.length - 1] = {...line, got: last.got + line.got};
+      else shown.push(line);
+    }
+    return shown.reverse().map(line => line.record ?
+      row(clockTime.format(line.at), line.record.recipe + (line.record.stopped ? ' (stopped early)' : line.record.edited ? ' (edited)' : ''), [line.record]) : dropRow(line)).join('');
+  };
+  const dayRow = (when, day, records, total) => records.length ? row(when, dayText(day, records), records, total) :
+    `<tr${total ? ' class="log-total"' : ''}><td>${when}</td><td colspan="4">${dayText(day, records)}</td></tr>`;
+  element('batch-log-rows').innerHTML = [...days].sort(([a], [b]) => new Date(b) - new Date(a)).map(([day, records]) => day === logDay ?
+    dayRow('Today', day, records, true) + todayRows(records) : dayRow(date.format(new Date(day)), day, records)).join('');
   setText(element('batch-log-clear'), 'Clear log');
 }
 element('batch-log').addEventListener('toggle', renderBatchLog);
@@ -1604,11 +1635,13 @@ element('batch-log-clear').addEventListener('click', event => {
   if (event.target.textContent === 'Clear log' || waited > 10000) {
     clearAskedAt = Date.now();
     setTimeout(() => setText(event.target, 'Clear log'), 10000);
-    event.target.textContent = `Tap again to clear ${batchHistory.length === 1 ? 'this batch' : `all ${format(batchHistory.length)} batches`}`;
+    const batches = batchHistory.length === 1 ? 'this batch' : batchHistory.length ? `all ${format(batchHistory.length)} batches` : '';
+    event.target.textContent = `Tap again to clear ${[batches, bowlLog.length ? 'the drop times' : ''].filter(Boolean).join(' and ')}`;
     speak(event.target.textContent);
     return;
   }
-  batchHistory.length = 0;
+  // The bowl counts stay.
+  batchHistory.length = bowlLog.length = 0;
   element('batch-log').open = false;
   render();
   element('completion-status').textContent = 'Batch log cleared.';
@@ -2887,8 +2920,8 @@ function setBowlCount(skill, have) {
   } else if (have > kept.have) Object.assign(kept, {have, counted: bowlCraftsSoFar(skill)});
   else kept.have = have;
 }
-function offerBowlUndo(skill, before) {
-  const undo = bowlUndo = {skill, before};
+function offerBowlUndo(skill, before, log) {
+  const undo = bowlUndo = {skill, before, log};
   const expire = () => {
     if (bowlUndo !== undo) return;
     // Undo must not turn into the drop button under the keyboard.
@@ -3563,9 +3596,11 @@ async function playDrop(big) {
 function addBowlDrop(skill, strip) {
   const before = {...bowl[skill]};
   const have = (before.have ?? 0) + bowlStack[skill];
+  const log = [...bowlLog];
   setBowlCount(skill, have);
+  logBowlDrop(skill, before.have ?? 0, have);
   bowlErrors[skill] = false;
-  offerBowlUndo(skill, before);
+  offerBowlUndo(skill, before, log);
   render();
   const big = Math.floor(have / 100) > Math.floor((before.have ?? 0) / 100);
   strip.classList.remove('bowl-drop', 'bowl-big', 'bowl-alive');
@@ -3584,12 +3619,13 @@ element('cards').addEventListener('click', event => {
   const add = event.target.closest('[data-bowl-add]');
   if (add) addBowlDrop(add.dataset.bowlAdd, add.closest('.bowl-strip'));
   else if (event.target.closest('[data-bowl-undo]') && bowlUndo) {
-    const {skill, before} = bowlUndo;
+    const {skill, before, log} = bowlUndo;
     const strip = event.target.closest('.bowl-strip');
     // A batch completed in between still counts.
     const crafts = Math.max(before.crafts ?? 0, bowl[skill].crafts ?? 0);
     for (const key of Object.keys(bowl[skill])) delete bowl[skill][key];
     Object.assign(bowl[skill], before, before.have === undefined ? {} : {crafts});
+    bowlLog.splice(0, bowlLog.length, ...log);
     bowlUndo = null;
     render();
     strip.querySelector('.bowl-add').focus();
@@ -3631,15 +3667,31 @@ function renderBowl() {
   setText(element('bowl-levels'), levels.length ? 'Level needed for drops: ' + levels.map(([name, level]) => `${name} ${level}`).join(' · ') : '');
 }
 element('bowl').addEventListener('toggle', renderBowl);
+// Keep when the count went up. A lower count corrects the newest entries, and starting again from zero keeps them all.
+function logBowlDrop(skill, before, have) {
+  if (before === undefined || have === undefined || have === 0) return;
+  if (have > before) bowlLog.push({skill, at: Date.now(), got: have - before, have});
+  if (bowlLog.length > maximumDrops) bowlLog.splice(0, bowlLog.length - maximumDrops);
+  for (let extra = before - have; extra > 0;) {
+    const last = bowlLog.findLastIndex(drop => drop.skill === skill);
+    if (last === -1) return;
+    const {got, have: reached, ...drop} = bowlLog[last];
+    if (got > extra) bowlLog[last] = {...drop, got: got - extra, have: reached - extra};
+    else bowlLog.splice(last, 1);
+    extra -= got;
+  }
+}
 function typeBowlCount(field, skill) {
   const digits = field.value.replace(/[\s,]/g, '');
   bowlErrors[skill] = !/^\d{0,9}$/.test(digits);
   if (!bowlErrors[skill]) {
     const before = {...bowl[skill]};
+    const log = [...bowlLog];
     if (digits === '') for (const key of Object.keys(bowl[skill])) delete bowl[skill][key];
     else setBowlCount(skill, Number(digits));
     // Typing over a count can lose months of it, so that can be taken back too.
-    if (before.have !== undefined && bowl[skill].have !== before.have) offerBowlUndo(skill, before);
+    logBowlDrop(skill, before.have, bowl[skill].have);
+    if (before.have !== undefined && bowl[skill].have !== before.have) offerBowlUndo(skill, before, log);
   }
   render();
   if (!bowlErrors[skill]) field.value = digits && format(Number(digits));
@@ -3954,6 +4006,7 @@ function takeInSettings() {
   if (changed('timing')) showToolSettings();
   for (const name of Object.keys(customCrafts)) delete customCrafts[name];
   batchHistory.splice(0, batchHistory.length, ...merged.batchHistory);
+  bowlLog.splice(0, bowlLog.length, ...merged.bowlLog);
   Object.assign(customCrafts, merged.customCrafts);
   if (changed('starred')) {
     starred.clear();
@@ -4097,7 +4150,7 @@ function render(editing = null) {
   refreshTimers();
   try {
     saveSettings({
-      weight, fairy, reserve, activeSkill, pinnedBySkill, selectedBySkill, timing, customCrafts, batchHistory,
+      weight, fairy, reserve, activeSkill, pinnedBySkill, selectedBySkill, timing, customCrafts, batchHistory, bowlLog,
       starred: [...starred],
       alertSound: element('alert-sound').value,
       alertRepeat: element('alert-repeat').value,
