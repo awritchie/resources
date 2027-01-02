@@ -54,7 +54,8 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 .capacity th{vertical-align:bottom}
 .capacity th small{display:block;font-weight:400}
 .capacity tbody th{font-weight:400}
-.tabs{display:flex;gap:8px;margin:24px 0 12px}
+.tab-row{display:flex;align-items:center;gap:8px;margin:24px 0 12px}
+.tabs{display:flex;flex:1;gap:8px}
 .tabs button[aria-selected=true]{background:#bfe58d;color:#111916;border-color:#bfe58d}
 .skill-settings{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
 .skill-settings .controls{grid-template-columns:repeat(2,minmax(0,1fr));min-inline-size:0;margin:0}
@@ -122,7 +123,7 @@ body:not(.compact) article .card-actions>button{margin-left:auto}
   .weight-controls>#budget{grid-column:4;grid-row:1;align-self:end;font-size:.85rem}
   .weight-controls>#reserve-minimum{grid-column:4;grid-row:2}
   main>.setup-guide{margin-top:12px;padding:7px 16px}
-  .tabs{margin:14px 0 6px}
+  .tab-row{margin:14px 0 6px}
   .skill-settings .controls{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.2fr);padding:4px 16px 10px}
   .skill-settings .controls>.wide{align-self:end;padding-bottom:6px}
   .skill-settings .instrument{padding:4px 16px 10px}
@@ -257,6 +258,86 @@ html:has(body.compact .timer-finished){background:#5c4508}
 .target-make input{flex:none;margin:0}
 .target-plan[open]{padding-bottom:16px}
 #bowl p{margin:8px 0}#bowl p:empty{display:none}
+/* Bowl mode: the bowl fills on the card, amber for Cooking and blue for Alchemy. */
+#bowl-mode{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none}
+#bowl-mode svg{width:22px;height:22px}
+#bowl-mode[aria-pressed=true]{color:#ffe29e;border-color:#d9a441;background:#3a2c12}
+#compact-bar #bowl-mode{padding-inline:8px}
+#compact-bar #bowl-mode span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.bowl-strip{display:none}
+.bowl-mode .bowl-here .bowl-strip{display:flex;align-items:center;gap:10px;position:relative;box-sizing:border-box;width:100%;margin:10px 0;padding:4px 8px;background:#111916;border:1px solid #35463b;border-radius:10px;container-type:inline-size}
+body.compact .bowl-strip{margin-block:0}
+body.compact.bowl-mode .timer-finished .bowl-strip{display:none}
+.bowl-picture{flex:none;width:74px;height:60px;overflow:visible}
+.bowl-gems{transition:transform .7s cubic-bezier(.3,1.4,.6,1)}
+.bowl-falling,.bowl-sparks,.bowl-rain,.bowl-air>*,.bowl-twinkle>*,.bowl-heart,.bowl-empty .bowl-feed{opacity:0}
+.bowl-full .bowl-heart{opacity:1}
+.bowl-body,.bowl-lid,.bowl-pet,.bowl-tail,.bowl-eyes,.bowl-heart,.bowl-twinkle>*{transform-box:fill-box;transform-origin:50% 100%}
+.bowl-tail{transform-origin:0 100%}
+.bowl-eyes{transform-origin:center}
+.bowl-twinkle>*{transform-origin:center}
+.bowl-words{display:grid;grid-template-columns:minmax(0,1fr) auto;flex:1;align-items:center;gap:0 8px;min-width:0;line-height:1.25}
+.bowl-words [data-bowl-undo]{grid-area:1/2/span 2}
+.bowl-words label{grid-area:1/1;display:flex;align-items:baseline;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bowl-words input{box-sizing:border-box;width:5.4ch;padding:2px 4px;color:#ffd27a;background:transparent;border:1px solid #62786a;border-radius:5px;font:inherit;font-size:1.25rem;font-weight:700}
+.bowl-words [aria-invalid=true]{border-color:#ff8f70}
+[data-bowl=alchemy] .bowl-words input{color:#9fd4ff}
+.bowl-words b{font-weight:inherit}
+.bowl-luck{grid-area:2/1;overflow:hidden;color:#bdcbbf;font-size:.85rem;text-overflow:ellipsis;white-space:nowrap}
+.bowl-strip button{flex:none;min-height:40px}
+.bowl-strip .bowl-add{min-width:52px;color:#111916;background:#ffd27a;border-color:#ffd27a;font-size:1.1rem;font-weight:700}
+[data-bowl=alchemy] .bowl-add{background:#9fd4ff;border-color:#9fd4ff}
+.bowl-strip [hidden]{display:none}
+@media(pointer:coarse){.bowl-strip button{min-height:44px;min-width:44px}}
+@container(max-width:400px){.bowl-words b{display:none}}
+@container(max-width:340px){.bowl-words:has([data-bowl-undo]:not([hidden])) span:not(.bowl-luck){display:none}}
+@media(pointer:coarse){
+  @container(max-width:470px){.bowl-words b{display:none}}
+  @container(max-width:380px){.bowl-words:has([data-bowl-undo]:not([hidden])) span:not(.bowl-luck){display:none}}
+}
+/* The bowl needs the height the ingredients had, so an upright phone hides them while the batch runs, as a folded one does. */
+@media(max-width:549px){
+  body.compact.bowl-mode .batch-active:not(.timer-soon,.timer-finished) :is(table,.batch-summary){display:none}
+  body.compact.bowl-mode .batch-active:not(.timer-soon,.timer-finished) .card-actions{flex:1;align-content:space-evenly}
+  body.compact.bowl-mode article:not(.batch-active) .bowl-picture{width:54px;height:45px}
+  body.compact.bowl-mode article:not(.batch-active) .card-actions{gap:4px 8px;padding-top:4px}
+}
+/* Beside the ingredients there is room for the count alone. */
+@container(max-width:280px){
+  .bowl-picture{width:54px;height:45px}
+  .bowl-words label{flex-wrap:wrap;gap:0 5px}
+  .bowl-words b,.bowl-luck{display:none}
+  .bowl-words [data-bowl-undo]{grid-area:2/1;justify-self:start;min-height:34px;padding-block:0}
+  .bowl-words:has([data-bowl-undo]:not([hidden])) span{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .bowl-drop .bowl-falling{animation:bowl-fall .55s ease-in}
+  .bowl-drop .bowl-sparks{animation:bowl-spark .8s .4s ease-out}
+  .bowl-drop.bowl-big .bowl-sparks{animation:bowl-spark .8s .4s ease-out 3}
+  .bowl-drop .bowl-body{animation:bowl-wobble .6s .45s ease-out}
+  .bowl-drop .bowl-lid{animation:bowl-lid .75s ease-in-out}
+  .bowl-drop .bowl-pet{animation:bowl-hop .5s .5s ease-out 2}
+  .bowl-drop .bowl-tail{animation:bowl-wag .25s .4s ease-in-out 6 alternate}
+  .bowl-big .bowl-lid{animation-duration:1.5s}
+  .bowl-big .bowl-rain{animation:bowl-fall .6s var(--wait) ease-in}
+  .bowl-big .bowl-heart{animation:bowl-heart 1.6s .7s ease-out}
+  /* A breath every few seconds while a batch runs, not a constant loop, which would keep the browser drawing every frame. */
+  .bowl-alive .bowl-air>*{animation:bowl-rise 2.6s var(--wait) ease-out}
+  .bowl-alive .bowl-twinkle>*{animation:bowl-twinkle .9s var(--wait) ease-in-out}
+  .bowl-alive .bowl-tail{animation:bowl-wag .4s ease-in-out 6 alternate}
+  .bowl-alive .bowl-eyes{animation:bowl-blink .25s 1.2s}
+}
+@media(prefers-reduced-motion:reduce){.bowl-gems{transition:none}}
+@keyframes bowl-fall{0%{opacity:0;transform:translateY(-22px)}25%{opacity:1}90%{opacity:1;transform:translateY(6px)}100%{opacity:0;transform:translateY(8px)}}
+@keyframes bowl-wobble{0%{transform:none}30%{transform:scale(1.04,.95)}60%{transform:scale(.98,1.02)}100%{transform:none}}
+@keyframes bowl-lid{0%,100%{transform:none}30%,65%{transform:translate(4px,-7px) rotate(16deg)}}
+@keyframes bowl-hop{0%,100%{transform:none}20%{transform:scale(1.06,.92)}50%{transform:translateY(-5px)}}
+@keyframes bowl-wag{from{transform:rotate(-8deg)}to{transform:rotate(16deg)}}
+@keyframes bowl-blink{0%,100%{transform:none}50%{transform:scaleY(.1)}}
+@keyframes bowl-heart{0%{opacity:0;transform:translateY(6px) scale(.4)}30%{opacity:1;transform:scale(1.15)}75%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+@keyframes bowl-rise{0%{opacity:0;transform:translateY(7px)}30%{opacity:.85}100%{opacity:0;transform:translate(var(--drift),-9px)}}
+@keyframes bowl-twinkle{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1.15) rotate(25deg)}}
+@keyframes bowl-spark{0%{opacity:0;transform:translateY(5px)}35%{opacity:1}100%{opacity:0;transform:translateY(-7px)}}
 /* Batch log */
 #batch-log td:not(:nth-child(2)){white-space:nowrap}
 #batch-log :is(th,td):nth-child(2){text-align:left;padding-left:14px}
@@ -348,7 +429,7 @@ main :focus-visible{scroll-margin-block:12px calc(var(--alarm-footer-height,48px
   #keep-screen-on-label{padding:12px 0}
 }
 @media(max-width:600px){
-  h1,.page-header p{margin-bottom:8px}.tabs{margin:12px 0 8px}#skill-panel h2{margin:16px 0 8px}
+  h1,.page-header p{margin-bottom:8px}.tab-row{margin:12px 0 8px}#skill-panel h2{margin:16px 0 8px}
   .footer-tool,.footer-batch-row{width:100%}
   .alarm-footer-inner{gap:4px}
   #footer-batch-name{flex:1 0 100%;line-height:1.3}
@@ -374,7 +455,7 @@ main :focus-visible{scroll-margin-block:12px calc(var(--alarm-footer-height,48px
   #settings-toggle[aria-expanded=true] span{display:none}
   .settings-closed :is(.header-settings,.setup-guide,.skill-settings,.page-header p){display:none}
   .settings-closed .page-header{display:block}
-  .settings-closed .tabs{margin-top:12px}
+  .settings-closed .tab-row{margin-top:12px}
 }
 /* Setup guide */
 .setup-guide{margin:20px 0 0;padding:12px 18px;background:#1a2520;border:1px solid #62786a;border-radius:14px}
@@ -612,9 +693,12 @@ body.compact .batch-active:not(.timer-running,.timer-finished) .finish-time{colo
 <button type="button" id="setup-close">Show my batch</button>
 <small>Sources: <a href="https://garmoth.com/guides/post/fairy-laila-companion">Feathery Steps ranks</a> · <a href="https://www.blackdesertfoundry.com/life-skill-mastery/">where mastery is shown</a></small>
 </details>
+<div class="tab-row">
 <div class="tabs" role="tablist" aria-label="Crafting skill">
 <button id="cooking-tab" type="button" role="tab" aria-controls="skill-panel" data-skill="cooking">Cooking</button>
 <button id="alchemy-tab" type="button" role="tab" aria-controls="skill-panel" data-skill="alchemy">Alchemy</button>
+</div>
+<button type="button" id="bowl-mode" aria-pressed="false" title="Bowl mode: fill Atanis's Shining Bowl on the card"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14l2.5 7h-19zM6.5 12q5.5-8 11 0"/></svg><span>Bowl mode</span></button>
 </div>
 <section id="skill-panel" role="tabpanel">
 <div class="skill-settings">
@@ -673,7 +757,7 @@ body.compact .batch-active:not(.timer-running,.timer-finished) .finish-time{colo
 <p id="bowl-note-cooking" class="stats" role="status"></p>
 <p id="bowl-note-alchemy" class="stats" role="status"></p>
 <p id="bowl-levels" class="stats"></p>
-<small class="wide">The bowl feeds pets for free. It takes 1,000 of each, plus a Jar of Plenty. The game doesn't publish the drop rate. Estimates use the average of player reports on <a href="https://bdoworkshop.com/shining-bowl-tracking">BDO Workshop</a> (January 1, 2027): 1 in 3,125 crafts for Cooking and 1 in 320 for Alchemy. More: <a href="https://garmoth.com/guides/post/ataniss-shining-bowl">Garmoth</a> · <a href="https://bdx.gg/patches/2026-12-10/">patch summary</a></small>
+<small class="wide">Bowl mode shows this on the card. Its luck line compares your drops with the average player's. The bowl feeds pets for free. It takes 1,000 of each, plus a Jar of Plenty. The game doesn't publish the drop rate. Estimates use the average of player reports on <a href="https://bdoworkshop.com/shining-bowl-tracking">BDO Workshop</a> (January 1, 2027): 1 in 3,125 crafts for Cooking and 1 in 320 for Alchemy. More: <a href="https://garmoth.com/guides/post/ataniss-shining-bowl">Garmoth</a> · <a href="https://bdx.gg/patches/2026-12-10/">patch summary</a></small>
 </details>
 <details id="batch-log" class="target-plan" hidden><summary id="batch-log-title"></summary>
 <table aria-label="Completed batches"><thead><tr><th>When</th><th>Batch</th><th>Crafts</th><th>Time</th><th>Tool use</th></tr></thead><tbody id="batch-log-rows"></tbody></table>
@@ -893,6 +977,7 @@ function cleanSettings(raw) {
     startDelay: number(raw.startDelay, 1, 10),
     keepScreenOn: choice(raw.keepScreenOn, [true, false]),
     shortcuts: choice(raw.shortcuts, [true, false]),
+    bowlMode: choice(raw.bowlMode, [true, false]),
     targetPlan: {
       ...bySkill(raw.targetPlan, (plan, allowed) => ({
         recipe: choice(object(plan).recipe, allowed),
@@ -906,7 +991,7 @@ function cleanSettings(raw) {
       const count = key => Number.isInteger(object(kept)[key]) ? number(kept[key], 0, 1e9) : undefined;
       // The count is kept with what it is measured from, or not at all.
       const whole = ['have', 'from', 'crafts', 'counted'].map(count);
-      return whole.includes(undefined) ? {} : {have: whole[0], from: Math.min(whole[1], whole[0]), crafts: whole[2], counted: Math.min(whole[3], whole[2])};
+      return whole.includes(undefined) ? {} : {have: whole[0], from: Math.min(whole[1], whole[0]), crafts: whole[2], counted: whole[3]};
     }),
     stock: Object.fromEntries(Object.entries(object(raw.stock)).filter(([, count]) => /^[\d\s,]{1,20}$/.test(count) && typeof count === 'string')),
     made: Object.fromEntries(Object.entries(object(raw.made)).filter(([name, count]) => all.includes(name) && /^[\d\s,]{1,20}$/.test(count) && typeof count === 'string')),
@@ -2250,6 +2335,7 @@ function renderCards() {
         `<tr><td>${item}</td>
         <td>${count}</td><td><input class="session-quantity" type="text" inputmode="numeric" id="total-${index}-${itemIndex}" data-quantity="${index}" data-item="${itemIndex}" aria-label="${item} batch quantity for ${name}"></td></tr>`).join('')}</tbody></table>
       <details class="capacity"><summary>How many you can carry</summary><table id="capacity-${index}" aria-label="${name} ingredient capacity"></table><small>Most of one ingredient you can hold at each share of your max weight, carrying nothing else.</small></details>
+      ${bowlStrip(index)}
       <footer class="card-actions">
         <div class="card-timer" role="group" aria-label="${name} batch timer">
           <output id="timer-${index}" aria-label="Time remaining" aria-live="off"></output><span class="finish-time" id="finish-${index}"></span><span class="batch-left" id="left-${index}"></span>
@@ -2268,7 +2354,11 @@ function renderCards() {
 function placeTimers() {
   const compact = document.body.classList.contains('compact');
   for (const card of element('cards').children) {
-    card.querySelector(compact ? '.capacity' : '.batch-summary').after(card.querySelector('.card-actions'));
+    const actions = card.querySelector('.card-actions');
+    const strip = card.querySelector('.bowl-strip');
+    card.querySelector(compact ? '.capacity' : '.batch-summary').after(actions);
+    if (compact) actions.prepend(strip);
+    else actions.after(strip);
   }
 }
 
@@ -2531,8 +2621,198 @@ const bowlLevels = {
 };
 const bowl = Object.fromEntries(skills.map(skill => [skill, {...saved.bowl?.[skill]}]));
 const bowlErrors = {};
+let bowlMode = saved.bowlMode === true;
+// Crystals drop ten at a time and Traces one at a time, going by the same reports.
+const bowlStack = {cooking: 10, alchemy: 1};
+let bowlUndo = null;
+let bowlDropEnds;
+
+// Crafts of the batch under way, so a drop counted in the middle of it is measured fairly.
+function bowlCraftsNow(skill, now = Date.now()) {
+  const timer = batchTimers[footerTimer];
+  if (!timer?.batchCost || !timer.batchCrafts || recipes[footerTimer][0] !== skill) return 0;
+  const cycles = timer.expiredAt !== null ? timer.batchCost : Math.floor(timerElapsed(timer, now) / 1000 / timer.batchCycleTime + 1e-9);
+  return Math.round(timer.batchCrafts * Math.min(1, cycles / timer.batchCost));
+}
+// An undone batch no longer counts.
+const bowlCounted = skill => Math.min(bowl[skill].counted, bowl[skill].crafts + bowlCraftsNow(skill));
+
+function setBowlCount(skill, have) {
+  const kept = bowl[skill];
+  bowlUndo = null;
+  // A first count, or a lower one, starts the measurement again.
+  if (kept.have === undefined || have < kept.have) Object.assign(kept, {have, from: have, crafts: 0, counted: 0});
+  else if (have !== kept.have) Object.assign(kept, {have, counted: kept.crafts + bowlCraftsNow(skill)});
+}
+
+// The share of players who would need more crafts for this many drops, if drops land at random at the reported rate.
+function bowlLuck(skill) {
+  const {have, from} = bowl[skill];
+  const drops = Math.floor((have - from) / bowlStack[skill]);
+  const crafts = bowlCounted(skill);
+  if (!(drops > 0) || !crafts) return null;
+  const expected = crafts / bowlCraftsPerDrop[skill] / bowlStack[skill];
+  let term = -expected;
+  let share = 0;
+  for (let count = 0; count < drops; count++) {
+    share += Math.exp(term);
+    term += Math.log(expected / (count + 1));
+  }
+  return Math.min(1, share);
+}
+function bowlLuckText(skill) {
+  const {have} = bowl[skill];
+  if (have >= bowlNeeds) return 'All collected!';
+  if (have === undefined) return 'Type how many you have';
+  const share = bowlLuck(skill);
+  if (share === null) return `${format(bowlNeeds - have)} to go`;
+  const tenths = Math.min(9, Math.max(5, Math.round(Math.max(share, 1 - share) * 10)));
+  return tenths === 5 ? 'Average luck so far' : `${share > 0.5 ? 'Luckier' : 'Unluckier'} than ${tenths} in 10`;
+}
+
+// Drawn here rather than copied from the game: the treasure is a pet feeder, grey until it is earned, as in the game's own list.
+// Amber blocks for Crystals of Flavor and blue shards for Traces of Blessing show through its window while a pet waits.
+const bowlGem = {
+  cooking: (x, y) => `<path fill="#ffe7ae" d="M${x} ${y - 4}l4 2-4 2-4-2z"/><path fill="#f3a23c" d="M${x - 4} ${y - 2}l4 2v5l-4-2z"/><path fill="#c8641f" d="M${x + 4} ${y - 2}l-4 2v5l4-2z"/>`,
+  alchemy: (x, y) => `<path fill="#e2f6ff" d="M${x + 3} ${y - 5}l-6 4 3 2z"/><path fill="#62b4f4" d="M${x + 3} ${y - 5}l-3 6 4 1z"/><path fill="#2a6cc0" d="M${x - 3} ${y - 1}l7 3-5 4z"/>`
+};
+const bowlPets = {
+  cooking: `<path class="bowl-tail" fill="none" stroke="#e59a4c" stroke-width="3.5" stroke-linecap="round" d="M65 55q7-2 4-11"/>
+    <path fill="#e59a4c" d="M50 58q-1-15 9-15t8 15z"/><path fill="#fbe3c0" d="M54 58q0-9 4-9t4 9z"/>
+    <path fill="#e59a4c" d="M48 27l7 4h6l7-4-1 11q-1 7-9 7t-9-7z"/><path fill="#f8c9a0" d="M50 30l3 2-3 3zM66 30l-3 2 3 3z"/><path fill="#fbe3c0" d="M53 41q5-4 10 0-1 4-5 4t-5-4z"/>
+    <path fill="none" stroke="#b86f28" stroke-width="1.3" stroke-linecap="round" d="M58 30v3M55.5 30.5v2M60.5 30.5v2"/>`,
+  alchemy: `<path class="bowl-tail" fill="none" stroke="#dfe6ee" stroke-width="4" stroke-linecap="round" d="M65 55q6-3 5-9"/>
+    <path fill="#c3cedb" d="M50 58q-1-15 9-15t8 15z"/><path fill="#f5f8fb" d="M54 58q0-9 4-9t4 9z"/>
+    <ellipse cx="58" cy="36" rx="9" ry="8.5" fill="#dfe6ee"/><path fill="#7d8ea3" d="M51 29q-6 1-4 12 4 1 6-8zM65 29q6 1 4 12-4 1-6-8z"/><path fill="#f5f8fb" d="M53.5 41q4.5-4 9 0-1 4-4.5 4t-4.5-4z"/>`
+};
+const mixColor = (from, to, share) => '#' + [1, 3, 5].map(at =>
+  Math.round(parseInt(from.slice(at, at + 2), 16) * (1 - share) + parseInt(to.slice(at, at + 2), 16) * share).toString(16).padStart(2, '0')).join('');
+function bowlPicture(skill, id) {
+  const cooking = skill === 'cooking';
+  let gems = '';
+  for (let row = 0; row < 8; row++) for (let column = 0; column < 5; column++) {
+    gems += `<g opacity="${[1, 0.88, 1, 0.76, 0.94][(row * 2 + column * 3) % 5]}">${bowlGem[skill](10 + column * 7 + row % 2 * 3.5, 21 + row * 4)}</g>`;
+  }
+  const spark = (x, y) => `<path d="M${x} ${y - 4}l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>`;
+  const wait = (seconds, drift = 0) => `style="--wait:${seconds}s;--drift:${drift}px"`;
+  const light = cooking ? '#ffe9b0' : '#d5f1ff';
+  const air = [[17, 0, -3], [24, 0.35, 1], [31, 0.15, 3], [21, 0.7, -1], [28, 0.9, 2]].map(([x, delay, drift]) =>
+    `<circle ${wait(delay, drift)} fill="${light}" cx="${x}" cy="48" r="1.3"/>`).join('');
+  const twinkles = [[18, 25, 0.2], [30, 29, 0.8], [21, 34, 1.4]].map(([x, y, delay]) => `<g ${wait(delay)} fill="#fff">${spark(x, y)}</g>`).join('');
+  const rain = [[19, 0.15], [29, 0.3], [22, 0.45], [27, 0.6]].map(([x, delay]) => `<g class="bowl-rain" ${wait(delay)}>${bowlGem[skill](x, 12)}</g>`).join('');
+  return `<svg class="bowl-picture" viewBox="0 0 74 60" aria-hidden="true"><clipPath id="${id}"><path d="M15 41V25q0-5 9-5t9 5v16z"/></clipPath>
+    <g class="bowl-body"><path fill="var(--wood)" d="M10 17h28v26H10z"/><path fill="#17100c" d="M15 41V25q0-5 9-5t9 5v16z"/>
+    <g clip-path="url(#${id})"><g class="bowl-gems"><path fill="${cooking ? '#a34f17' : '#1d4f94'}" d="M12 21h24v28H12z"/>${gems}<g class="bowl-twinkle">${twinkles}</g></g></g>
+    <path fill="none" stroke="var(--metal)" stroke-width="1.5" d="M15 41V25q0-5 9-5t9 5v16z"/><path fill="#fff" fill-opacity=".2" d="M17 38V26l3-3v15z"/>
+    <path fill="var(--metal)" d="M10 17h2.5v26H10zM35.5 17H38v26h-2.500zM8 41h32v3.5H8z"/><path fill="var(--wood)" d="M9 44.5h30V58H9z"/><path fill="#17100c" d="M14 58v-7q0-5 10-5t10 5v7z"/>
+    <path fill="var(--metal)" d="M8 57h32v2H8z"/></g>
+    <g class="bowl-falling">${bowlGem[skill](24, 12)}</g>${rain}
+    <g class="bowl-lid"><path fill="var(--wood)" d="M10 16Q11 6 24 6t14 10z"/><path fill="none" stroke="var(--metal)" stroke-width="1.3" d="M24 6v9M17 15q0-7 7-9 7 2 7 9"/><path fill="var(--metal)" d="M8 14.5h32V18H8zM22.5 6.5q-2-3 1.5-6.5 3.5 3.5 1.5 6.500z"/></g>
+    <path class="bowl-feed" fill="${cooking ? '#ffc65c' : '#8accff'}" d="M15 52q3-5 9-5t9 5z"/><path fill="var(--wood)" d="M13 52h22l2 7H11z"/><path fill="var(--metal)" d="M13 51h22v2H13zM11.5 57.5h25v2h-25z"/>
+    <g class="bowl-air">${air}</g>
+    <g class="bowl-pet">${bowlPets[skill]}<g class="bowl-eyes" fill="#1c1512"><ellipse cx="54.5" cy="37" rx="1.5" ry="2"/><ellipse cx="61.5" cy="37" rx="1.5" ry="2"/></g><path fill="#7a3b33" d="M56.5 40h3L58 41.700z"/></g>
+    <path class="bowl-heart" fill="#ff8fa3" d="M58 24q-6-4-4-7 2-2 4 1 2-3 4-1 2 3-4 7z"/>
+    <g class="bowl-sparks" fill="${light}">${spark(12, 8)}${spark(24, 3)}${spark(37, 9)}</g></svg>`;
+}
+function bowlStrip(index) {
+  const [skill] = recipes[index];
+  return `<div class="bowl-strip" role="group" aria-label="Atanis's Shining Bowl" data-bowl="${skill}">${bowlPicture(skill, 'bowl-shape-' + index)}
+        <div class="bowl-words"><label><input type="text" inputmode="numeric" autocomplete="off" data-bowl-count="${skill}" placeholder="0" aria-label="${bowlDrops[skill]} you have"> <span>/ ${format(bowlNeeds)}<b> ${bowlDrops[skill].split(' ')[0]}</b></span></label><span class="bowl-luck" title="Compared with the average player-reported drop rate"></span><button type="button" data-bowl-undo hidden>Undo</button></div>
+        <button type="button" class="bowl-add" data-bowl-add="${skill}" aria-label="Add ${bowlStack[skill]} ${bowlDrops[skill]}">+${bowlStack[skill]}</button></div>`;
+}
+function renderBowlCards() {
+  document.body.classList.toggle('bowl-mode', bowlMode);
+  element('bowl-mode').setAttribute('aria-pressed', String(bowlMode));
+  if (!bowlMode) return;
+  const shown = compactIndex();
+  for (const card of element('cards').children) {
+    card.classList.toggle('bowl-here', Number(card.dataset.card) === shown);
+    const strip = card.querySelector('.bowl-strip');
+    const skill = strip.dataset.bowl;
+    const {have} = bowl[skill];
+    const field = strip.querySelector('input');
+    if (document.activeElement !== field && !bowlErrors[skill]) field.value = have === undefined ? '' : format(have);
+    field.setAttribute('aria-invalid', String(Boolean(bowlErrors[skill])));
+    setText(strip.querySelector('.bowl-luck'), bowlErrors[skill] ? 'Whole numbers only' : bowlLuckText(skill));
+    // Any drop shows, and the bowl is heaped only once it is full.
+    const fill = have ? Math.max(0.16, Math.min(1, have / bowlNeeds)) : 0;
+    strip.querySelector('.bowl-gems').style.transform = `translateY(${Math.round((1 - fill) * 210) / 10}px)`;
+    // Grey at first, and gold once it is earned.
+    const earned = Math.min(1, (have ?? 0) / bowlNeeds);
+    strip.style.setProperty('--metal', mixColor('#8f9692', '#f0bf57', earned));
+    strip.style.setProperty('--wood', mixColor('#4a4f4c', '#7a3f26', earned));
+    strip.classList.toggle('bowl-empty', !have);
+    strip.classList.toggle('bowl-full', earned === 1);
+    strip.querySelector('[data-bowl-undo]').hidden = bowlUndo?.skill !== skill;
+    strip.querySelector('.bowl-add').hidden = have >= bowlNeeds;
+  }
+}
+setInterval(() => {
+  const strip = document.querySelector('.bowl-here .bowl-strip');
+  strip?.classList.remove('bowl-alive');
+  if (!strip || !bowlMode || document.hidden || strip.matches('.bowl-drop') || !batchTimers[footerTimer]?.endsAt) return;
+  strip.getBoundingClientRect();
+  strip.classList.add('bowl-alive');
+}, 6000);
+element('bowl-mode').addEventListener('click', () => {
+  bowlMode = !bowlMode;
+  render();
+  element('completion-status').textContent = 'Bowl mode ' + (bowlMode ? 'on' : 'off');
+});
+async function playDrop(big) {
+  if (!soundOn()) return;
+  await enableAlarmAudio();
+  if (alarmAudio?.state !== 'running') return;
+  (big ? [784, 988, 1175, 1568] : [1175, 1568]).forEach((pitch, step) => scheduleBeep(alarmAudio.currentTime + step * 0.09, 0.16, pitch));
+}
+function addBowlDrop(skill, strip) {
+  const before = {...bowl[skill]};
+  const have = (before.have ?? 0) + bowlStack[skill];
+  setBowlCount(skill, have);
+  bowlErrors[skill] = false;
+  const undo = bowlUndo = {skill, before};
+  setTimeout(() => {
+    if (bowlUndo !== undo) return;
+    const focused = document.activeElement.matches('[data-bowl-undo]');
+    bowlUndo = null;
+    render();
+    if (focused) strip.querySelector('.bowl-add').focus();
+  }, 8000);
+  render();
+  const big = Math.floor(have / 100) > Math.floor((before.have ?? 0) / 100);
+  strip.classList.remove('bowl-drop', 'bowl-big', 'bowl-alive');
+  strip.getBoundingClientRect();
+  strip.classList.add('bowl-drop');
+  strip.classList.toggle('bowl-big', big);
+  // Showing the strip again must not replay the drop.
+  clearTimeout(bowlDropEnds);
+  bowlDropEnds = setTimeout(() => strip.classList.remove('bowl-drop', 'bowl-big'), 3000);
+  if (have >= bowlNeeds) strip.querySelector('[data-bowl-undo]').focus();
+  element('completion-status').textContent = `${format(have)} of ${format(bowlNeeds)} ${bowlDrops[skill]}. ${bowlLuckText(skill)}`;
+  playDrop(big);
+}
+element('cards').addEventListener('click', event => {
+  const add = event.target.closest('[data-bowl-add]');
+  if (add) addBowlDrop(add.dataset.bowlAdd, add.closest('.bowl-strip'));
+  else if (event.target.closest('[data-bowl-undo]') && bowlUndo) {
+    const {skill, before} = bowlUndo;
+    const strip = event.target.closest('.bowl-strip');
+    // A batch completed in between still counts.
+    const crafts = Math.max(before.crafts ?? 0, bowl[skill].crafts);
+    for (const key of Object.keys(bowl[skill])) delete bowl[skill][key];
+    Object.assign(bowl[skill], before, before.have === undefined ? {} : {crafts});
+    bowlUndo = null;
+    render();
+    strip.querySelector('.bowl-add').focus();
+    element('completion-status').textContent = 'Drop taken back';
+  } else if (event.target.matches('[data-bowl-count]')) event.target.select();
+});
+element('cards').addEventListener('change', event => {
+  if (event.target.matches('[data-bowl-count]')) typeBowlCount(event.target, event.target.dataset.bowlCount);
+});
 
 function renderBowl() {
+  renderBowlCards();
   const started = skills.filter(skill => bowl[skill].have !== undefined);
   setText(element('bowl-title'), "Atanis's Shining Bowl" + (started.length ? ' · ' + started.map(skill =>
     `${format(bowl[skill].have)} ${bowlDrops[skill].split(' ')[0]}`).join(', ') : ''));
@@ -2540,8 +2820,7 @@ function renderBowl() {
   for (const skill of skills) {
     const field = element('bowl-' + skill);
     const {have, from, crafts} = bowl[skill];
-    // An undone batch no longer counts.
-    const counted = Math.min(bowl[skill].counted, crafts);
+    const counted = bowlCounted(skill);
     if (document.activeElement !== field && !bowlErrors[skill]) field.value = have === undefined ? '' : format(have);
     field.setAttribute('aria-invalid', String(Boolean(bowlErrors[skill])));
     const left = bowlNeeds - have;
@@ -2563,20 +2842,19 @@ function renderBowl() {
   setText(element('bowl-levels'), levels.length ? 'Level needed for drops: ' + levels.map(([name, level]) => `${name} ${level}`).join(' · ') : '');
 }
 element('bowl').addEventListener('toggle', renderBowl);
-for (const skill of skills) element('bowl-' + skill).addEventListener('change', event => {
-  const digits = event.target.value.replace(/[\s,]/g, '');
+function typeBowlCount(field, skill) {
+  const digits = field.value.replace(/[\s,]/g, '');
   bowlErrors[skill] = !/^\d{0,9}$/.test(digits);
   if (!bowlErrors[skill]) {
-    const kept = bowl[skill];
-    const have = Number(digits);
-    if (digits === '') for (const key of Object.keys(kept)) delete kept[key];
-    // A first count, or a lower one, starts the measurement again.
-    else if (kept.have === undefined || have < kept.have) Object.assign(kept, {have, from: have, crafts: 0, counted: 0});
-    else if (have !== kept.have) Object.assign(kept, {have, counted: kept.crafts});
+    if (digits === '') {
+      bowlUndo = null;
+      for (const key of Object.keys(bowl[skill])) delete bowl[skill][key];
+    } else setBowlCount(skill, Number(digits));
   }
   render();
-  if (!bowlErrors[skill]) event.target.value = digits && format(Number(digits));
-});
+  if (!bowlErrors[skill]) field.value = digits && format(Number(digits));
+}
+for (const skill of skills) element('bowl-' + skill).addEventListener('change', event => typeBowlCount(event.target, skill));
 
 function renderTargetPlan() {
   const choice = targetPlans[activeSkill];
@@ -2899,6 +3177,7 @@ function takeInSettings() {
     Object.assign(made, merged.made);
     refillPlanFields();
   }
+  if (merged.bowlMode !== undefined) bowlMode = merged.bowlMode;
   if (changed('bowl')) for (const skill of skills) {
     for (const key of Object.keys(bowl[skill])) delete bowl[skill][key];
     Object.assign(bowl[skill], merged.bowl[skill]);
@@ -3020,6 +3299,7 @@ function render(editing = null) {
       startDelay: startDelaySeconds(),
       keepScreenOn: element('keep-screen-on').checked,
       shortcuts: element('shortcuts').checked,
+      bowlMode,
       activeBatch: batchToSave(),
       targetPlan: {...targetPlans, open: element('target-plan').open},
       stock, made, bowl,
@@ -3987,7 +4267,7 @@ function fitClock() {
   const card = document.querySelector('.compact .compact-shown');
   const output = card?.querySelector('.card-timer output');
   if (!output) return;
-  const key = [output.textContent.length, card.className, card.querySelector('.budget-warning').textContent, innerWidth, innerHeight,
+  const key = [output.textContent.length, card.className, card.querySelector('.budget-warning').textContent, bowlMode, innerWidth, innerHeight,
     getComputedStyle(document.body).getPropertyValue('--alarm-footer-height')].join();
   if (output.dataset.fit === key) return;
   output.dataset.fit = key;
@@ -4057,6 +4337,8 @@ function setCompact(on) {
   alertSettings.open = false;
   if (on) element('compact-off').before(alertSettings);
   else document.querySelector('.footer-batch-row').append(alertSettings);
+  if (on) alertSettings.before(element('bowl-mode'));
+  else document.querySelector('.tab-row').append(element('bowl-mode'));
   try {
     if (on) sessionStorage.setItem(compactKey, '1');
     else sessionStorage.removeItem(compactKey);
