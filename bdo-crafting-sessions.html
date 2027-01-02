@@ -554,6 +554,7 @@ body.compact:not(:has(#footer-durability-warning:not(:empty),.alert-controls[ope
   body.compact .card-timer output{flex:1;font-size:2rem;font-weight:700;line-height:1.1}
   body.compact .finish-time{display:block;order:-1;flex:1 0 100%;color:#e8eee8}
   body.compact .finish-time:empty{display:none}
+  body.compact .undo-reset{order:-1;flex:1 0 100%}
   /* During a batch the countdown takes the place of the planning details, and the buttons stay at the bottom. */
   body.compact #compact-recipe{opacity:1;color:#e8eee8;-webkit-text-fill-color:currentColor;font-weight:700}
   body.compact .batch-active :is(.limits,.stats:not(.budget-warning),.card-header){display:none}
@@ -573,6 +574,10 @@ body.compact:not(:has(#footer-durability-warning:not(:empty),.alert-controls[ope
 @media(max-width:600px){#footer-reset-durability:disabled{display:none}}
 .batch-left{display:none}
 .finish-time{display:none}
+/* Undo reset stands where the finish time was, for a few seconds. */
+.card-actions .card-timer .undo-reset{min-height:34px;margin-block:-7px -3px;padding:4px 12px;color:#20170a;background:#ffd27a;border-color:#ffd27a;font-weight:700}
+body article:has(.undo-reset:not([hidden])) .finish-time{display:none}
+body.compact .undo-reset{flex:1 0 100%}
 @media(min-width:550px) and (max-height:540px),(min-width:800px) and (max-height:620px),(min-width:800px) and (max-height:699px) and (pointer:coarse){
   body.compact{max-width:900px;padding:6px 8px calc(var(--alarm-footer-height,0px) + 6px)}
   body.compact #compact-bar{height:44px;margin-bottom:6px}
@@ -1736,6 +1741,7 @@ function beginTimer(index, startedAt) {
   timer.batchStartWeight ??= timer.startWeight;
   timer.batchCrafts ??= timer.estimatedCrafts;
   footerTimer = index;
+  resetBatch = null;
   selectedBySkill[recipes[index][0]] = recipeNames[index];
   timer.endsAt = startedAt + remaining;
   timer.remaining = null;
@@ -2214,6 +2220,7 @@ function refreshTimers() {
     output.classList.toggle('long-clock', output.textContent.length > 5);
     setText(element('finish-' + index), finishNote(timer, now));
     setText(element('left-' + index), batchLeft(index, now));
+    element('undo-reset-' + index).hidden = resetBatch?.index !== index || footerTimer !== -1 || Boolean(delayedStart);
     output.dataset.finished = String(timer.remaining === 0 && !running);
     const start = element('timer-start-' + index);
     start.title = timer.remaining > 0 && !running ? 'Resume' : 'Start';
@@ -2312,6 +2319,43 @@ function resetBatchTimer(index) {
   element('alarm-status').textContent = [...ringingTimers].map(id => recipeNames[id] + ' finished. Press Batch completed.').join(' · ');
 }
 
+// A reset batch can be brought back for a few seconds. Its clock kept running, as a real batch would have.
+const resetFields = ['endsAt', 'remaining', 'expiredAt', 'batchDuration', 'batchCycles', 'batchCycleTime', 'batchCost', 'batchStartWeight', 'batchCrafts'];
+let resetBatch = null;
+function offerUndoReset(index) {
+  const offer = resetBatch = {index, until: Date.now() + 10000, timer: Object.fromEntries(resetFields.map(key => [key, batchTimers[index][key]]))};
+  const expire = () => {
+    if (resetBatch !== offer) return;
+    // It must not vanish from under the keyboard.
+    if (document.activeElement?.matches('[data-undo-reset]:focus-visible')) return setTimeout(expire, 2000);
+    resetBatch = null;
+    refreshTimers();
+  };
+  setTimeout(expire, 10000);
+}
+function undoReset() {
+  if (!resetBatch || footerTimer !== -1 || delayedStart) return;
+  const {index, timer} = resetBatch;
+  resetBatch = null;
+  Object.assign(batchTimers[index], timer);
+  footerTimer = index;
+  selectedBySkill[recipes[index][0]] = recipeNames[index];
+  enableAlarmAudio();
+  render();
+  focusFirst(['timer-pause-' + index, 'timer-start-' + index, 'done-' + index]);
+  element('completion-status').textContent = recipeNames[index] + ' is back';
+}
+// Other buttons take Start's place as the batch begins, so the second tap of a double tap must not land on them.
+// A keyboard press has no click count and always works.
+let startTappedAt = -Infinity;
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-timer=start],#footer-start,#start-next,#new-tool-next')) {
+    if (event.timeStamp - startTappedAt >= 500) startTappedAt = event.timeStamp;
+    else if (event.detail && footerTimer !== -1) event.stopPropagation();
+  } else if (event.detail && event.timeStamp - startTappedAt < 500 &&
+    event.target.closest('[data-timer],[data-done],#footer-pause,#footer-reset,#footer-done')) event.stopPropagation();
+}, true);
+
 function changeTimer(action, index) {
   refreshTimers();
   const timer = batchTimers[index];
@@ -2324,6 +2368,7 @@ function changeTimer(action, index) {
     timer.remaining = Math.max(1, timer.endsAt - Date.now());
     timer.endsAt = null;
   } else if (action === 'reset') {
+    if (footerTimer === index) offerUndoReset(index);
     resetBatchTimer(index);
   }
   render();
@@ -2358,7 +2403,7 @@ function renderCards() {
       ${bowlStrip(index)}
       <footer class="card-actions">
         <div class="card-timer" role="group" aria-label="${name} batch timer">
-          <output id="timer-${index}" aria-label="Time remaining" aria-live="off"></output><span class="finish-time" id="finish-${index}"></span><span class="batch-left" id="left-${index}"></span>
+          <output id="timer-${index}" aria-label="Time remaining" aria-live="off"></output><span class="finish-time" id="finish-${index}"></span><button type="button" class="undo-reset" id="undo-reset-${index}" data-undo-reset hidden>Undo reset</button><span class="batch-left" id="left-${index}"></span>
           <button type="button" id="timer-delay-${index}" class="timer-icon" data-timer="delay" data-recipe="${index}" title="Delayed start (5 seconds)" aria-label="Delayed start (5 seconds)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" id="timer-start-${index}" class="timer-icon" data-timer="start" data-recipe="${index}" title="Start" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg></button>
           <button type="button" id="timer-pause-${index}" class="timer-icon" data-timer="pause" data-recipe="${index}" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
@@ -3882,6 +3927,10 @@ cards.addEventListener('click', event => {
     customCrafts[recipeNames[safer.dataset.safeRecipe]] = Number(safer.dataset.safe);
     render();
     element('count-' + safer.dataset.safeRecipe).focus();
+    return;
+  }
+  if (event.target.closest('[data-undo-reset]')) {
+    undoReset();
     return;
   }
   const timerControl = event.target.closest('[data-timer]');
