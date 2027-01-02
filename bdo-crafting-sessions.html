@@ -193,6 +193,13 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 }
 .durability-refresh{display:inline-grid;place-items:center;box-sizing:border-box;width:27px;height:27px;flex:0 0 27px;padding:0}
 .durability-refresh svg{width:15px;height:15px}
+/* A worn-out tool puts New tool where Start will be. Durability can still be typed under the gear. */
+.card-new-tool{display:none}
+body.compact.tool-worn article:not(.batch-active) .card-actions .timer-icon{display:none}
+body.compact.tool-worn article:not(.batch-active) .card-new-tool{display:inline-flex;flex:1 1 150px;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#111916;background:#bfe58d;border-color:#bfe58d;font-size:1.1rem;font-weight:700}
+@media(pointer:coarse){body.compact.tool-worn article:not(.batch-active) .card-new-tool{min-height:60px}}
+body.compact.tool-worn:not(:has(.alert-controls[open])) .footer-tool{display:none}
+body.compact.tool-worn article:not(.batch-active) .card-timer{flex:1 1 100%}
 #footer-new-tool:empty{display:none}
 #footer-reset-durability:has(span:not(:empty)){display:inline-flex;align-items:center;gap:6px;width:auto;flex-basis:auto;padding:0 10px}
 .cards article.recipe-selected{border-color:#bfe58d;box-shadow:0 0 10px rgba(191,229,141,.36)}
@@ -1773,6 +1780,7 @@ function refreshFooterDurability(now) {
   element('footer-projection').hidden = !locked;
   const worn = tool.current === 0;
   setText(element('footer-new-tool'), worn ? 'New tool' : '');
+  document.body.classList.toggle('tool-worn', worn && !locked);
   element('footer-reset-durability').setAttribute('aria-label', (worn ? 'New tool: reset' : 'Reset') + ' current durability to max');
   if (!locked) return;
   const seconds = timerElapsed(batch, now) / 1000;
@@ -2054,6 +2062,7 @@ function renderCards() {
           <button type="button" id="timer-start-${index}" class="timer-icon" data-timer="start" data-recipe="${index}" title="Start" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg></button>
           <button type="button" id="timer-pause-${index}" class="timer-icon" data-timer="pause" data-recipe="${index}" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
           <button type="button" id="timer-reset-${index}" class="timer-icon" data-timer="reset" data-recipe="${index}" title="Reset" aria-label="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg></button>
+          <button type="button" id="new-tool-${index}" class="card-new-tool" data-new-tool><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(24 0) scale(-1 1)" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg>New tool</button>
         </div>
         <button id="done-${index}" type="button" data-done="${index}" aria-label="Batch completed for ${name}">Batch completed</button></footer></article>`;
   }).join('');
@@ -3370,11 +3379,20 @@ function resetToolDurability() {
   render();
 }
 element('reset-durability').addEventListener('click', resetToolDurability);
-element('footer-reset-durability').addEventListener('click', () => {
+function takeNewTool() {
   resetToolDurability();
   if (!focusCompactNext()) return;
   element('completion-status').textContent = `Tool durability reset to ${format(timing[activeSkill].current)}`;
-});
+}
+element('footer-reset-durability').addEventListener('click', takeNewTool);
+// Start takes New tool's place on the card, so the second tap of a double tap must not start a batch.
+let newToolAt = -Infinity;
+element('cards').addEventListener('click', event => {
+  if (event.target.closest('[data-new-tool]')) {
+    newToolAt = performance.now();
+    takeNewTool();
+  } else if (performance.now() - newToolAt < 400 && event.target.closest('[data-timer]')) event.stopPropagation();
+}, true);
 selectSkill(activeSkill);
 for (const id of ['alert-sound', 'alert-repeat']) {
   element(id).addEventListener('change', () => {
@@ -3644,7 +3662,7 @@ function focusCompactNext() {
   if (!document.body.classList.contains('compact')) return false;
   const index = compactIndex();
   const worn = timing[activeSkill].current === 0 && footerTimer === -1;
-  focusFirst([...(worn ? ['footer-reset-durability'] : []), 'timer-start-' + index, 'timer-pause-' + index, 'done-' + index],
+  focusFirst([...(worn ? ['new-tool-' + index] : []), 'timer-start-' + index, 'timer-pause-' + index, 'done-' + index],
     document.activeElement.matches(':focus-visible'));
   return true;
 }
