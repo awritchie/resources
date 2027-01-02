@@ -338,6 +338,24 @@ body.compact.bowl-mode .timer-finished .bowl-strip{display:none}
 @keyframes bowl-rise{0%{opacity:0;transform:translateY(7px)}30%{opacity:.85}100%{opacity:0;transform:translate(var(--drift),-9px)}}
 @keyframes bowl-twinkle{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1.15) rotate(25deg)}}
 @keyframes bowl-spark{0%{opacity:0;transform:translateY(5px)}35%{opacity:1}100%{opacity:0;transform:translateY(-7px)}}
+/* Pet tricks play on a layer over the card that lets every tap through. */
+.pet-stage{position:fixed;z-index:3;overflow:hidden;pointer-events:none;contain:strict;border-radius:14px}
+.pet-prop{position:absolute;transform-origin:center}
+.pet-prop svg{display:block;width:100%;overflow:visible}
+.pet-body{position:absolute;bottom:0;transform-origin:50% 100%}
+.pet-away .bowl-pet{visibility:hidden}
+.bowl-pet{cursor:pointer}
+.pet-zed{color:#fff;font-size:20px;font-weight:700;text-shadow:0 1px 3px #000;white-space:nowrap;text-size-adjust:none;-webkit-text-size-adjust:none}
+.pet-alert{color:#ffe29e;font-size:20px}
+.pet-leg,.pet-tail,.pet-spoon,.pet-wings{transform-box:fill-box;transform-origin:50% 0}
+.pet-tail{transform-origin:100% 100%}
+.pet-spoon{transform-origin:0 100%;animation:pet-step .32s ease-in-out infinite alternate}
+.pet-leg{animation:pet-step .13s linear infinite alternate}
+.pet-late{animation-direction:alternate-reverse}
+.pet-run .pet-tail{animation:pet-step .2s ease-in-out infinite alternate}
+.pet-wings{transform-origin:center;animation:pet-flap .11s linear infinite alternate}
+@keyframes pet-step{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+@keyframes pet-flap{from{transform:none}to{transform:scaleX(.35)}}
 /* Batch log */
 #batch-log td:not(:nth-child(2)){white-space:nowrap}
 #batch-log :is(th,td):nth-child(2){text-align:left;padding-left:14px}
@@ -656,7 +674,7 @@ body.compact .batch-active:not(.timer-running,.timer-finished) .finish-time{colo
 .alert-controls>div>:is(#alert-sound,label:has(#start-delay)){grid-column:1/3}
 .alert-controls>div>label:has(#alert-early){display:flex;align-items:center;gap:6px}
 .alert-controls #alert-early{flex:1;min-width:0}
-.alert-controls>div>:is(#keep-screen-on-label,.shortcuts-label){grid-column:1/-1}
+.alert-controls>div>:is(#keep-screen-on-label,#pet-tricks-label,.shortcuts-label){grid-column:1/-1}
 @media(pointer:coarse){.alert-controls{--alert-width:600px}#compact-bar .alert-controls>div{left:0;margin-inline:auto}}
 </style>
 <main>
@@ -823,6 +841,7 @@ body.compact .batch-active:not(.timer-running,.timer-finished) .finish-time{colo
 <label title="Delayed start countdown (1–10 seconds)">Start delay <input id="start-delay" type="number" min="1" max="10" step="1" value="5" aria-label="Start delay in seconds"> s</label>
 <label title="Two rising notes before the batch ends, so you can get the next ingredients ready">Heads-up <select id="alert-early"><option value="0">Off</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option></select></label>
 <label id="keep-screen-on-label" title="A sleeping phone can silence the alarm. Uses more battery."><input id="keep-screen-on" type="checkbox"> Keep screen on while a timer runs<span id="keep-screen-on-status" class="budget-warning" role="status"></span></label>
+<label id="pet-tricks-label"><input id="pet-tricks" type="checkbox" checked> Pet tricks at random while a batch runs in Bowl mode</label>
 <label class="shortcuts-label"><input id="shortcuts" type="checkbox"> Keyboard shortcuts<small>Shift+P start or pause · Shift+C batch completed<br>Shift+T time left, for screen readers</small></label>
 </div>
 </details>
@@ -978,6 +997,7 @@ function cleanSettings(raw) {
     keepScreenOn: choice(raw.keepScreenOn, [true, false]),
     shortcuts: choice(raw.shortcuts, [true, false]),
     bowlMode: choice(raw.bowlMode, [true, false]),
+    petTricks: choice(raw.petTricks, [true, false]),
     targetPlan: {
       ...bySkill(raw.targetPlan, (plan, allowed) => ({
         recipe: choice(object(plan).recipe, allowed),
@@ -2710,7 +2730,7 @@ function bowlPicture(skill, id) {
     <g class="bowl-lid"><path fill="var(--wood)" d="M10 16Q11 6 24 6t14 10z"/><path fill="none" stroke="var(--metal)" stroke-width="1.3" d="M24 6v9M17 15q0-7 7-9 7 2 7 9"/><path fill="var(--metal)" d="M8 14.5h32V18H8zM22.5 6.5q-2-3 1.5-6.5 3.5 3.5 1.5 6.500z"/></g>
     <path class="bowl-feed" fill="${cooking ? '#ffc65c' : '#8accff'}" d="M15 52q3-5 9-5t9 5z"/><path fill="var(--wood)" d="M13 52h22l2 7H11z"/><path fill="var(--metal)" d="M13 51h22v2H13zM11.5 57.5h25v2h-25z"/>
     <g class="bowl-air">${air}</g>
-    <g class="bowl-pet">${bowlPets[skill]}<g class="bowl-eyes" fill="#1c1512"><ellipse cx="54.5" cy="37" rx="1.5" ry="2"/><ellipse cx="61.5" cy="37" rx="1.5" ry="2"/></g><path fill="#7a3b33" d="M56.5 40h3L58 41.700z"/></g>
+    <g class="bowl-pet">${bowlPets[skill]}<g class="bowl-eyes" fill="#1c1512"><ellipse cx="54.5" cy="37" rx="1.5" ry="2"/><ellipse cx="61.5" cy="37" rx="1.5" ry="2"/></g><path fill="#7a3b33" d="M56.5 40h3L58 41.7z"/></g>
     <path class="bowl-heart" fill="#ff8fa3" d="M58 24q-6-4-4-7 2-2 4 1 2-3 4-1 2 3-4 7z"/>
     <g class="bowl-sparks" fill="${light}">${spark(12, 8)}${spark(24, 3)}${spark(37, 9)}</g></svg>`;
 }
@@ -2754,6 +2774,420 @@ setInterval(() => {
   strip.getBoundingClientRect();
   strip.classList.add('bowl-alive');
 }, 6000);
+// Pet tricks: while a batch runs, the pet leaves its place now and then to play on the card.
+// Everything is drawn on a layer over the card that lets every tap through and goes away with the trick.
+const petLooks = {cooking: {coat: '#e59a4c', light: '#fbe3c0', dark: '#b86f28'}, alchemy: {coat: '#dfe6ee', light: '#f5f8fb', dark: '#7d8ea3'}};
+const petEyes = {
+  open: '<g fill="#1c1512"><ellipse cx="54.5" cy="37" rx="1.5" ry="2"/><ellipse cx="61.5" cy="37" rx="1.5" ry="2"/></g>',
+  wide: '<g fill="#fff"><circle cx="54" cy="36.5" r="3"/><circle cx="62" cy="36.5" r="3"/></g><g fill="#1c1512"><circle cx="54" cy="36.5" r="1.2"/><circle cx="62" cy="36.5" r="1.2"/></g>',
+  shut: '<path fill="none" stroke="#1c1512" stroke-width="1.3" stroke-linecap="round" d="M52.5 37q2 2 4 0M59.5 37q2 2 4 0"/>',
+  dizzy: '<path fill="none" stroke="#1c1512" stroke-width="1.2" stroke-linecap="round" d="M53 35.5l3 3M56 35.5l-3 3M60 35.5l3 3M63 35.5l-3 3"/>'
+};
+const petHat = '<path fill="#fff" d="M50 30q-5-1-4-5t6-3q2-5 6-5t6 5q5-1 6 3t-4 5z"/><path fill="#dcdcdc" d="M50 28h16v3.5H50z"/>';
+function petArt(skill, pose, eyes = 'open', hat = false) {
+  const {coat, light, dark} = petLooks[skill];
+  const cat = skill === 'cooking';
+  if (pose === 'sit') return `<svg viewBox="45 ${hat ? 15 : 24} 28 ${hat ? 45 : 36}">${bowlPets[skill]}${petEyes[eyes]}<path fill="#7a3b33" d="M56.5 40h3L58 41.7z"/>${hat ? petHat : ''}</svg>`;
+  const side = cat ? `<path fill="${coat}" d="M32 8l0-8 5 4h4l5-4v9z"/>` : '';
+  const ear = cat ? '' : `<path fill="${dark}" d="M34 4q-6 3-3 11 5 0 6-8z"/>`;
+  if (pose === 'curl') return `<svg viewBox="0 0 46 26"><ellipse cx="25" cy="16" rx="20" ry="10" fill="${cat ? coat : '#c3cedb'}"/>${cat ? `<path fill="none" stroke="${dark}" stroke-width="2" stroke-linecap="round" d="M25 7v5M31 8v5M37 10v4M10.5 8v3M13 7.5v3.5M15.5 8v3"/>` : ''}<path fill="none" stroke="${cat ? dark : coat}" stroke-width="4" stroke-linecap="round" d="M44 17q-3 8-18 7"/>
+    <circle cx="13" cy="15" r="8.5" fill="${coat}"/>${cat ? `<path fill="${coat}" d="M5 13V4l5 4h5l6-4-1 9z"/>` : `<path fill="${dark}" d="M6 9q-6 3-3 11 5-1 5-9zM19 8q6 2 4 11-5-1-6-9z"/>`}<path fill="none" stroke="#1c1512" stroke-width="1.2" stroke-linecap="round" d="M7.5 15q2 2 4 0M14 15q2 2 4 0"/><circle cx="12.7" cy="18.3" r="1" fill="#7a3b33"/></svg>`;
+  const leg = (x, late) => `<path class="pet-leg${late ? ' pet-late' : ''}" stroke="${late ? dark : coat}" stroke-width="4" stroke-linecap="round" d="M${x} 22v8"/>`;
+  return `<svg viewBox="0 0 52 34"><path class="pet-tail" fill="none" stroke="${coat}" stroke-width="4" stroke-linecap="round" d="M10 15Q3 13 3 5"/>${leg(14, true)}${leg(31, true)}
+    <rect x="7" y="11" width="30" height="14" rx="7" fill="${cat ? coat : '#c3cedb'}"/>${leg(11)}${leg(28)}${cat ? `<path fill="none" stroke="${dark}" stroke-width="2" stroke-linecap="round" d="M15 12v5M21 12v5M27 12v5"/>` : ''}${side}<circle cx="39" cy="12" r="8.5" fill="${coat}"/>${ear}<ellipse cx="44" cy="15" rx="4.5" ry="3.5" fill="${light}"/><circle cx="41.5" cy="10" r="1.7" fill="#1c1512"/><circle cx="48" cy="13.5" r="1.3" fill="#7a3b33"/></svg>`;
+}
+
+let petTricks = saved.petTricks !== false;
+element('pet-tricks').checked = petTricks;
+element('pet-tricks').addEventListener('change', event => {
+  petTricks = event.target.checked;
+  render();
+  syncPet();
+});
+
+const petStill = matchMedia('(prefers-reduced-motion:reduce)');
+const petRandom = (from, to) => from + Math.random() * (to - from);
+let petWait = null;
+let petShow = null;
+let petCheered = false;
+
+function stopPetShow() {
+  const show = petShow;
+  petShow = null;
+  if (!show) return;
+  show.borrowed.forEach(animation => animation.cancel());
+  show.stage.getAnimations({subtree: true}).forEach(animation => animation.cancel());
+  show.stage.remove();
+  document.querySelectorAll('.pet-away').forEach(strip => strip.classList.remove('pet-away'));
+}
+
+// One performance: where things are on the card, and the moves the tricks are made of.
+function startPetShow() {
+  const strip = document.querySelector('.bowl-here .bowl-strip');
+  const card = strip?.closest('article');
+  if (!card || !strip.offsetParent) return null;
+  const area = card.getBoundingClientRect();
+  const top = Math.max(area.top, document.body.classList.contains('compact') ? element('compact-bar').getBoundingClientRect().bottom : 0);
+  const bottom = Math.min(area.bottom, innerHeight - alarmFooter.offsetHeight);
+  const local = rect => ({x: rect.left - area.left, y: rect.top - top, right: rect.right - area.left, bottom: rect.bottom - top});
+  const clock = card.querySelector('.card-timer output');
+  const range = document.createRange();
+  range.selectNodeContents(clock);
+  const digits = local(range.getBoundingClientRect());
+  const inset = (digits.bottom - digits.y) * 0.14;
+  const pet = local(strip.querySelector('.bowl-pet').getBoundingClientRect());
+  const size = clamp(area.width * 0.1, 34, 50);
+  const stage = document.createElement('div');
+  stage.className = 'pet-stage';
+  stage.setAttribute('aria-hidden', 'true');
+  stage.style.cssText = `left:${area.left}px;top:${top}px;width:${area.width}px;height:${Math.max(0, bottom - top)}px`;
+  document.body.append(stage);
+  strip.classList.add('pet-away');
+  const show = petShow = {stage, borrowed: [], skill: strip.dataset.bowl};
+  const gone = () => {
+    if (petShow !== show) throw new DOMException('The trick was cut short', 'AbortError');
+  };
+  const play = async (node, frames, duration, options = {}) => {
+    gone();
+    const animation = node.animate(frames, {duration, fill: 'forwards', easing: 'ease-in-out', ...options});
+    if (!stage.contains(node)) show.borrowed.push(animation);
+    await animation.finished;
+    gone();
+  };
+  const wait = duration => play(stage, [{}, {}], duration);
+  const prop = (html, x, y, width) => {
+    gone();
+    const node = document.createElement('div');
+    node.className = 'pet-prop';
+    node.innerHTML = html;
+    node.style.cssText = `left:${x}px;top:${y}px;${width ? `width:${width}px` : ''}`;
+    stage.append(node);
+    return node;
+  };
+  // An actor stands on its feet: y is the floor and x the middle.
+  const actor = (skill, x, y) => {
+    const node = prop('<div class="pet-body"></div>', 0, 0);
+    const body = node.firstChild;
+    const self = {
+      node, body, x, y, left: false,
+      pose(pose, eyes, hat) {
+        const width = pose === 'sit' ? size : pose === 'curl' ? size * 1.45 : size * 1.5;
+        body.className = 'pet-body pet-' + pose;
+        body.style.cssText = `width:${width}px;margin-left:${-width / 2}px`;
+        body.innerHTML = petArt(skill, pose, eyes, hat);
+        return self;
+      },
+      face(left) {
+        self.left = left;
+        body.firstChild.style.transform = left ? 'scaleX(-1)' : '';
+        return self;
+      },
+      put(toX, toY) {
+        Object.assign(self, {x: toX, y: toY});
+        node.getAnimations().forEach(animation => animation.cancel());
+        node.style.transform = `translate(${toX}px,${toY}px)`;
+        return self;
+      },
+      async go(toX, toY, speed = 260, easing = 'linear') {
+        const from = `translate(${self.x}px,${self.y}px)`;
+        const time = Math.max(120, Math.hypot(toX - self.x, toY - self.y) / speed * 1000);
+        await play(node, [{transform: from}, {transform: `translate(${toX}px,${toY}px)`}], time, {easing});
+        self.put(toX, toY);
+      },
+      async run(toX, speed) {
+        self.pose('run').face(toX < self.x);
+        await self.go(toX, self.y, speed);
+      },
+      act: (frames, duration, options) => play(body, frames, duration, {fill: 'none', ...options})
+    };
+    return self.pose('sit').put(x, y);
+  };
+  const width = area.width;
+  const height = Math.max(0, bottom - top);
+  const beside = width - digits.right > size * 1.5;
+  Object.assign(show, {
+    width, height, size, beside, clock, play, wait, prop, actor,
+    home: {x: (pet.x + pet.right) / 2, y: pet.bottom},
+    feeder: local(strip.querySelector('.bowl-body').getBoundingClientRect()),
+    digits: {x: digits.x, right: digits.right, top: digits.y + inset, bottom: digits.bottom - inset, middle: (digits.x + digits.right) / 2},
+    // A spot by the clock that leaves the time readable: next to it if there is room, or on top of its end.
+    perch: beside ? {x: digits.right + size * 0.75, y: digits.bottom - inset} : {x: Math.min(width - size * 0.6, digits.right - size * 0.4), y: digits.y + inset},
+    floor: height - 5
+  });
+  show.pet = actor(show.skill, show.home.x, show.home.y);
+  show.leave = async () => {
+    await show.pet.run(-size, 420);
+  };
+  show.enter = async (x, y, speed = 260) => {
+    show.pet.put(x < width / 2 ? -size : width + size, y);
+    await show.pet.run(x, speed);
+    show.pet.pose('sit');
+  };
+  show.back = async () => {
+    const {pet, home} = show;
+    if (pet.y !== home.y || pet.x > home.x + 1) {
+      await pet.run(pet.x < width / 2 ? -size : width + size, 420);
+      pet.put(-size, home.y);
+    }
+    await pet.run(home.x, 260);
+  };
+  return show;
+}
+
+const petDust = '<svg viewBox="0 0 30 14" fill="#cfd8d2"><circle cx="7" cy="9" r="4"/><circle cx="15" cy="6" r="5"/><circle cx="23" cy="9" r="4"/></svg>';
+const petStars = '<svg viewBox="0 0 40 14" fill="#ffe29e"><path d="M7 2l1.5 3.5L12 7 8.5 8.5 7 12 5.5 8.5 2 7l3.5-1.5zM20 0l1.5 3.5L25 5l-3.5 1.5L20 10l-1.5-3.5L15 5l3.5-1.5zM33 2l1.5 3.5L38 7l-3.5 1.5L33 12l-1.5-3.5L28 7l3.5-1.5z"/></svg>';
+const petHeart = '<svg viewBox="0 0 24 22" fill="#ff8fa3"><path d="M12 21Q-2 11 3 4t9 1q4-8 9-1t-9 17z"/></svg>';
+
+const petActs = {
+  async zoomies({pet, width, floor, digits, size, leave, prop, play, back}) {
+    await leave();
+    for (const y of [floor, digits.bottom, floor]) {
+      const right = pet.x < width / 2;
+      pet.put(pet.x, y);
+      await pet.run(right ? width + size : -size, 780);
+    }
+    await pet.run(width * 0.62, 780);
+    const dust = prop(petDust, pet.x - 15, pet.y - 14, 34);
+    play(dust, [{opacity: 1}, {opacity: 0, transform: 'translateX(-26px) scale(1.6)'}], 600).catch(() => {});
+    await pet.act([{transform: 'skewX(-14deg)'}, {transform: 'skewX(10deg)'}, {transform: 'none'}], 500);
+    pet.pose('sit');
+    await pet.act([{transform: 'none'}, {transform: 'scale(1.06,.94)'}, {transform: 'none'}], 400, {iterations: 3});
+    await back();
+  },
+  async swat({pet, perch, clock, leave, enter, play, back, wait}) {
+    await leave();
+    await enter(perch.x, perch.y);
+    for (let hit = 0; hit < 4; hit++) {
+      const swing = pet.act([{transform: 'none'}, {transform: 'rotate(9deg)', offset: 0.35}, {transform: 'translateX(-9px) rotate(-24deg)', offset: 0.6}, {transform: 'none'}], 520);
+      const hurt = play(clock, [{transform: 'none', offset: 0.55}, {transform: 'translate(-5px,2px)', offset: 0.65}, {transform: 'translate(4px,-1px)', offset: 0.8}, {transform: 'none'}], 520, {fill: 'none'});
+      await Promise.all([swing, hurt]);
+      await wait(petRandom(80, 420));
+    }
+    await back();
+  },
+  async nap({pet, digits, leave, enter, prop, play, back, size}) {
+    await leave();
+    await enter(digits.middle, digits.top + 3);
+    pet.pose('curl');
+    const sleep = pet.act([{transform: 'none'}, {transform: 'scale(1.03,.93)'}, {transform: 'none'}], 1500, {iterations: 4});
+    for (const [index, step] of [0, 1, 2, 3, 4, 5].entries()) {
+      const zed = prop('z', digits.middle - size * 0.5, digits.top - size * 0.7);
+      zed.classList.add('pet-zed');
+      play(zed, [{opacity: 0, transform: 'none'}, {opacity: 1, offset: 0.25}, {opacity: 1, offset: 0.7}, {opacity: 0, transform: `translate(${index % 2 ? -18 : -8}px,-26px) scale(1.7)`}], 1500, {delay: step * 850, fill: 'both'}).catch(() => {});
+    }
+    await sleep;
+    pet.pose('sit', 'wide');
+    await pet.act([{transform: 'translateY(-7px)'}, {transform: 'none'}], 300);
+    await back();
+  },
+  async butterfly({pet, width, floor, size, leave, enter, prop, play, back, wait}) {
+    await leave();
+    const fly = prop('<svg viewBox="0 0 24 20"><g class="pet-wings" fill="#c9a2ff"><path d="M12 10Q3-2 1 6t11 6zM12 10q9-12 11-4t-11 6z"/><path fill="#9f74e0" d="M12 11q-8 0-7 5t7-4zM12 11q8 0 7 5t-7-4z"/></g><path stroke="#3a2a4a" stroke-width="1.5" stroke-linecap="round" d="M12 7v8"/></svg>', 0, 0, 32);
+    const path = [0, 0.16, 0.34, 0.5, 0.66, 0.82, 1].map((step, index) => ({transform: `translate(${-20 + (width * 0.75) * step}px,${floor - size * (index % 2 ? 1.9 : 1.2)}px)`}));
+    const flight = play(fly, path, 3000, {easing: 'linear'});
+    await wait(500);
+    await Promise.all([flight, enter(width * 0.55, floor, 190)]);
+    pet.pose('run');
+    play(fly, [path.at(-1), {transform: `translate(${width + 30}px,${floor - size * 4}px)`}], 1100).catch(() => {});
+    await pet.act([{transform: 'none'}, {transform: `translate(${width * 0.12}px,${-size}px) rotate(-22deg)`, offset: 0.5}, {transform: `translate(${width * 0.18}px,0) rotate(24deg)`}], 650);
+    pet.put(pet.x + width * 0.18, floor).pose('sit', 'dizzy');
+    await pet.act([{transform: 'scale(1.15,.8)'}, {transform: 'none'}], 400);
+    await wait(700);
+    await back();
+  },
+  async thief({pet, home, feeder, skill, size, prop, play, wait, back}) {
+    pet.pose('run').face(true);
+    await pet.go(feeder.right + size * 0.3, home.y, 30);
+    await pet.act([{transform: 'none'}, {transform: 'translateX(-5px) rotate(-8deg)'}, {transform: 'none'}], 700);
+    const loot = `<svg viewBox="0 0 16 16">${bowlGem[skill](8, 8)}</svg>`;
+    const gem = prop(loot, 0, 0, size * 0.42);
+    pet.node.append(gem);
+    gem.style.cssText += `left:${size * 0.5}px;top:${-size * 0.72}px`;
+    await pet.run(pet.x + size * 2.2, 46);
+    pet.pose('sit', 'wide');
+    const alert = prop('!', pet.x - 3, pet.y - size * 1.95);
+    alert.classList.add('pet-zed', 'pet-alert');
+    await pet.act([{transform: 'translateY(-8px)'}, {transform: 'none'}], 220);
+    await wait(1300);
+    alert.remove();
+    await pet.act([{transform: 'scaleX(1)'}, {transform: 'scaleX(-1)'}, {transform: 'scaleX(1)'}], 700, {easing: 'steps(2)'});
+    gem.style.left = -size * 0.95 + 'px';
+    await pet.run(feeder.right + size * 0.3, 60);
+    await play(gem, [{transform: 'none'}, {transform: 'translate(-14px,-12px)', opacity: 1}, {transform: 'translate(-26px,0)', opacity: 0}], 500);
+    await pet.run(home.x, 90);
+  },
+  async helper({pet, skill, perch, size, beside, leave, enter, prop, play, back, wait}) {
+    await leave();
+    await enter(perch.x, perch.y);
+    const cooking = skill === 'cooking';
+    pet.pose('sit', 'open', cooking);
+    const potAt = perch.x + size * (beside ? 0.5 : -1.15);
+    const pot = prop(cooking ?
+      '<svg viewBox="0 0 30 34"><path class="pet-spoon" stroke="#d9a869" stroke-width="2.5" stroke-linecap="round" d="M15 20L21 3"/><path fill="#6d7b74" d="M3 16h24v10q0 6-6 6H9q-6 0-6-6z"/><path fill="#ffb24d" d="M4 15h22v3H4z"/><path fill="#9aa8a0" d="M1 14h28v2.5H1z"/></svg>' :
+      '<svg viewBox="0 0 30 34"><path fill="#cfe9ff" fill-opacity=".45" stroke="#e6f7ff" stroke-width="1.5" d="M11 4h8v9l8 14q2 5-3 5H6q-5 0-3-5l8-14z"/><path fill="#7ad0ff" d="M8 20h14l4 8q1 3-2 3H6q-3 0-2-3z"/><circle cx="12" cy="25" r="1.5" fill="#fff"/><circle cx="18" cy="23" r="1" fill="#fff"/></svg>', potAt, perch.y - size * 0.72, size * 0.62);
+    const stir = pet.act([{transform: 'rotate(-4deg)'}, {transform: 'rotate(4deg)'}], 320, {iterations: 9, direction: 'alternate'});
+    play(pot, [{transform: 'rotate(-3deg)'}, {transform: 'rotate(3deg)'}], 260, {iterations: 11, direction: 'alternate'}).catch(() => {});
+    await stir;
+    const colors = cooking ? ['#fff3dc', '#ffd9a0', '#f4ead8'] : ['#b58cff', '#7ad0ff', '#8ff0c0'];
+    colors.forEach((color, index) => {
+      const puff = prop(`<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="${color}"/></svg>`, potAt, perch.y - size, size * 0.6);
+      play(puff, [{opacity: 0.95, transform: 'scale(.3)'}, {opacity: 0, transform: `translate(${(index - 1) * 20}px,${-14 - index * 6}px) scale(2)`}], 900, {delay: index * 90, fill: 'both'}).catch(() => {});
+    });
+    pet.pose('sit', 'wide', cooking);
+    await pet.act([{transform: 'translate(5px,-9px)'}, {transform: 'none'}], 350);
+    await wait(900);
+    pot.remove();
+    await back();
+  },
+  async peekaboo({pet, width, height, size, play, wait, home}) {
+    await play(pet.body, [{transform: 'none'}, {transform: 'translateY(6px) scale(1,.1)', opacity: 0}], 350);
+    pet.put(-999, 0);
+    pet.body.getAnimations().forEach(animation => animation.cancel());
+    const tall = size * 1.3;
+    for (let peek = 0; peek < 3; peek++) {
+      pet.pose('sit', peek === 1 ? 'wide' : 'open');
+      const side = Math.floor(Math.random() * 3);
+      const spot = petRandom(size, width - size);
+      const across = petRandom(tall, height - tall);
+      const [from, to] = side === 0 ? [[spot, height + tall, 0], [spot, height + tall * 0.42, 0]] :
+        side === 1 ? [[width + tall, across, -90], [width + tall * 0.42, across, -90]] : [[-tall, across, 90], [-tall * 0.42, across, 90]];
+      const at = ([x, y, turn]) => ({transform: `translate(${x}px,${y}px) rotate(${turn}deg)`});
+      await play(pet.node, [at(from), at(to)], 260, {easing: 'ease-out'});
+      await wait(petRandom(450, 1000));
+      await play(pet.node, [at(to), at(from)], 200);
+      await wait(petRandom(150, 600));
+    }
+    pet.pose('sit').put(-size, home.y);
+    await pet.run(home.x, 260);
+  },
+  async tail({pet, perch, size, leave, enter, prop, play, back}) {
+    await leave();
+    await enter(perch.x, perch.y);
+    pet.pose('run');
+    await pet.act([{transform: 'scaleX(1)'}, {transform: 'scaleX(-1)'}], 190, {iterations: 12, direction: 'alternate', easing: 'linear'});
+    pet.pose('sit', 'dizzy');
+    const stars = prop(petStars, perch.x - size * 0.45, perch.y - size * 1.55, size * 0.9);
+    play(stars, [{transform: 'translateX(-4px)'}, {transform: 'translateX(4px)'}], 300, {iterations: 8, direction: 'alternate'}).catch(() => {});
+    await pet.act([{transform: 'rotate(-10deg)'}, {transform: 'rotate(12deg)'}, {transform: 'rotate(-14deg)'}, {transform: 'rotate(80deg)'}], 1500);
+    await pet.act([{transform: 'rotate(80deg)'}, {transform: 'rotate(80deg)'}], 900);
+    stars.remove();
+    await back();
+  },
+  async paws({pet, width, floor, size, leave, prop, play, home}) {
+    await leave();
+    pet.put(-size, floor);
+    const steps = Math.floor(width / 24);
+    for (let step = 1; step < steps; step++) {
+      const print = prop('<svg viewBox="0 0 20 20" fill="#b98c5a"><ellipse cx="10" cy="13" rx="5" ry="4"/><circle cx="4" cy="8" r="2"/><circle cx="8" cy="4.5" r="2"/><circle cx="13" cy="4.5" r="2"/><circle cx="17" cy="8" r="2"/></svg>', step * 24 - 18, floor - (step % 2 ? 12 : 5), 11);
+      play(print, [{opacity: 0, transform: 'rotate(90deg)'}, {opacity: 0.85, transform: 'rotate(90deg)', offset: 0.05}, {opacity: 0.85, transform: 'rotate(90deg)', offset: 0.6}, {opacity: 0, transform: 'rotate(90deg)'}], 2600, {delay: step * 24 / 150 * 1000, fill: 'both'}).catch(() => {});
+    }
+    await pet.run(width + size, 150);
+    pet.put(-size, home.y);
+    await pet.run(home.x, 260);
+  },
+  async ball({pet, width, floor, size, leave, prop, play, back, wait}) {
+    await leave();
+    const across = size * 0.5;
+    const ball = prop('<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.5" fill="#e8596b"/><path fill="none" stroke="#fff" stroke-width="2" d="M2 6q8 6 16 0M2 14q8-6 16 0"/></svg>', 0, floor - across, across);
+    const roll = (from, to, time) => play(ball, [{transform: `translateX(${from}px) rotate(0)`}, {transform: `translateX(${to}px) rotate(${(to - from) * 3}deg)`}], time, {easing: 'ease-out'});
+    const far = width - across - 4;
+    pet.put(-size, floor);
+    await roll(-30, width * 0.3, 700);
+    await pet.run(width * 0.3 - size * 0.5, 300);
+    for (const [from, to] of [[width * 0.3, far], [far, width * 0.25], [width * 0.25, width * 0.7]]) {
+      await pet.act([{transform: 'none'}, {transform: 'translateY(-8px) rotate(-10deg)'}, {transform: 'none'}], 220);
+      const chase = roll(from, to, 800);
+      await wait(180);
+      await Promise.all([chase, pet.run(to > from ? to - size * 0.5 : to + size * 0.8, 380)]);
+    }
+    pet.pose('sit');
+    await pet.act([{transform: 'translateY(-10px)'}, {transform: 'none'}], 300, {iterations: 2});
+    play(ball, [{transform: `translateX(${width * 0.7}px)`}, {transform: `translateX(${width + 40}px) rotate(500deg)`}], 800).catch(() => {});
+    await back();
+  },
+  async sneeze({pet, perch, width, size, leave, enter, prop, play, wait, home}) {
+    await leave();
+    await enter(perch.x, perch.y);
+    pet.pose('sit', 'shut');
+    await pet.act([{transform: 'none'}, {transform: 'scale(1.05,1.08)'}, {transform: 'none'}, {transform: 'scale(1.12,1.18) rotate(6deg)'}], 1500);
+    pet.pose('sit', 'dizzy');
+    const word = prop('Achoo!', perch.x - size * 1.5, perch.y - size * 1.7);
+    word.classList.add('pet-zed', 'pet-alert');
+    play(word, [{transform: 'scale(.4)'}, {transform: 'scale(1.1)'}, {opacity: 1, transform: 'none', offset: 0.7}, {opacity: 0}], 1100).catch(() => {});
+    await play(pet.node, [{transform: `translate(${pet.x}px,${pet.y}px)`}, {transform: `translate(${(pet.x + width) / 2}px,${pet.y - size}px) rotate(300deg)`}, {transform: `translate(${width + size * 1.5}px,${pet.y}px) rotate(720deg)`}], 900, {easing: 'ease-out'});
+    await wait(800);
+    pet.pose('sit').put(-size, home.y);
+    await pet.run(home.x, 160);
+  },
+  // The rare one: the other pet drops by.
+  async visit({pet, skill, digits, width, size, leave, actor, prop, play, back}) {
+    await leave();
+    const friend = actor(skill === 'cooking' ? 'alchemy' : 'cooking', width + size, digits.top + 3);
+    pet.put(-size, digits.top + 3);
+    await Promise.all([pet.run(digits.middle - size * 0.6, 200), friend.run(digits.middle + size * 0.6, 200)]);
+    pet.pose('sit');
+    friend.pose('sit');
+    const heart = prop(petHeart, digits.middle - size * 0.2, digits.top - size * 1.5, size * 0.4);
+    play(heart, [{opacity: 0, transform: 'scale(.3)'}, {opacity: 1, transform: 'scale(1.2)', offset: 0.3}, {opacity: 1, transform: 'none', offset: 0.8}, {opacity: 0, transform: 'translateY(-14px)'}], 2600).catch(() => {});
+    const hop = [{transform: 'none'}, {transform: 'translateY(-12px)'}, {transform: 'none'}];
+    await Promise.all([pet.act(hop, 420, {iterations: 5}), friend.act(hop, 420, {iterations: 5, delay: 210})]);
+    await Promise.all([friend.run(width + size, 240), back()]);
+  }
+};
+// The heads-up before the end has its own.
+const petCheer = async ({pet}) => {
+  pet.pose('sit', 'wide');
+  await pet.act([{transform: 'none'}, {transform: 'translateY(-11px)'}, {transform: 'none'}], 380, {iterations: 8});
+};
+
+async function performPet(act) {
+  if (petShow || petStill.matches) return;
+  const show = startPetShow();
+  if (!show) return;
+  try {
+    await act(show);
+  } catch (error) {
+    // Cut short: the batch ended, the page changed or Bowl mode was turned off.
+    if (error.name !== 'AbortError') console.error(error);
+  }
+  if (petShow === show) stopPetShow();
+}
+// Any trick, any time. The same one can come twice in a row, and the visit is a 1 in 50 surprise.
+function randomPetAct() {
+  const {visit, ...others} = petActs;
+  const acts = Object.values(others);
+  return Math.random() < 0.02 ? visit : acts[Math.floor(Math.random() * acts.length)];
+}
+function syncPet() {
+  const timer = batchTimers[footerTimer];
+  const allowed = bowlMode && petTricks && !document.hidden && !petStill.matches && !document.querySelector('dialog[open]');
+  const running = allowed && Boolean(timer?.endsAt);
+  if (!running) {
+    clearTimeout(petWait);
+    petWait = null;
+    petCheered = false;
+    if (!allowed || timer) stopPetShow();
+    return;
+  }
+  const soon = headsUpTime() > 0 && timer.endsAt - Date.now() <= headsUpTime();
+  if (soon && !petCheered) {
+    stopPetShow();
+    performPet(petCheer);
+  }
+  petCheered = soon;
+  petWait ??= setTimeout(() => {
+    petWait = null;
+    performPet(randomPetAct());
+  }, petRandom(20000, 120000));
+}
+setInterval(syncPet, 1000);
+document.addEventListener('visibilitychange', syncPet);
+for (const moved of ['resize', 'scroll']) window.addEventListener(moved, stopPetShow, {passive: true});
+// A tap on the pet asks for a trick right away.
+element('cards').addEventListener('click', event => {
+  if (event.target.closest('.bowl-pet') && petTricks && !document.querySelector('.timer-finished')) performPet(randomPetAct());
+});
+
 element('bowl-mode').addEventListener('click', () => {
   bowlMode = !bowlMode;
   render();
@@ -3178,6 +3612,7 @@ function takeInSettings() {
     refillPlanFields();
   }
   if (merged.bowlMode !== undefined) bowlMode = merged.bowlMode;
+  if (merged.petTricks !== undefined) element('pet-tricks').checked = petTricks = merged.petTricks;
   if (changed('bowl')) for (const skill of skills) {
     for (const key of Object.keys(bowl[skill])) delete bowl[skill][key];
     Object.assign(bowl[skill], merged.bowl[skill]);
@@ -3300,6 +3735,7 @@ function render(editing = null) {
       keepScreenOn: element('keep-screen-on').checked,
       shortcuts: element('shortcuts').checked,
       bowlMode,
+      petTricks,
       activeBatch: batchToSave(),
       targetPlan: {...targetPlans, open: element('target-plan').open},
       stock, made, bowl,
