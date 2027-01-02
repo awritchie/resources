@@ -1013,7 +1013,8 @@ function cleanSettings(raw) {
       open: object(raw.targetPlan).open === true
     },
     bowl: bySkill(raw.bowl, kept => {
-      const count = key => Number.isInteger(object(kept)[key]) ? number(kept[key], 0, 1e9) : undefined;
+      // Crafts start below zero when the first count comes in the middle of a batch.
+      const count = key => Number.isInteger(object(kept)[key]) ? number(kept[key], key === 'crafts' ? -1e7 : 0, 1e9) : undefined;
       // The count is kept with what it is measured from, or not at all.
       const whole = ['have', 'from', 'crafts', 'counted'].map(count);
       return whole.includes(undefined) ? {} : {have: whole[0], from: Math.min(whole[1], whole[0]), crafts: whole[2], counted: whole[3]};
@@ -2313,6 +2314,8 @@ function resetBatchTimer(index) {
   timer.batchStartWeight = null;
   timer.batchCrafts = null;
   timer.expiredAt = null;
+  const kept = bowl[recipes[index][0]];
+  if (footerTimer === index && kept.crafts < 0) kept.crafts = 0;
   if (footerTimer === index) footerTimer = -1;
   ringingTimers.delete(index);
   if (!ringingTimers.size) stopAlarmSound();
@@ -2699,31 +2702,48 @@ function bowlCraftsNow(skill, now = Date.now()) {
   const cycles = timer.expiredAt !== null ? timer.batchCost : Math.floor(timerElapsed(timer, now) / 1000 / timer.batchCycleTime + 1e-9);
   return Math.round(timer.batchCrafts * Math.min(1, cycles / timer.batchCost));
 }
+const bowlCraftsSoFar = skill => Math.max(0, bowl[skill].crafts + bowlCraftsNow(skill));
 // An undone batch no longer counts.
-const bowlCounted = skill => Math.min(bowl[skill].counted, bowl[skill].crafts + bowlCraftsNow(skill));
+const bowlCounted = skill => Math.min(bowl[skill].counted, bowlCraftsSoFar(skill));
 
 function setBowlCount(skill, have) {
   const kept = bowl[skill];
   bowlUndo = null;
-  // A first count, or a lower one, starts the measurement again.
-  if (kept.have === undefined || have < kept.have) Object.assign(kept, {have, from: have, crafts: 0, counted: 0});
-  else if (have !== kept.have) Object.assign(kept, {have, counted: kept.crafts + bowlCraftsNow(skill)});
+  // A first count starts the measurement, leaving out what the batch under way has made already.
+  // So does a count of zero, or one below the first. Any other lower count corrects a mistake, and keeps it.
+  if (kept.have === undefined || have < kept.from || have === 0 && kept.have > 0) {
+    Object.assign(kept, {have, from: have, crafts: -bowlCraftsNow(skill) || 0, counted: 0});
+  } else if (have > kept.have) Object.assign(kept, {have, counted: bowlCraftsSoFar(skill)});
+  else kept.have = have;
+}
+function offerBowlUndo(skill, before) {
+  const undo = bowlUndo = {skill, before};
+  const expire = () => {
+    if (bowlUndo !== undo) return;
+    // Undo must not turn into the drop button under the keyboard.
+    if (document.activeElement.matches('[data-bowl-undo]')) return setTimeout(expire, 8000);
+    bowlUndo = null;
+    render();
+  };
+  setTimeout(expire, 8000);
 }
 
-// The share of players who would need more crafts for this many drops, if drops land at random at the reported rate.
+// The share of players with fewer drops after this many crafts, if drops land at random at the reported rate.
+// Players level with this one count half. Every craft counts, so a dry spell shows.
 function bowlLuck(skill) {
   const {have, from} = bowl[skill];
   const drops = Math.floor((have - from) / bowlStack[skill]);
-  const crafts = bowlCounted(skill);
-  if (!(drops > 0) || !crafts) return null;
+  const crafts = bowlCraftsSoFar(skill);
   const expected = crafts / bowlCraftsPerDrop[skill] / bowlStack[skill];
+  // Before the first drop, luck says nothing until one was due.
+  if (!crafts || !(drops > 0) && !(expected >= 1)) return null;
   let term = -expected;
   let share = 0;
   for (let count = 0; count < drops; count++) {
     share += Math.exp(term);
     term += Math.log(expected / (count + 1));
   }
-  return Math.min(1, share);
+  return Math.min(1, share + Math.exp(term) / 2);
 }
 function bowlLuckText(skill) {
   const {have} = bowl[skill];
@@ -3249,14 +3269,7 @@ function addBowlDrop(skill, strip) {
   const have = (before.have ?? 0) + bowlStack[skill];
   setBowlCount(skill, have);
   bowlErrors[skill] = false;
-  const undo = bowlUndo = {skill, before};
-  setTimeout(() => {
-    if (bowlUndo !== undo) return;
-    const focused = document.activeElement.matches('[data-bowl-undo]');
-    bowlUndo = null;
-    render();
-    if (focused) strip.querySelector('.bowl-add').focus();
-  }, 8000);
+  offerBowlUndo(skill, before);
   render();
   const big = Math.floor(have / 100) > Math.floor((before.have ?? 0) / 100);
   strip.classList.remove('bowl-drop', 'bowl-big', 'bowl-alive');
@@ -3277,13 +3290,13 @@ element('cards').addEventListener('click', event => {
     const {skill, before} = bowlUndo;
     const strip = event.target.closest('.bowl-strip');
     // A batch completed in between still counts.
-    const crafts = Math.max(before.crafts ?? 0, bowl[skill].crafts);
+    const crafts = Math.max(before.crafts ?? 0, bowl[skill].crafts ?? 0);
     for (const key of Object.keys(bowl[skill])) delete bowl[skill][key];
     Object.assign(bowl[skill], before, before.have === undefined ? {} : {crafts});
     bowlUndo = null;
     render();
     strip.querySelector('.bowl-add').focus();
-    element('completion-status').textContent = 'Drop taken back';
+    element('completion-status').textContent = before.have === undefined ? 'Count cleared' : `Back to ${format(before.have)}`;
   } else if (event.target.matches('[data-bowl-count]')) event.target.select();
 });
 element('cards').addEventListener('change', event => {
@@ -3325,10 +3338,11 @@ function typeBowlCount(field, skill) {
   const digits = field.value.replace(/[\s,]/g, '');
   bowlErrors[skill] = !/^\d{0,9}$/.test(digits);
   if (!bowlErrors[skill]) {
-    if (digits === '') {
-      bowlUndo = null;
-      for (const key of Object.keys(bowl[skill])) delete bowl[skill][key];
-    } else setBowlCount(skill, Number(digits));
+    const before = {...bowl[skill]};
+    if (digits === '') for (const key of Object.keys(bowl[skill])) delete bowl[skill][key];
+    else setBowlCount(skill, Number(digits));
+    // Typing over a count can lose months of it, so that can be taken back too.
+    if (before.have !== undefined && bowl[skill].have !== before.have) offerBowlUndo(skill, before);
   }
   render();
   if (!bowlErrors[skill]) field.value = digits && format(Number(digits));
@@ -4585,6 +4599,16 @@ function readTransferCode(text) {
   }
 }
 
+// Loading a code never lowers a bowl count: the higher one of the two stays.
+const keepsBowl = (skill, settings) => bowl[skill].have !== undefined && !(settings.bowl?.[skill]?.have > bowl[skill].have);
+function bowlTransferNote(settings) {
+  const notes = skills.flatMap(skill => {
+    const have = keepsBowl(skill, settings) ? bowl[skill].have : settings.bowl?.[skill]?.have;
+    return have === undefined ? [] : [`${keepsBowl(skill, settings) ? 'keep' : 'get'} ${format(have)} ${bowlDrops[skill].split(' ')[0]}`];
+  });
+  return notes.length ? ` You ${notes.join(' and ')}.` : '';
+}
+
 element('transfer-copy').addEventListener('click', async () => {
   const status = element('transfer-status');
   const field = element('transfer-code');
@@ -4615,7 +4639,7 @@ element('transfer-code').addEventListener('input', event => {
     `This code has ${format(settings.weight)} LT max weight, ${settings.fairy}% weight limit, ` + skills.map(skill => {
       const {mastery, current, max} = settings.timing[skill];
       return `${skill} mastery ${format(mastery)} with tool ${format(current)} / ${format(max)}`;
-    }).join(', ') + '.';
+    }).join(', ') + '.' + bowlTransferNote(settings);
 });
 element('transfer-load').addEventListener('click', () => {
   const settings = readTransferCode(element('transfer-code').value);
@@ -4627,7 +4651,8 @@ element('transfer-load').addEventListener('click', () => {
   }
   try {
     const current = cleanSettings(JSON.parse(localStorage.getItem(storageKey)));
-    localStorage.setItem(storageKey, JSON.stringify({...current, ...settings, completion: {}, setupGuideOpen: false, samples: []}));
+    const counts = Object.fromEntries(skills.map(skill => [skill, keepsBowl(skill, settings) ? bowl[skill] : settings.bowl?.[skill] ?? {}]));
+    localStorage.setItem(storageKey, JSON.stringify({...current, ...settings, bowl: counts, completion: {}, setupGuideOpen: false, samples: []}));
     sessionStorage.setItem(storageKey + '-loaded', '1');
     location.reload();
   } catch {
