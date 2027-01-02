@@ -220,7 +220,7 @@ body.compact .batch-summary-actions .next-batch{flex:1 1 0;min-height:60px;font-
 body.compact.tool-worn article:not(.batch-active) .card-actions .timer-icon{display:none}
 body.compact.tool-worn article:not(.batch-active) .card-new-tool{display:inline-flex;flex:1 1 150px;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#111916;background:#bfe58d;border-color:#bfe58d;font-size:1.1rem;font-weight:700}
 @media(pointer:coarse){body.compact.tool-worn article:not(.batch-active) .card-new-tool{min-height:60px}}
-body.compact.tool-worn:not(:has(.alert-controls[open])) .footer-tool{display:none}
+body.compact.tool-worn .alarm-footer .footer-tool{display:none}
 body.compact.tool-worn article:not(.batch-active) .card-timer{flex:1 1 100%}
 #footer-new-tool:empty{display:none}
 #footer-reset-durability:has(span:not(:empty)){display:inline-flex;align-items:center;gap:6px;width:auto;flex-basis:auto;padding:0 10px}
@@ -548,7 +548,7 @@ body.compact .alarm-footer{padding-block:0}
 body.compact .alarm-footer:not(:has(#sound-notice:not(:empty),#undo-completion:not([hidden]),#footer-durability-warning:not(:empty))){border-top:0}
 body.compact .footer-batch-row>:not(#undo-completion,#footer-durability-warning){display:none}
 /* A worn-out tool blocks the next batch, so its reset button comes back at 0. The settings menu also brings the durability back, to change it without leaving. */
-body.compact:not(:has(#footer-durability-warning:not(:empty),.alert-controls[open])) .footer-tool{display:none}
+body.compact:not(:has(#footer-durability-warning:not(:empty))) .alarm-footer .footer-tool{display:none}
 /* Windows too short for the whole card keep its name and timer on screen while the middle scrolls. */
 @media(min-height:700px),(min-height:621px) and (pointer:fine),(min-height:541px) and (max-width:799px),(min-height:501px) and (max-width:549px){
   body.compact #compact-bar{position:sticky;z-index:2;top:0;margin:-8px -8px 0;padding:8px;background:#111916}
@@ -591,7 +591,7 @@ body.compact:not(:has(#footer-durability-warning:not(:empty),.alert-controls[ope
 .finish-time{display:none}
 /* Undo reset stands where the finish time was, for a few seconds. */
 .card-actions .card-timer .undo-reset{min-height:34px;margin-block:-9px 2px;padding:4px 12px;color:#20170a;background:#ffd27a;border-color:#ffd27a;font-weight:700}
-body article:has(.undo-reset:not([hidden])) .finish-time{display:none}
+body:not(.compact) article:has(.undo-reset:not([hidden])) .finish-time{display:none}
 body.compact .undo-reset{flex:1 0 100%}
 @media(min-width:550px) and (max-height:540px),(min-width:800px) and (max-height:620px),(min-width:800px) and (max-height:699px) and (pointer:coarse){
   body.compact{max-width:900px;padding:6px 8px calc(var(--alarm-footer-height,0px) + 6px)}
@@ -741,7 +741,8 @@ body.compact .batch-active :is([data-timer=pause],[data-timer=start]){order:2}
 /* A worn-out tool says so where the time would be, and the empty amounts step back. */
 body.compact.tool-worn article:not(.batch-active) .card-timer output{display:none}
 body.compact.tool-worn article:not(.batch-active) .finish-time{flex:1 0 100%;color:#ffad89;font-size:1.5rem;font-weight:700}
-body.compact.tool-worn article:not(.batch-active) :is(.count input,.session-quantity){color:#8fa095}
+body.compact.tool-worn article:not(.batch-active) .finish-time::after{content:'Counts for a new tool';display:block;color:#bdcbbf;font-size:1rem;font-weight:400}
+body.compact.tool-worn article:not(.batch-active) :is(.count input,.session-quantity){color:#a9b8ad}
 body.compact.tool-worn #footer-durability-warning{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 body.compact:has(#batch-summary-dialog[open]) .alarm-footer{visibility:hidden}
 /* The summary's main step stands apart from the small choices. */
@@ -750,6 +751,53 @@ body.compact .batch-summary-actions>button{min-height:36px}
 /* A drop can come with the last craft, so the count stays until the batch is completed. */
 body.compact.bowl-mode .timer-finished .bowl-strip{display:flex}
 body.compact.bowl-mode article.timer-finished .card-actions [data-done]{min-height:60px}
+/* The open menu holds the tool's durability too. */
+body.compact .alert-controls .footer-tool{grid-column:1/-1;margin:0;flex-wrap:nowrap}
+body.compact .alert-controls .footer-tool label{display:inline}
+body.compact .alert-controls summary{font-size:1.3rem}
+body.compact .alert-controls[open] summary{color:#111916;background:#c7efa0;border-color:#c7efa0}
+/* Undo reset takes the delay button's place beside Start for its few seconds, so nothing else moves. */
+body.compact .card-actions .card-timer .undo-reset{order:0;flex:1 0 64px;min-height:44px;margin:0;padding:2px 6px;color:#ffe29e;background:transparent;border:1px solid #ffd27a;line-height:1.15}
+body.compact article:has(.undo-reset:not([hidden])) .card-actions [data-timer=delay]{display:none}
+/* Undo stands apart from the choice of cycle time. */
+body.compact #batch-summary-undo{margin-right:auto}
+#batch-summary-next{color:#bdcbbf}
+#batch-summary-next span{display:inline-block;margin-right:.5em}
+#batch-summary-next>b{margin-right:.4em}
+#batch-summary-next b{color:#e8eee8}
+@media(pointer:coarse){body.compact .batch-summary-actions>button{min-height:44px}}
+/* The count and its goal stay on one line, with the name below. */
+@container(max-width:280px){
+  .bowl-words{gap:0 4px}
+  .bowl-words label{display:grid;grid-template-columns:auto 1fr;gap:0 4px}
+  .bowl-picture{width:48px;height:40px}
+  .bowl-words input{width:calc(3ch + 6px);padding-inline:2px;font-size:1.15rem;text-align:center}
+  .bowl-words label{font-size:.8rem}
+  .bowl-words label span{letter-spacing:-.02em}
+  .bowl-full .bowl-words input{width:5.4ch}
+  .bowl-words label span{display:contents}
+  .bowl-words label b{display:block;letter-spacing:0;grid-area:2/1/auto/span 2;color:#bdcbbf;font-size:.85rem}
+  .bowl-strip .bowl-add{min-width:46px;padding-inline:4px}
+}
+.bowl-mode .bowl-here .bowl-strip{column-gap:8px}
+@media(pointer:fine){@container(min-width:330px){.bowl-words:not(:has([data-bowl-undo]:not([hidden]))) b{display:inline}}}
+@media(min-width:550px) and (max-height:540px){
+  /* The finished card keeps the columns it had before Start. */
+  body.compact article.timer-finished{grid-template-columns:minmax(0,auto) minmax(0,1fr) fit-content(48%)}
+  body.compact article.timer-finished .finish-time{font-size:1.1rem}
+  body.compact article.timer-finished table{font-size:calc(var(--table-fit,1)*1.15rem)}
+  body.compact article.timer-finished td input.session-quantity{font-size:calc(var(--table-fit,1)*1.35rem)}
+  body.compact article.timer-finished .card-actions [data-done]{font-size:1.15rem}
+}
+@media(pointer:fine) and (max-width:549px) and (min-height:501px){
+  body.compact .max-button{min-height:38px}
+  body.compact article:not(.batch-active):not(:has(tbody tr:nth-child(5))) td{padding-block:2px}
+  body.compact article:not(.batch-active):not(:has(tbody tr:nth-child(5))) td input.session-quantity{box-sizing:border-box;height:34px;min-height:0}
+  /* Up to four ingredients leave room for larger numbers and a larger clock. */
+  body.compact article:not(.batch-active):not(:has(tbody tr:nth-child(5))) :is(td,td input.session-quantity){font-size:1rem}
+  body.compact:not(.tool-worn) article:not(.batch-active):not(:has(tbody tr:nth-child(5))) .card-timer output{order:-2;flex:0 0 auto;font-size:2.9rem;line-height:1}
+  body.compact:not(.tool-worn) article:not(.batch-active):not(:has(tbody tr:nth-child(5))) .card-timer .finish-time{order:-1;flex:1 0 50%;font-size:1.1rem;text-align:right}
+}
 </style>
 <main>
 <div id="compact-bar"><select id="compact-recipe" aria-label="Recipe shown"></select><button type="button" id="compact-off">Full view</button><h2 id="compact-title"></h2></div>
@@ -928,6 +976,7 @@ body.compact.bowl-mode article.timer-finished .card-actions [data-done]{min-heig
 <p id="batch-summary-proposed"></p>
 <p id="batch-summary-stopped" hidden></p>
 <p id="batch-summary-plan" hidden></p>
+<p id="batch-summary-next" hidden></p>
 <form method="dialog" class="batch-summary-actions">
 <div class="next-steps">
 <button id="new-tool-next" class="next-batch" type="button" hidden>Start with new tool</button>
@@ -2091,7 +2140,8 @@ function batchLeft(index, now) {
   if (index !== footerTimer || !timer.batchCost || !timer.batchCrafts || timer.expiredAt !== null) return '';
   const cycles = Math.min(timer.batchCost, Math.floor(timerElapsed(timer, now) / 1000 / timer.batchCycleTime + 1e-9));
   const crafts = Math.round(timer.batchCrafts * (1 - cycles / timer.batchCost));
-  return `~${format(crafts)} left · Tool ${format(Math.max(0, timing[recipes[index][0]].current - cycles))}`;
+  const tool = timing[recipes[index][0]];
+  return `~${craftCount(crafts)} left · Tool ${format(Math.max(0, tool.current - cycles))}/${format(tool.max)}`;
 }
 
 function finishNote(timer, now) {
@@ -2347,7 +2397,7 @@ function refreshTimers() {
   }
   refreshFooterDurability(now);
   // The tool's own countdown is already beside it.
-  setText(element('footer-crafts-left'), footerBatch ? batchLeft(footerTimer, now).replace(/ left.*/, ' crafts left') : '');
+  setText(element('footer-crafts-left'), footerBatch ? batchLeft(footerTimer, now).replace(/ left.*/, ' left') : '');
   refreshUndo();
   refreshAlarmAttention(now);
   keepTimerFocus(delayedFrom && !delayedStart ? delayedFrom : document.activeElement);
@@ -3861,6 +3911,20 @@ function render(editing = null) {
       {name: 'End weight', used: crafts * output / 1000, limit: shownUsable / 1000, unit: ' LT', over: crafts > weightLimit && crafts * output > budget},
       {name: 'Durability', used: requestedDurability, limit: tool.current, unit: '', approx: '~', over: requestedDurability > tool.current}
     ].map(row => ({...row, binding: crafts === maximum.crafts && row.name === limitName})));
+    let shownCrafts = crafts;
+    // With the tool worn out, Card only shows what the next one takes instead of zeros, so it can be fetched now.
+    if (tool.current === 0 && !manual && footerTimer === -1 && document.body.classList.contains('compact')) {
+      const planned = nextCrafts(index, tool.max);
+      const {cycles} = estimateBatch(planned, tool.max, rates.mass);
+      shownCrafts = planned;
+      if (editing !== craftField && document.activeElement !== craftField) craftField.value = format(planned);
+      element('estimate-' + index).innerHTML = `<b>~${format(Math.round(planned * (regular + higher)))} items</b>`;
+      renderLimits(index, [
+        {name: 'Start weight', used: planned * input / 1000, limit: shownUsable / 1000, unit: ' LT'},
+        {name: 'End weight', used: planned * output / 1000, limit: shownUsable / 1000, unit: ' LT'},
+        {name: 'Durability', used: Math.ceil(cycles - 1e-9), limit: tool.max, unit: '', approx: '~'}
+      ]);
+    }
     const shares = fairy > 100 ? [50, 100, fairy] : [50, 100];
     element('capacity-' + index).innerHTML = `<thead><tr><th scope="col">Ingredient</th>${shares.map(percent =>
       `<th scope="col">${percent}%<small>${format(weight * percent / 100)} LT</small></th>`).join('')}</tr></thead>
@@ -3869,7 +3933,7 @@ function render(editing = null) {
     keepTableRoles(element('capacity-' + index));
     ingredients.forEach(([, count], itemIndex) => {
       const quantityField = element(`total-${index}-${itemIndex}`);
-      if (editing !== quantityField && document.activeElement !== quantityField) quantityField.value = format(count * crafts);
+      if (editing !== quantityField && document.activeElement !== quantityField) quantityField.value = format(count * shownCrafts);
     });
   });
   renderTargetPlan();
@@ -4254,7 +4318,7 @@ function showBatchSummary(record, trigger) {
   element('batch-summary-proposed').textContent = tooShort ? 'No cycle time suggested: this was too short for the whole batch.' :
     matched ? `${several ? several + ' match' : 'Matches'} your ${format(record.cycleTime)} s per cycle.` :
     unchanged ? `Cycle time stays at ${format(proposal)} s${proposal === minimumCycleSeconds ? ', the minimum' : ''}.` :
-    `${several ? several + ' suggest' : 'If you tapped right at the end, it took'} ${format(proposal)} s per cycle${proposal === minimumCycleSeconds ? ' (the minimum)' : ''}.`;
+    `${several ? several + ' suggest' : 'Took'} ${format(proposal)} s per cycle${proposal === minimumCycleSeconds ? ' (the minimum)' : ''}${several ? '' : ', unless you tapped late'}.`;
   element('accept-cycle-time').hidden = !pendingCalibration;
   element('batch-summary-dialog').querySelector('[value=dismiss]').textContent = pendingCalibration ? `Keep ${format(current)} s` : 'Close';
   const {used, ran} = lastCompletion;
@@ -4267,6 +4331,7 @@ function showBatchSummary(record, trigger) {
   }
   offerNextBatch();
   showPlanProgress();
+  showNextMaterials();
   element('batch-summary-dialog').showModal();
   summaryOpenedAt = Date.now();
   placeBatchSummary(trigger);
@@ -4394,6 +4459,18 @@ function offerNextBatch() {
   fresh.textContent = needsMaterials(index, crafts, max) ? 'New tool: show materials' : 'Start with new tool';
   same.textContent = !short ? 'Start next batch' : needsMaterials(index, crafts, current) ? `Use last ${format(current)}: show materials` :
     `Start with ${format(current)} durability left`;
+}
+
+// What the main button's batch takes, since Card only hides the ingredients once it runs.
+function showNextMaterials() {
+  const line = element('batch-summary-next');
+  const offered = [element('new-tool-next'), element('start-next')].filter(button => !button.hidden);
+  line.hidden = !document.body.classList.contains('compact') || offered.length !== 1;
+  if (line.hidden) return;
+  const {index} = lastCompletion;
+  const {current, max} = timing[recipes[index][0]];
+  const crafts = nextCrafts(index, offered[0].id === 'new-tool-next' ? max : current);
+  line.innerHTML = `<b>Next: ${craftCount(crafts)}</b> ${recipes[index][4].map(([item, count]) => `<span>${item} <b>${format(count * crafts)}</b></span>`).join(' ')}`;
 }
 
 function startNextBatch(newTool) {
@@ -4668,6 +4745,13 @@ document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || !alertSettings.open) return;
   alertSettings.open = false;
   alertSettings.querySelector('summary').focus();
+});
+
+// In Card only the tool's durability joins the open menu, so the card below keeps its size.
+const footerTool = document.querySelector('.footer-tool');
+alertSettings.addEventListener('toggle', () => {
+  if (alertSettings.open && document.body.classList.contains('compact')) alertSettings.querySelector('div').append(footerTool);
+  else if (alertSettings.contains(footerTool)) document.querySelector('.alarm-footer-inner').prepend(footerTool);
 });
 
 const alarmFooter = document.querySelector('.alarm-footer');
@@ -4980,6 +5064,7 @@ function setCompact(on) {
   }
   holdCompact();
   if (on) showInCompact(index);
+  else render();
   window.scrollTo(0, 0);
   return true;
 }
