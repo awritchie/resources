@@ -13,6 +13,8 @@ dialog{width:min(640px,calc(100% - 24px));max-height:90vh;background:var(--surfa
 /* A typical six-fish set should fit without horizontal scrolling. */
 @media(min-width:1051px){.layout{grid-template-columns:clamp(245px,22vw,310px) minmax(0,1fr)}}
 th,td{min-width:86px;padding-left:5px;padding-right:5px}th:first-child{min-width:120px;padding-left:12px}.price-cell{min-width:72px}.price-cell input{padding-left:5px;padding-right:22px}
+thead th[data-fish]{position:relative;padding-top:24px}.fish-remove{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:22px;height:21px;padding:0;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--muted);font-size:1.1rem;font-weight:500;line-height:1}.fish-remove:hover{background:#4a2927;border-color:#9e625d;color:#ffd5cd}.fish-remove:focus-visible{outline-offset:0}
+#sell-plan{display:grid;gap:10px}.sell-route{background:#202f25;border:1px solid #455b49;border-radius:10px;padding:10px;min-width:0}.sell-route.has-capped{border-color:#779b5a}.sell-route-header{display:grid;gap:3px;margin-bottom:9px}.sell-route-top{display:flex;justify-content:space-between;gap:6px;align-items:baseline;flex-wrap:wrap}.sell-route-server{font-size:1.06rem;font-weight:750;color:#f0f6eb;line-height:1.2;overflow-wrap:anywhere}.sell-route-count{font-size:.68rem;color:var(--muted);white-space:nowrap}.has-capped .sell-route-count{color:var(--green);font-weight:700}.sell-route-location{font-size:.84rem;font-weight:600;color:#d5e4d5;overflow-wrap:anywhere;line-height:1.25}.sell-route .plan-list{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}.sell-route .recommendation{padding:7px 8px;border-radius:6px;font-size:.8rem}.sell-route .rec-top{gap:5px;flex-wrap:nowrap}.sell-route .rec-bottom{margin-top:3px;font-size:.72rem;gap:4px}.sell-route .rec-status{font-weight:600}.sell-route .capped .rec-status{color:var(--green)}#sell-plan>.pending,#sell-plan>.route-note{margin:0;grid-column:1/-1}@media(min-width:561px) and (max-width:1050px){#sell-plan{grid-template-columns:repeat(auto-fit,minmax(215px,1fr));align-items:start}#sell-plan>.empty-plan{grid-column:1/-1}}
 .route-row{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);min-height:46px}.route-row:last-child{border-bottom:0}.route-row label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer}.route-row label input{flex:none;width:17px;height:17px}.route-name{overflow-wrap:anywhere;font-size:.86rem}.route-name small{display:block;font-size:.72rem}.route-bonus{display:flex;align-items:center;gap:4px;flex:none}.route-bonus input{width:75px;text-align:right;padding:5px 6px;font-variant-numeric:tabular-nums}.route-bonus button{font-size:.72rem;padding:5px 6px}.route-origins button{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;white-space:normal;padding:10px 12px}.route-origins button:hover,.route-origins button[aria-current=true]{background:#2c412e;color:var(--green)}.route-note{font-size:.81rem;color:var(--muted);margin-bottom:10px}.route-note.warning{color:var(--gold)}#route-dialog{width:min(690px,calc(100% - 24px))}#origin-button{text-align:left;white-space:normal;max-width:220px}#route-source{font-size:.73rem}[hidden]{display:none!important}
 </style>
 </head>
@@ -66,6 +68,7 @@ th,td{min-width:86px;padding-left:5px;padding-right:5px}th:first-child{min-width
 const DATA = JSON.parse(document.getElementById('tracker-data').textContent);
 const ROUTES = JSON.parse(document.getElementById('route-data').textContent);
 const STORAGE_KEY = 'bdo-fish-trading-v1';
+const PRICE_STORAGE_KEY = STORAGE_KEY+'-prices';
 const fishId = (name, grade) => JSON.stringify([name, grade]);
 const marketFish = DATA.fish.map(([name, grade, base]) => ({id: fishId(name, grade), name, grade, base}));
 const defaultFish = [['Barreleye','Prize'],['Blue Bat Star','Prize'],['Yellow Corvina','Prize'],['Grunt','Rare'],['Coelacanth','Rare'],['Tuna','Rare']].map(([name,grade]) => fishId(name,grade));
@@ -86,6 +89,10 @@ function autoBonus(origin,destination){
 }
 function distanceBonus(state,location){const value=state.bonusOverrides[bonusKey(state.origin,location)];return validBonus(value)?value:autoBonus(state.origin,location);}
 function validPrice(value) { return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 130; }
+function sanitizePrices(raw){
+  const prices={};if(raw&&typeof raw==='object'&&!Array.isArray(raw))for(const [key,value] of Object.entries(raw))try{const parts=JSON.parse(key);if(Array.isArray(parts)&&parts.length===3&&parts.every(p=>typeof p==='string'&&p.length)&&validPrice(value))prices[priceKey(...parts)]=value;}catch{}
+  return prices;
+}
 function parsePrice(value) {
   const raw=String(value).trim().replace(/%$/,'').trim();
   if (!raw) return null;
@@ -119,14 +126,26 @@ function sanitizeState(raw) {
   state.location=state.destinations.includes(raw.location)?raw.location:state.destinations[0]??'';
   if(raw.bonusOverrides&&typeof raw.bonusOverrides==='object')for(const [key,value] of Object.entries(raw.bonusOverrides))try{const [o,d]=JSON.parse(key);if(originSet.has(o)&&destinationSet.has(d)&&validBonus(value))state.bonusOverrides[bonusKey(o,d)]=value;}catch{}
   if(Number.isFinite(raw.startedAt)&&raw.startedAt>0) state.startedAt=raw.startedAt;
-  if(raw.prices&&typeof raw.prices==='object') for(const [key,value] of Object.entries(raw.prices)) {
-    try {const [l,s,f]=JSON.parse(key);if(destinationSet.has(l)&&serverSet.has(s)&&fishSet.has(f)&&validPrice(value))state.prices[priceKey(l,s,f)]=value;}catch{}
-  }
+  state.prices=sanitizePrices(raw.prices);
   return state;
 }
-let storageOK=true;
-let state;
-try {state=sanitizeState(JSON.parse(localStorage.getItem(STORAGE_KEY)));} catch {state=freshState();storageOK=false;}
+function readStoredObject(key){const raw=localStorage.getItem(key);if(raw===null)return null;const result=JSON.parse(raw);if(!result||typeof result!=='object'||Array.isArray(result))throw new Error('Invalid saved data');return result;}
+let settingsOK=true,pricesOK=true,state=freshState();
+try{state=sanitizeState(readStoredObject(STORAGE_KEY));}catch{settingsOK=false;}
+function priceSnapshot(){return {prices:state.prices,startedAt:state.startedAt};}
+function loadPriceSnapshot(record){state.prices=sanitizePrices(record.prices);if(Number.isFinite(record.startedAt)&&record.startedAt>0)state.startedAt=record.startedAt;}
+try{const saved=readStoredObject(PRICE_STORAGE_KEY);if(saved)loadPriceSnapshot(saved);else if(settingsOK)localStorage.setItem(PRICE_STORAGE_KEY,JSON.stringify(priceSnapshot()));else pricesOK=false;}catch{pricesOK=false;}
+const pendingPriceChanges=new Map();let pendingPriceClear=null;
+function applyPendingPrices(){if(pendingPriceClear!==null){state.prices={};state.startedAt=pendingPriceClear;}for(const [key,value] of pendingPriceChanges){if(value===null)delete state.prices[key];else state.prices[key]=value;}}
+function changePrices(changes,clear=false){
+  if(clear){pendingPriceChanges.clear();pendingPriceClear=Date.now();}
+  for(const [key,value] of changes)if(value===null||validPrice(value))pendingPriceChanges.set(key,value);
+  try{if(pendingPriceClear===null){const saved=readStoredObject(PRICE_STORAGE_KEY)??readStoredObject(STORAGE_KEY);if(saved)loadPriceSnapshot(saved);}applyPendingPrices();localStorage.setItem(PRICE_STORAGE_KEY,JSON.stringify(priceSnapshot()));pendingPriceChanges.clear();pendingPriceClear=null;pricesOK=true;
+    // Keep the legacy prices readable by cached versions without changing their settings.
+    try{const prior=readStoredObject(STORAGE_KEY)??{};localStorage.setItem(STORAGE_KEY,JSON.stringify({...prior,...priceSnapshot()}));}catch{}
+  }catch{applyPendingPrices();pricesOK=false;}
+  renderSessionMeta();
+}
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
 const allFish=()=>[...marketFish,...state.customFish];
@@ -137,12 +156,13 @@ const number=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
 const shortNumber=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
 const percentText=n=>`${n}%`;
 function save() {
-  try {localStorage.setItem(STORAGE_KEY,JSON.stringify(state));storageOK=true;}catch{storageOK=false;}
+  try {const saved=readStoredObject(PRICE_STORAGE_KEY);localStorage.setItem(STORAGE_KEY,JSON.stringify({...state,prices:saved?sanitizePrices(saved.prices):state.prices,startedAt:saved?.startedAt??state.startedAt}));settingsOK=true;}catch{settingsOK=false;}
   renderSessionMeta();
 }
 function renderSessionMeta() {
   const count=Object.keys(state.prices).length;
-  $('session-meta').textContent=storageOK ? `${count} recorded ${count===1?'price':'prices'} \u00b7 saved on this browser${count?' \u00b7 started '+new Date(state.startedAt).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''}` : 'Local storage is unavailable; changes will not survive a reload.';
+  const storageOK=settingsOK&&pricesOK;
+  $('session-meta').textContent=storageOK ? `${count} recorded ${count===1?'price':'prices'} \u00b7 saved on this browser${count?' \u00b7 started '+new Date(state.startedAt).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''}` : 'Local storage is unavailable; some changes may not survive a reload.';
   $('session-meta').classList.toggle('status-error',!storageOK);
 }
 function renderLocations() {
@@ -154,24 +174,26 @@ function renderLocations() {
   note.append(el('span','',`Distance bonus: ${bonus===null?'unknown':percentText(bonus)}${manual?' (manual)':''} \u00b7 bargain: \u00d7${levels[state.level].toFixed(3)}`));
   if(bonus===null){note.classList.add('status-error');const edit=el('button','secondary','Set distance bonus');edit.type='button';edit.addEventListener('click',()=>openRoutePicker('destinations',true));note.append(' ',edit);}else note.classList.remove('status-error');
 }
+function groupRecommendations(recs){
+  const groups=new Map();for(const rec of recs){const q=rec.quote;if(!q)continue;const key=JSON.stringify([q.server,q.location]);if(!groups.has(key))groups.set(key,{server:q.server,location:q.location,items:[],capped:0});const group=groups.get(key);group.items.push(rec);if(q.percent===130)group.capped++;}
+  return [...groups.values()].sort((a,b)=>b.capped-a.capped||b.items.length-a.items.length||a.server.localeCompare(b.server)||a.location.localeCompare(b.location)).map(group=>({...group,items:group.items.sort((a,b)=>Number(b.quote.percent===130)-Number(a.quote.percent===130))}));
+}
 function updatePlan() {
   const fish=selectedFish();
   const recs=fish.map(f=>({fish:f,quote:recommend(state,f)}));
-  const ready=recs.filter(r=>r.quote?.percent===130), best=recs.filter(r=>r.quote&&r.quote.percent!==130&&r.quote.silver!==null), unknown=recs.filter(r=>r.quote&&r.quote.percent!==130&&r.quote.silver===null), pending=recs.filter(r=>!r.quote);
+  const ready=recs.filter(r=>r.quote?.percent===130),pending=recs.filter(r=>!r.quote),groups=groupRecommendations(recs);
   $('plan-count').textContent=`${ready.length}/${fish.length} at 130%`;
   const panel=$('sell-plan');panel.replaceChildren();
-  function group(label,items,capped) {
-    if(!items.length)return;
-    const container=el('section','plan-group');container.append(el('h3',`plan-title${capped?' sell':''}`,label));const list=el('div','plan-list');
-    for(const {fish:f,quote:q} of items) {
-      const card=el('button',`recommendation${capped?' capped':''}`);card.type='button';card.title=q.silver===null?`${f.name}: set a distance bonus to estimate silver. Show recorded price.`:`${f.name}: ${number.format(Math.round(q.silver))} silver per fish. Show recorded price.`;
+  for(const group of groups){
+    const container=el('section',`sell-route${group.capped?' has-capped':''}`),heading=el('div','sell-route-header'),routeTop=el('div','sell-route-top');container.setAttribute('aria-label',`${group.server}, ${group.location}`);routeTop.append(el('h3','sell-route-server',group.server),el('span','sell-route-count',group.capped?`${group.capped}/${group.items.length} at 130%`:`${group.items.length} fish`));heading.append(routeTop,el('span','sell-route-location',group.location));container.append(heading);const list=el('div','plan-list');
+    for(const {fish:f,quote:q} of group.items) {
+      const capped=q.percent===130,card=el('button',`recommendation${capped?' capped':''}`);card.type='button';card.title=q.silver===null?`${f.name}: set a distance bonus to estimate silver. Show recorded price.`:`${f.name}: ${number.format(Math.round(q.silver))} silver per fish. Show recorded price.`;
       const top=el('span','rec-top');top.append(el('span',`rec-name ${f.grade.toLowerCase()}`,f.name+(allFish().filter(x=>x.name===f.name).length>1?` (${f.grade})`:'')),el('span','rec-price',percentText(q.percent)));
-      const bottom=el('span','rec-bottom');bottom.append(el('span','',q.location),el('span','rec-silver',q.silver===null?'Distance needed':shortNumber.format(q.silver)+' silver'));
-      card.append(top,el('span','rec-dest',q.server),bottom);card.addEventListener('click',()=>{if(state.location!==q.location){state.location=q.location;save();render();}const input=[...$('price-grid').querySelectorAll('input')].find(input=>input.dataset.server===q.server&&input.dataset.fish===q.fish);if(input){input.focus();input.select();}});list.append(card);
+      const bottom=el('span','rec-bottom');bottom.append(el('span','rec-status',capped?'Sell now':q.silver===null?'Highest %':'Best recorded'),el('span','rec-silver',q.silver===null?'Distance needed':shortNumber.format(q.silver)+' silver'));
+      card.append(top,bottom);card.addEventListener('click',()=>{if(state.location!==q.location){state.location=q.location;save();render();}const input=[...$('price-grid').querySelectorAll('input')].find(input=>input.dataset.server===q.server&&input.dataset.fish===q.fish);if(input){input.focus();input.select();}});list.append(card);
     }container.append(list);panel.append(container);
   }
-  group('Sell now \u00b7 130%',ready,true);group('Best recorded',best,false);group('Highest % (distance unknown)',unknown,false);
-  if(!ready.length&&!best.length&&!unknown.length) panel.append(el('div','empty-plan',fish.length&&state.servers.length&&state.destinations.length?'Enter a price to see where to sell.':'Choose fish, servers and selling locations to begin.'));
+  if(!groups.length) panel.append(el('div','empty-plan',fish.length&&state.servers.length&&state.destinations.length?'Enter a price to see where to sell.':'Choose fish, servers and selling locations to begin.'));
   const unknownDestinations=state.destinations.filter(l=>distanceBonus(state,l)===null);if(unknownDestinations.length)panel.append(el('p','route-note warning',`${unknownDestinations.length} selected ${unknownDestinations.length===1?'location has':'locations have'} no distance bonus. Non-130% estimates exclude unknown bonuses.`));
   if(pending.length)panel.append(el('p','pending',`${pending.length} fish still need prices.`));
   const winners=new Map(recs.filter(r=>r.quote).map(r=>[r.fish.id,r.quote]));
@@ -180,20 +202,22 @@ function updatePlan() {
   const recorded=state.servers.reduce((n,s)=>n+fish.filter(f=>validPrice(state.prices[priceKey(state.location,s,f.id)])).length,0);
   $('entry-count').textContent=`${recorded}/${state.servers.length*fish.length} entered`;
 }
+function refreshGridPrices(){for(const input of $('price-grid').querySelectorAll('input[data-fish]'))if(input!==document.activeElement)input.value=state.prices[priceKey(state.location,input.dataset.server,input.dataset.fish)]??'';}
+function removeSelectedFish(id){state.fish=state.fish.filter(f=>f!==id);save();renderGrid();updatePlan();}
 function renderGrid() {
   const fish=selectedFish(),wrapper=$('price-grid');wrapper.replaceChildren();
   $('choose-fish').textContent=`Fish (${fish.length})`;$('choose-servers').textContent=`Servers (${state.servers.length})`;
   if(!fish.length||!state.servers.length||!state.location){wrapper.append(el('div','no-grid','Select at least one fish, server and selling location to record prices.'));return;}
   const table=el('table'),head=el('thead'),header=el('tr');header.append(el('th','','Server'));
-  for(const f of fish){const th=el('th');th.scope='col';th.dataset.fish=f.id;th.title=`${f.name} (${f.grade}) \u00b7 base ${number.format(f.base)} silver`;th.append(el('span',f.grade.toLowerCase(),f.name+(allFish().filter(x=>x.name===f.name).length>1?` (${f.grade})`:'')),el('span','fish-price',shortNumber.format(f.base)+' base'));header.append(th);}
+  for(const f of fish){const th=el('th');th.scope='col';th.dataset.fish=f.id;th.title=`${f.name} (${f.grade}) \u00b7 base ${number.format(f.base)} silver`;const remove=el('button','fish-remove','\u00d7');remove.type='button';remove.title=`Remove ${f.name} from the grid (keep recorded prices)`;remove.setAttribute('aria-label',`Remove ${f.name} (${f.grade}) from the grid`);remove.addEventListener('click',event=>{const index=fish.indexOf(f);removeSelectedFish(f.id);if(event.detail===0){const buttons=wrapper.querySelectorAll('.fish-remove');(buttons[Math.min(index,buttons.length-1)]??$('choose-fish')).focus();}});th.append(remove,el('span',f.grade.toLowerCase(),f.name+(allFish().filter(x=>x.name===f.name).length>1?` (${f.grade})`:'')),el('span','fish-price',shortNumber.format(f.base)+' base'));header.append(th);}
   head.append(header);table.append(head);const tbody=el('tbody');
   for(const server of state.servers) {
     const row=el('tr'),th=el('th','',server);th.scope='row';row.append(th);
     for(const f of fish){const cell=el('td'),box=el('div','price-cell'),input=el('input');const key=priceKey(state.location,server,f.id);input.type='text';input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;input.placeholder='\u2014';input.value=state.prices[key]??'';input.dataset.server=server;input.dataset.fish=f.id;input.setAttribute('aria-label',`${server}, ${f.name} (${f.grade}) price percent`);input.addEventListener('focus',()=>input.select());
-      input.addEventListener('input',()=>{const value=parsePrice(input.value);if(value===undefined){box.classList.add('invalid');input.setAttribute('aria-invalid','true');input.title='Enter a percentage greater than 0 and no more than 130.';return;}box.classList.remove('invalid');input.removeAttribute('aria-invalid');input.title='';const old=state.prices[key];if(value===null)delete state.prices[key];else state.prices[key]=value;save();updatePlan();if(value===130&&old!==130)$('announce').textContent=`Sell ${f.name} now at ${server}, ${state.location}, 130 percent.`;});
+      input.addEventListener('input',()=>{const value=parsePrice(input.value);if(value===undefined){box.classList.add('invalid');input.setAttribute('aria-invalid','true');input.title='Enter a percentage greater than 0 and no more than 130.';return;}box.classList.remove('invalid');input.removeAttribute('aria-invalid');input.title='';const old=state.prices[key];changePrices([[key,value]]);refreshGridPrices();updatePlan();if(value===130&&old!==130)$('announce').textContent=`Sell ${f.name} now at ${server}, ${state.location}, 130 percent.`;});
       input.addEventListener('blur',()=>{input.value=state.prices[key]??'';box.classList.remove('invalid');input.removeAttribute('aria-invalid');input.title='';});
       input.addEventListener('keydown',event=>{const inputs=[...wrapper.querySelectorAll('input')];const index=inputs.indexOf(input);let next;if(event.key==='Enter')next=index+(event.shiftKey?-1:1);else if(event.key==='ArrowDown')next=index+fish.length;else if(event.key==='ArrowUp')next=index-fish.length;else return;event.preventDefault();if(input.getAttribute('aria-invalid')==='true')return;inputs[next]?.focus();});
-      input.addEventListener('paste',event=>{const raw=event.clipboardData?.getData('text');if(!raw||!/[\t\n]/.test(raw))return;event.preventDefault();const rows=raw.trim().split(/\r?\n/).map(s=>s.split('\t'));const rowIndex=state.servers.indexOf(server),colIndex=fish.findIndex(x=>x.id===f.id);for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){const s=state.servers[rowIndex+r],item=fish[colIndex+c],value=parsePrice(rows[r][c]);if(!s||!item||value===undefined)continue;const k=priceKey(state.location,s,item.id);if(value===null)delete state.prices[k];else state.prices[k]=value;}save();renderGrid();updatePlan();const next=[...wrapper.querySelectorAll('input')].find(x=>x.dataset.server===server&&x.dataset.fish===f.id);next?.focus();});box.append(input);cell.append(box);row.append(cell);
+      input.addEventListener('paste',event=>{const raw=event.clipboardData?.getData('text');if(!raw||!/[\t\n]/.test(raw))return;event.preventDefault();const rows=raw.trim().split(/\r?\n/).map(s=>s.split('\t'));const rowIndex=state.servers.indexOf(server),colIndex=fish.findIndex(x=>x.id===f.id),changes=[];for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){const s=state.servers[rowIndex+r],item=fish[colIndex+c],value=parsePrice(rows[r][c]);if(!s||!item||value===undefined)continue;changes.push([priceKey(state.location,s,item.id),value]);}changePrices(changes);renderGrid();updatePlan();const next=[...wrapper.querySelectorAll('input')].find(x=>x.dataset.server===server&&x.dataset.fish===f.id);next?.focus();});box.append(input);cell.append(box);row.append(cell);
     }tbody.append(row);
   }table.append(tbody);wrapper.append(table);
 }
@@ -243,9 +267,10 @@ for(const [name,multiplier] of DATA.levels){const option=el('option','',name);op
 $('level').addEventListener('change',()=>{state.level=$('level').value;save();renderLocations();updatePlan();});
 $('choose-fish').addEventListener('click',()=>openPicker('fish'));$('choose-servers').addEventListener('click',()=>openPicker('servers'));$('picker-close').addEventListener('click',()=>$('picker').close());$('picker-done').addEventListener('click',()=>$('picker').close());$('picker-search').addEventListener('input',updatePicker);$('picker-selected').addEventListener('change',updatePicker);$('picker-clear').addEventListener('click',()=>setSelection([]));$('select-all').addEventListener('click',()=>setSelection(pickerChoices().map(x=>x.id)));
 $('custom-form').addEventListener('submit',event=>{event.preventDefault();const name=$('custom-name').value.trim();if(!name)return;const existing=pickerChoices().find(x=>x.name.toLowerCase()===name.toLowerCase());if(existing){$('picker-error').textContent='That name already exists; search for it above.';return;}if(pickerMode==='fish'){const base=Number($('custom-price').value);if(!Number.isSafeInteger(base)||base<=0||base>1e12){$('picker-error').textContent='Enter a positive whole-number base silver price.';return;}const f={id:fishId(name,'Custom'),name,grade:'Custom',base};state.customFish.push(f);state.fish.push(f.id);}else{state.customServers.push(name);state.servers.push(name);}$('custom-name').value='';$('custom-price').value='';$('picker-error').textContent='';$('picker-search').value='';save();render();updatePicker();});
-$('new-session').addEventListener('click',()=>$('reset-dialog').showModal());$('reset-cancel').addEventListener('click',()=>$('reset-dialog').close());$('reset-confirm').addEventListener('click',()=>{state.prices={};state.startedAt=Date.now();save();render();$('reset-dialog').close();});
+$('new-session').addEventListener('click',()=>$('reset-dialog').showModal());$('reset-cancel').addEventListener('click',()=>$('reset-dialog').close());$('reset-confirm').addEventListener('click',()=>{changePrices([],true);render();$('reset-dialog').close();});
 for(const dialog of [$('picker'),$('route-dialog'),$('reset-dialog')])dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
-save();render();
+window.addEventListener('storage',event=>{if(event.key===PRICE_STORAGE_KEY&&event.newValue!==null)try{const saved=JSON.parse(event.newValue);if(!saved||typeof saved!=='object')return;loadPriceSnapshot(saved);applyPendingPrices();refreshGridPrices();updatePlan();renderSessionMeta();}catch{}});
+render();
 </script>
 </body>
 </html>
