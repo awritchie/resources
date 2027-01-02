@@ -757,13 +757,15 @@ body.compact .alert-controls .footer-tool label{display:inline}
 body.compact .alert-controls summary{font-size:1.3rem}
 body.compact .alert-controls[open] summary{color:#111916;background:#c7efa0;border-color:#c7efa0}
 /* Undo reset takes the delay button's place beside Start for its few seconds, so nothing else moves. */
-body.compact .card-actions .card-timer .undo-reset{order:0;flex:1 0 64px;min-height:44px;margin:0;padding:2px 6px;color:#ffe29e;background:transparent;border:1px solid #ffd27a;line-height:1.15}
+body.compact .card-actions .card-timer .undo-reset{order:0;flex:1 0 64px;align-self:stretch;min-height:0;margin:0;padding:2px 6px;color:#ffe29e;background:transparent;border:1px solid #ffd27a;line-height:1.15}
 body.compact article:has(.undo-reset:not([hidden])) .card-actions [data-timer=delay]{display:none}
+/* The last minute shows on the clock as well as the border. */
+body.compact .timer-running:is(.timer-soon,.timer-near):not(.timer-finished) .card-timer output{color:#ffb35c}
 /* Undo stands apart from the choice of cycle time. */
 body.compact #batch-summary-undo{margin-right:auto}
-#batch-summary-next{color:#bdcbbf}
-#batch-summary-next span{display:inline-block;margin-right:.5em}
-#batch-summary-next>b{margin-right:.4em}
+#batch-summary-next:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 24px;color:#bdcbbf}
+#batch-summary-next>b{grid-column:1/-1}
+#batch-summary-next span{display:flex;justify-content:space-between;gap:8px;min-width:0}
 #batch-summary-next b{color:#e8eee8}
 @media(pointer:coarse){body.compact .batch-summary-actions>button{min-height:44px}}
 /* The count and its goal stay on one line, with the name below. */
@@ -791,6 +793,8 @@ body.compact #batch-summary-undo{margin-right:auto}
 }
 @media(pointer:fine) and (max-width:549px) and (min-height:501px){
   body.compact .max-button{min-height:38px}
+  body.compact.tool-worn article:not(.batch-active) .limits{display:none}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .card-actions{row-gap:10px;align-content:space-between}
   body.compact article:not(.batch-active):not(:has(tbody tr:nth-child(5))) td{padding-block:2px}
   body.compact article:not(.batch-active):not(:has(tbody tr:nth-child(5))) td input.session-quantity{box-sizing:border-box;height:33px;min-height:0}
   /* Up to four ingredients leave room for larger numbers and a larger clock. */
@@ -4318,7 +4322,8 @@ function showBatchSummary(record, trigger) {
   element('batch-summary-proposed').textContent = tooShort ? 'No cycle time suggested: this was too short for the whole batch.' :
     matched ? `${several ? several + ' match' : 'Matches'} your ${format(record.cycleTime)} s per cycle.` :
     unchanged ? `Cycle time stays at ${format(proposal)} s${proposal === minimumCycleSeconds ? ', the minimum' : ''}.` :
-    `${several ? several + ' suggest' : 'Took'} ${format(proposal)} s per cycle${proposal === minimumCycleSeconds ? ' (the minimum)' : ''}${several ? '' : ', unless you tapped late'}.`;
+    !several ? `Cycle time: keep ${format(current)} s or use ${format(proposal)} s${proposal === minimumCycleSeconds ? ' (the minimum)' : ''}?` :
+    `${several} suggest ${format(proposal)} s per cycle${proposal === minimumCycleSeconds ? ' (the minimum)' : ''}.`;
   element('accept-cycle-time').hidden = !pendingCalibration;
   element('batch-summary-dialog').querySelector('[value=dismiss]').textContent = pendingCalibration ? `Keep ${format(current)} s` : 'Close';
   const {used, ran} = lastCompletion;
@@ -4470,7 +4475,7 @@ function showNextMaterials() {
   const {index} = lastCompletion;
   const {current, max} = timing[recipes[index][0]];
   const crafts = nextCrafts(index, offered[0].id === 'new-tool-next' ? max : current);
-  line.innerHTML = `<b>Next: ${craftCount(crafts)}</b> ${recipes[index][4].map(([item, count]) => `<span>${item} <b>${format(count * crafts)}</b></span>`).join(' ')}`;
+  line.innerHTML = `<b>Next: ${craftCount(crafts)}</b>${recipes[index][4].map(([item, count]) => `<span>${item} <b>${format(count * crafts)}</b></span>`).join('')}`;
 }
 
 function startNextBatch(newTool) {
