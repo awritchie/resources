@@ -208,6 +208,13 @@ body{padding-bottom:calc(var(--alarm-footer-height, 48px) + 12px)}
 .durability-refresh{display:inline-grid;place-items:center;box-sizing:border-box;width:27px;height:27px;flex:0 0 27px;padding:0}
 .durability-refresh svg{width:15px;height:15px}
 /* A worn-out tool puts New tool where Start will be. Durability can still be typed under the gear. */
+.next-steps{display:contents}
+/* In Card only the summary rests on the bottom of the card, so the next step is where Batch completed was. */
+body.compact .next-steps{display:flex;flex:1 0 100%;gap:6px}
+body.compact .next-steps:not(:has(button:not([hidden]))){display:none}
+body.compact #batch-summary-dialog{max-width:none;max-height:calc(100dvh - 16px);overflow:auto}
+body.compact #batch-summary-dialog::after{display:none}
+body.compact .batch-summary-actions .next-batch{flex:1 1 0;min-height:60px;font-size:1.15rem}
 .card-new-tool{display:none}
 body.compact.tool-worn article:not(.batch-active) .card-actions .timer-icon{display:none}
 body.compact.tool-worn article:not(.batch-active) .card-new-tool{display:inline-flex;flex:1 1 150px;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#111916;background:#bfe58d;border-color:#bfe58d;font-size:1.1rem;font-weight:700}
@@ -745,9 +752,11 @@ body.compact .batch-active:not(.timer-running,.timer-finished) .finish-time{colo
 <p id="batch-summary-stopped" hidden></p>
 <p id="batch-summary-plan" hidden></p>
 <form method="dialog" class="batch-summary-actions">
+<div class="next-steps">
 <button id="new-tool-next" class="next-batch" type="button" hidden>Start with new tool</button>
 <button id="start-next" class="next-batch" type="button" hidden></button>
 <button id="load-next" class="next-batch" type="button" hidden></button>
+</div>
 <button id="batch-summary-undo" type="button">Undo</button>
 <button value="dismiss" autofocus>Keep current time</button>
 <button id="accept-cycle-time" type="button">Accept cycle time</button>
@@ -3422,6 +3431,27 @@ let summaryTrigger = null;
 function placeBatchSummary(trigger) {
   summaryTrigger = trigger;
   const dialog = element('batch-summary-dialog');
+  const compact = document.body.classList.contains('compact');
+  const actions = dialog.querySelector('.batch-summary-actions');
+  const nextSteps = actions.querySelector('.next-steps');
+  // The next step comes last in Card only, in tab order too.
+  if (compact) actions.append(nextSteps);
+  else actions.prepend(nextSteps);
+  // Batch completed hides itself in Card only, so measure the row it was in.
+  const row = compact && document.querySelector('.compact-shown .card-actions');
+  if (row) {
+    const card = row.closest('article').getBoundingClientRect();
+    dialog.style.width = Math.min(580, card.width, window.innerWidth - 20) + 'px';
+    const {width, height} = dialog.getBoundingClientRect();
+    const bottom = Math.min(row.getBoundingClientRect().bottom + 6, window.innerHeight - 8);
+    dialog.style.left = clamp(card.left + card.width / 2 - width / 2, 10, Math.max(10, window.innerWidth - width - 10)) + 'px';
+    dialog.style.top = 'auto';
+    // Held by its bottom edge, so the buttons stay put when a line above them goes.
+    dialog.style.bottom = Math.max(8, Math.min(window.innerHeight - bottom, window.innerHeight - height - 8)) + 'px';
+    return;
+  }
+  dialog.style.width = '';
+  dialog.style.bottom = 'auto';
   const anchor = trigger.getBoundingClientRect();
   const {width, height} = dialog.getBoundingClientRect();
   const center = anchor.left + anchor.width / 2;
