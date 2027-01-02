@@ -231,7 +231,7 @@ body.compact.tool-worn article:not(.batch-active) .card-timer{flex:1 1 100%}
 .recipe-title-button:hover:enabled{text-decoration:underline;text-underline-offset:3px}
 .cards article.timer-running{border-color:#bfe58d;box-shadow:0 0 14px rgba(191,229,141,.53)}
 /* The heads-up before the end: an amber edge, for when the sound is off. */
-.cards article.timer-soon{border-color:#ffe29e;box-shadow:0 0 14px rgba(255,226,158,.6)}
+.cards article:is(.timer-soon,.timer-near){border-color:#ffe29e;box-shadow:0 0 14px rgba(255,226,158,.6)}
 /* Finished: the whole card turns amber, readable across a desk with the sound off. It flashes for a minute, then stays amber. The timer's own refresh sets flash-dim every other second: a CSS animation, even in hard steps, keeps the browser working at every frame. */
 .cards article.timer-finished{background:#5c4508;border-color:#ffe29e;box-shadow:0 0 21px rgba(255,226,158,.6)}
 html:has(body.compact .timer-finished){background:#5c4508}
@@ -283,7 +283,10 @@ body.compact.bowl-mode .timer-finished .bowl-strip{display:none}
 .bowl-words [aria-invalid=true]{border-color:#ff8f70}
 [data-bowl=alchemy] .bowl-words input{color:#9fd4ff}
 .bowl-words b{font-weight:inherit}
-.bowl-luck{grid-area:2/1;overflow:hidden;color:#bdcbbf;font-size:.85rem;text-overflow:ellipsis;white-space:nowrap}
+.bowl-luck{grid-area:2/1;color:#bdcbbf;font-size:.85rem;text-wrap:balance}
+.bowl-luck span{white-space:nowrap}
+/* Undo needs the room for a few seconds. */
+.bowl-words:has([data-bowl-undo]:not([hidden])) .bowl-luck span:not(:last-child){display:none}
 .bowl-strip button{flex:none;min-height:40px}
 .bowl-strip .bowl-add{min-width:52px;color:#111916;background:#ffd27a;border-color:#ffd27a;font-size:1.1rem;font-weight:700}
 [data-bowl=alchemy] .bowl-add{background:#9fd4ff;border-color:#9fd4ff}
@@ -2206,7 +2209,10 @@ function refreshTimers() {
     const locked = lockedRecipeIndex();
     const selected = locked === -1 ? selectedBySkill[activeSkill] === recipeNames[index] : locked === index;
     card.classList.toggle('timer-running', running || (footerTimer === index && timer.expiredAt !== null));
-    card.classList.toggle('timer-soon', running && timer.endsAt - now <= headsUpTime());
+    // With the bowl on the card there is no room for the ingredients too, so the big clock stays to the end.
+    const near = running && timer.endsAt - now <= headsUpTime();
+    card.classList.toggle('timer-soon', near && !bowlMode);
+    card.classList.toggle('timer-near', near && bowlMode);
     card.classList.toggle('timer-finished', footerTimer === index && timer.expiredAt !== null);
     card.classList.toggle('recipe-selected', selected);
     card.classList.toggle('batch-active', locked === index);
@@ -2283,6 +2289,7 @@ function refreshTimers() {
   refreshSoundNotice(now);
   syncScreenLock(now);
   syncCompact();
+  if (petShow && petShow.scene !== petScene()) stopPetShow();
 }
 
 // The page shows nothing that matters between two seconds of the clock, and it stays open for hours on a phone.
@@ -2745,6 +2752,15 @@ function bowlLuck(skill) {
   }
   return Math.min(1, share + Math.exp(term) / 2);
 }
+// Batches like the one on the card until the bowl is full, at the reported rate.
+function bowlBatchesText(skill, index) {
+  const {have} = bowl[skill];
+  const timer = batchTimers[index];
+  const crafts = timer?.batchCrafts ?? timer?.estimatedCrafts;
+  if (have === undefined || have >= bowlNeeds || !(crafts > 0) || recipes[index][0] !== skill) return '';
+  const left = Math.ceil((bowlNeeds - have) * bowlCraftsPerDrop[skill] / crafts);
+  return `~${format(left)} ${left === 1 ? 'batch' : 'batches'} left`;
+}
 function bowlLuckText(skill) {
   const {have} = bowl[skill];
   if (have >= bowlNeeds) return 'All collected!';
@@ -2818,7 +2834,12 @@ function renderBowlCards() {
     const field = strip.querySelector('input');
     if (document.activeElement !== field && !bowlErrors[skill]) field.value = have === undefined ? '' : format(have);
     field.setAttribute('aria-invalid', String(Boolean(bowlErrors[skill])));
-    setText(strip.querySelector('.bowl-luck'), bowlErrors[skill] ? 'Whole numbers only' : bowlLuckText(skill));
+    const luck = strip.querySelector('.bowl-luck');
+    const batches = bowlErrors[skill] ? '' : bowlBatchesText(skill, shown);
+    const words = bowlErrors[skill] ? 'Whole numbers only' : bowlLuckText(skill);
+    const line = batches ? batches + ' · ' + words.charAt(0).toLowerCase() + words.slice(1) : words;
+    // Each half stays in one piece when a narrow card needs two lines.
+    if (luck.textContent !== line) luck.innerHTML = batches ? `<span>${batches} ·</span> <span>${line.slice(batches.length + 3)}</span>` : `<span>${words}</span>`;
     // Any drop shows, and the bowl is heaped only once it is full.
     const fill = have ? Math.max(0.16, Math.min(1, have / bowlNeeds)) : 0;
     strip.querySelector('.bowl-gems').style.transform = `translateY(${Math.round((1 - fill) * 210) / 10}px)`;
@@ -2876,6 +2897,9 @@ let petWait = null;
 let petShow = null;
 let petCheered = false;
 
+// A trick is measured for the card as it stands, so it ends when the card changes under it.
+const petScene = () => [document.body.classList.contains('compact'), document.querySelector('.bowl-here')?.className.replace(/recipe-selected|timer-near/g, '').trim(),
+  document.querySelector('.bowl-here')?.id, document.querySelector('.alert-controls').open].join();
 function stopPetShow() {
   const show = petShow;
   petShow = null;
@@ -2908,7 +2932,7 @@ function startPetShow() {
   stage.style.cssText = `left:${area.left}px;top:${top}px;width:${area.width}px;height:${Math.max(0, bottom - top)}px`;
   document.body.append(stage);
   strip.classList.add('pet-away');
-  const show = petShow = {stage, borrowed: [], skill: strip.dataset.bowl};
+  const show = petShow = {stage, borrowed: [], skill: strip.dataset.bowl, scene: petScene()};
   const gone = () => {
     if (petShow !== show) throw new DOMException('The trick was cut short', 'AbortError');
   };
@@ -3247,6 +3271,7 @@ function syncPet() {
 }
 setInterval(syncPet, 1000);
 document.addEventListener('visibilitychange', syncPet);
+document.querySelector('.alert-controls').addEventListener('toggle', stopPetShow);
 for (const moved of ['resize', 'scroll']) window.addEventListener(moved, stopPetShow, {passive: true});
 // A tap on the pet asks for a trick right away.
 element('cards').addEventListener('click', event => {
