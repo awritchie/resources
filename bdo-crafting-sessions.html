@@ -691,11 +691,65 @@ body.compact .batch-active:not(.timer-running,.timer-finished) .finish-time{colo
 .alert-controls>div,#compact-bar .alert-controls>div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.15fr);gap:6px 10px;width:min(var(--alert-width,460px),calc(100vw - 24px));max-width:100vw}
 #compact-bar .alert-controls>div{width:min(var(--alert-width,460px),calc(100vw - 16px))}
 .alert-controls>div>:is(select,input,button){width:100%;min-width:0}
-.alert-controls>div>:is(#alert-sound,label:has(#start-delay)){grid-column:1/3}
-.alert-controls>div>label:has(#alert-early){display:flex;align-items:center;gap:6px}
+.alert-controls>div>:is(label:has(#alert-sound),label:has(#start-delay)){grid-column:1/3}
+.alert-controls>div>:is(label:has(#alert-early),.alert-field){display:flex;align-items:center;gap:6px}
+.alert-field>:is(select,input){flex:1;width:auto;min-width:0}
 .alert-controls #alert-early{flex:1;min-width:0}
 .alert-controls>div>:is(#keep-screen-on-label,#pet-tricks-label,.shortcuts-label){grid-column:1/-1}
 @media(pointer:coarse){.alert-controls{--alert-width:600px}#compact-bar .alert-controls>div{left:0;margin-inline:auto}}
+/* Card only has room for a word beside each timer icon. */
+.timer-word{display:none}
+body.compact .card-actions .timer-icon{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:1rem;white-space:nowrap}
+body.compact .timer-word{display:inline}
+body.compact .card-actions .timer-icon[data-timer=start]{font-size:1.15rem}
+body.compact article.timer-finished .card-actions .timer-icon,body.compact article:not(.batch-active) .card-actions :is([data-timer=pause],[data-timer=reset]),body.compact.tool-worn article:not(.batch-active) .card-actions .timer-icon,body.compact .batch-active [data-timer]:disabled,body.compact .batch-active [data-timer=delay]{display:none}
+/* Pause takes the spot where Start was, and Reset the far side, so a second tap does no harm. */
+body.compact .batch-active:not(.timer-soon,.timer-finished) .card-timer{display:contents}
+body.compact .batch-active:not(.timer-soon,.timer-finished) .card-actions{flex-flow:row wrap}
+body.compact .batch-active:not(.timer-soon,.timer-finished) .card-actions>button[data-done]{order:3}
+body.compact .batch-active [data-timer=reset]{order:1}
+body.compact .batch-active :is([data-timer=pause],[data-timer=start]){order:2}
+@media(min-width:550px) and (max-height:540px){
+  body.compact .batch-active:not(.timer-soon,.timer-finished) [data-timer=reset]{flex:0 0 100px}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) :is([data-timer=pause],[data-timer=start]){flex:0 0 164px}
+  /* The ingredients share the height of the column beside them. */
+  body.compact article:is(:not(.batch-active),.timer-finished) table:not(:has(tbody tr:nth-child(5))){align-self:stretch;height:100%}
+  body.compact .card-header{align-self:stretch}
+  body.compact .card-header .max-button{height:100%}
+}
+@media(max-width:549px),(pointer:fine) and (max-width:620px) and (min-height:541px){
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .card-actions>button[data-done]{order:1;flex:1 0 100%}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) [data-timer=reset]{order:2;flex:1 0 0}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) :is([data-timer=pause],[data-timer=start]){order:3;flex:1.3 0 0}
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .card-actions>button{align-self:center}
+  body.compact article:not(.batch-active) .card-timer{flex:1 1 100%}
+  body.compact article:not(.batch-active) .card-timer .timer-icon[data-timer=delay]{flex:1 0 64px;padding-inline:4px}
+  .bowl-words:has([data-bowl-undo]:not([hidden])) .bowl-luck span{white-space:normal}
+  body.compact article td{padding-right:0}
+  /* Four ingredients, the bowl and the time all fit at the finish. A longer list takes the bowl's place. */
+  body.compact.bowl-mode article.timer-finished:has(tbody tr:nth-child(5)) .bowl-strip{display:none}
+  body.compact.bowl-mode article.timer-finished:not(:has(tbody tr:nth-child(5))) td input.session-quantity{min-height:28px}
+  body.compact.bowl-mode article.timer-finished:not(:has(tbody tr:nth-child(5))) .card-timer output{font-size:calc(var(--clock-fit,1)*min(24cqi,11vh))}
+  body.compact.bowl-mode article.timer-finished .card-actions{padding-top:4px}
+  body.compact.bowl-mode article:not(.batch-active):not(:has(tbody tr:nth-child(5))) td{padding-block:4px}
+}
+@media(pointer:fine) and (max-width:620px){
+  body.compact #compact-bar .alert-controls,body.compact #compact-bar .alert-controls summary{block-size:34px;height:34px}
+  body.compact #compact-bar .alert-controls summary{width:34px}
+  #compact-bar .alert-controls>div{right:8px}
+}
+/* A worn-out tool says so where the time would be, and the empty amounts step back. */
+body.compact.tool-worn article:not(.batch-active) .card-timer output{display:none}
+body.compact.tool-worn article:not(.batch-active) .finish-time{flex:1 0 100%;color:#ffad89;font-size:1.5rem;font-weight:700}
+body.compact.tool-worn article:not(.batch-active) :is(.count input,.session-quantity){color:#8fa095}
+body.compact.tool-worn #footer-durability-warning{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body.compact:has(#batch-summary-dialog[open]) .alarm-footer{visibility:hidden}
+/* The summary's main step stands apart from the small choices. */
+body.compact .next-steps{margin-top:8px}
+body.compact .batch-summary-actions>button{min-height:36px}
+/* A drop can come with the last craft, so the count stays until the batch is completed. */
+body.compact.bowl-mode .timer-finished .bowl-strip{display:flex}
+body.compact.bowl-mode article.timer-finished .card-actions [data-done]{min-height:60px}
 </style>
 <main>
 <div id="compact-bar"><select id="compact-recipe" aria-label="Recipe shown"></select><button type="button" id="compact-off">Full view</button><h2 id="compact-title"></h2></div>
@@ -853,9 +907,9 @@ body.compact .batch-active:not(.timer-running,.timer-finished) .finish-time{colo
 <details class="alert-controls">
 <summary title="Alert settings" aria-label="Alert settings">⚙&#xFE0E;</summary>
 <div>
-<select id="alert-sound" title="Alert sound" aria-label="Alert sound"><option value="beeps">Three beeps</option><option value="tone">Long beep</option><option value="visual">Visual only</option></select>
-<select id="alert-repeat" title="Alarm repeat" aria-label="Alarm repeat"><option value="once">Play once</option><option value="repeat">Repeat</option></select>
-<input id="alert-volume" type="range" min="0" max="100" step="1" value="100" title="Alarm volume" aria-label="Alarm volume">
+<label class="alert-field">Sound <select id="alert-sound" title="Alert sound" aria-label="Alert sound"><option value="beeps">Three beeps</option><option value="tone">Long beep</option><option value="visual">Visual only</option></select></label>
+<label class="alert-field">Alarm <select id="alert-repeat" title="Alarm repeat" aria-label="Alarm repeat"><option value="once">Play once</option><option value="repeat">Repeat</option></select></label>
+<label class="alert-field">Volume <input id="alert-volume" type="range" min="0" max="100" step="1" value="100" title="Alarm volume" aria-label="Alarm volume"></label>
 <output id="alert-volume-value" for="alert-volume"></output>
 <button type="button" id="alert-test">Test sound</button>
 <label title="Delayed start countdown (1–10 seconds)">Start delay <input id="start-delay" type="number" min="1" max="10" step="1" value="5" aria-label="Start delay in seconds"> s</label>
@@ -2044,6 +2098,7 @@ function finishNote(timer, now) {
   if (timer.expiredAt !== null) return alarmRepeating() ? 'Tap to stop alarm' : 'Finished at ' + clockTime.format(timer.expiredAt);
   if (timer.endsAt !== null) return 'Done at ' + clockTime.format(timer.endsAt);
   if (timer.remaining !== null) return 'Paused';
+  if (timing[recipes[batchTimers.indexOf(timer)][0]].current === 0) return 'Tool worn out';
   return timer.estimate > 0 ? 'Done by ' + clockTime.format(now + timer.estimate) : '';
 }
 
@@ -2244,12 +2299,14 @@ function refreshTimers() {
     const start = element('timer-start-' + index);
     start.title = timer.remaining > 0 && !running ? 'Resume' : 'Start';
     start.setAttribute('aria-label', start.title);
+    setText(start.querySelector('.timer-word'), start.title);
     const blocked = timerBlockReason(index);
     if (blocked) start.title = blocked;
     start.disabled = !canStartTimer(index);
     const delayButton = element('timer-delay-' + index);
     delayButton.disabled = start.disabled;
     delayButton.title = delayLabel;
+    setText(delayButton.querySelector('.timer-word'), delay + ' s');
     delayButton.setAttribute('aria-label', delayLabel);
     element('timer-pause-' + index).disabled = !running;
     element('timer-reset-' + index).disabled = !running && timer.remaining === null;
@@ -2426,10 +2483,10 @@ function renderCards() {
       <footer class="card-actions">
         <div class="card-timer" role="group" aria-label="${name} batch timer">
           <output id="timer-${index}" aria-label="Time remaining" aria-live="off"></output><span class="finish-time" id="finish-${index}"></span><button type="button" class="undo-reset" id="undo-reset-${index}" data-undo-reset hidden>Undo reset</button><span class="batch-left" id="left-${index}"></span>
-          <button type="button" id="timer-delay-${index}" class="timer-icon" data-timer="delay" data-recipe="${index}" title="Delayed start (5 seconds)" aria-label="Delayed start (5 seconds)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <button type="button" id="timer-start-${index}" class="timer-icon" data-timer="start" data-recipe="${index}" title="Start" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg></button>
-          <button type="button" id="timer-pause-${index}" class="timer-icon" data-timer="pause" data-recipe="${index}" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
-          <button type="button" id="timer-reset-${index}" class="timer-icon" data-timer="reset" data-recipe="${index}" title="Reset" aria-label="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg></button>
+          <button type="button" id="timer-delay-${index}" class="timer-icon" data-timer="delay" data-recipe="${index}" title="Delayed start (5 seconds)" aria-label="Delayed start (5 seconds)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="timer-word" aria-hidden="true"></span></button>
+          <button type="button" id="timer-start-${index}" class="timer-icon" data-timer="start" data-recipe="${index}" title="Start" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l15-9z"/></svg><span class="timer-word" aria-hidden="true">Start</span></button>
+          <button type="button" id="timer-pause-${index}" class="timer-icon" data-timer="pause" data-recipe="${index}" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg><span class="timer-word" aria-hidden="true">Pause</span></button>
+          <button type="button" id="timer-reset-${index}" class="timer-icon" data-timer="reset" data-recipe="${index}" title="Reset" aria-label="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg><span class="timer-word" aria-hidden="true">Reset</span></button>
           <button type="button" id="new-tool-${index}" class="card-new-tool" data-new-tool><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(24 0) scale(-1 1)" d="M3 4v6h6M3.5 10a8 8 0 1 1 1.8 7.4"/></svg>New tool</button>
         </div>
         <button id="done-${index}" type="button" data-done="${index}" aria-label="Batch completed for ${name}">Batch completed</button></footer></article>`;
@@ -4197,7 +4254,7 @@ function showBatchSummary(record, trigger) {
   element('batch-summary-proposed').textContent = tooShort ? 'No cycle time suggested: this was too short for the whole batch.' :
     matched ? `${several ? several + ' match' : 'Matches'} your ${format(record.cycleTime)} s per cycle.` :
     unchanged ? `Cycle time stays at ${format(proposal)} s${proposal === minimumCycleSeconds ? ', the minimum' : ''}.` :
-    `${several ? several + ' suggest' : 'If the whole batch ended just as you tapped, use'} ${format(proposal)} s per cycle${proposal === minimumCycleSeconds ? ' (the minimum)' : ''}.`;
+    `${several ? several + ' suggest' : 'If you tapped right at the end, it took'} ${format(proposal)} s per cycle${proposal === minimumCycleSeconds ? ' (the minimum)' : ''}.`;
   element('accept-cycle-time').hidden = !pendingCalibration;
   element('batch-summary-dialog').querySelector('[value=dismiss]').textContent = pendingCalibration ? `Keep ${format(current)} s` : 'Close';
   const {used, ran} = lastCompletion;
