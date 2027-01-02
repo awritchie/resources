@@ -802,6 +802,20 @@ body.compact #batch-summary-undo{margin-right:auto}
   body.compact:not(.tool-worn) article:not(.batch-active):not(:has(tbody tr:nth-child(5))) .card-timer output{order:-2;flex:0 0 auto;font-size:2.7rem;line-height:1}
   body.compact:not(.tool-worn) article:not(.batch-active):not(:has(tbody tr:nth-child(5))) .card-timer .finish-time{order:-1;flex:1 0 50%;font-size:1.1rem;text-align:right}
 }
+/* A long count shrinks to fit on its line instead of losing its end. */
+body.compact .batch-active .batch-left:not(:empty){font-size:calc(var(--line-fit,1)*1rem);text-overflow:clip}
+@media(min-width:550px) and (max-height:540px),(pointer:fine) and (max-width:620px) and (min-height:541px),(pointer:fine) and (max-width:549px) and (min-height:501px){
+  body.compact .batch-active:not(.timer-soon,.timer-finished) .batch-left:not(:empty){font-size:calc(var(--line-fit,1)*1.6rem)}
+}
+/* The card fits its window, so the app's empty scroll bar only takes up room. Wheel, touch and keys still scroll. */
+html:has(body.compact),body.compact{scrollbar-width:none}
+html:has(body.compact)::-webkit-scrollbar,body.compact::-webkit-scrollbar{display:none}
+/* A PC window this short gives the bars' room to the card. */
+@media(pointer:fine) and (max-width:549px) and (max-height:550px),(pointer:fine) and (max-width:430px) and (max-height:600px){
+  body.compact.bowl-mode article:not(.batch-active) .limits{display:none}
+  body.compact.bowl-mode article.timer-finished .card-actions .card-timer output{font-size:calc(var(--clock-fit,1)*min(18cqi,8vh))}
+  body.compact.bowl-mode article.timer-finished .finish-time{font-size:1.1rem}
+}
 </style>
 <main>
 <div id="compact-bar"><select id="compact-recipe" aria-label="Recipe shown"></select><button type="button" id="compact-off">Full view</button><h2 id="compact-title"></h2></div>
@@ -4983,8 +4997,21 @@ function syncCompact() {
 // An iPhone can draw text larger than the page asks for. Shrink the ingredients until they fit the window, then the big
 // countdown, so it never runs into them or pushes the buttons off the screen.
 const standing = matchMedia('(min-width:550px) and (max-height:540px),(min-width:800px) and (max-height:620px),(min-width:800px) and (max-height:699px) and (pointer:coarse)');
+// The live count is one line that grows with the tool, so it shrinks to stay whole.
+function fitLeftLine(card) {
+  const line = card?.querySelector('.batch-left');
+  if (!line?.textContent) return;
+  const key = [line.textContent.length, card.className, innerWidth, innerHeight].join();
+  if (line.dataset.fit === key) return;
+  line.dataset.fit = key;
+  line.style.setProperty('--line-fit', 1);
+  const text = document.createRange();
+  text.selectNodeContents(line);
+  line.style.setProperty('--line-fit', Math.min(1, 0.98 * line.clientWidth / text.getBoundingClientRect().width));
+}
 function fitClock() {
   const card = document.querySelector('.compact .compact-shown');
+  fitLeftLine(card);
   const output = card?.querySelector('.card-timer output');
   if (!output) return;
   const key = [output.textContent.length, card.className, card.querySelector('.budget-warning').textContent, bowlMode, innerWidth, innerHeight,
