@@ -287,6 +287,8 @@ body.compact.bowl-mode .timer-finished .bowl-strip{display:none}
 .bowl-luck span{white-space:nowrap}
 /* Undo needs the room for a few seconds. */
 .bowl-words:has([data-bowl-undo]:not([hidden])) .bowl-luck span:not(:last-child){display:none}
+.bowl-words:has([data-bowl-undo]:not([hidden])) .bowl-luck span:last-child{display:inline-block}
+.bowl-words:has([data-bowl-undo]:not([hidden])) .bowl-luck span:last-child::first-letter{text-transform:uppercase}
 .bowl-strip button{flex:none;min-height:40px}
 .bowl-strip .bowl-add{min-width:52px;color:#111916;background:#ffd27a;border-color:#ffd27a;font-size:1.1rem;font-weight:700}
 [data-bowl=alchemy] .bowl-add{background:#9fd4ff;border-color:#9fd4ff}
@@ -304,6 +306,14 @@ body.compact.bowl-mode .timer-finished .bowl-strip{display:none}
   body.compact.bowl-mode .batch-active:not(.timer-soon,.timer-finished) .card-actions{flex:1;align-content:space-evenly}
   body.compact.bowl-mode article:not(.batch-active) .bowl-picture{width:54px;height:45px}
   body.compact.bowl-mode article:not(.batch-active) .card-actions{gap:4px 8px;padding-top:4px}
+}
+/* In a short window the bowl takes the place of the yield estimate and the note under the bars, so nothing scrolls. */
+@media(max-width:549px) and (max-height:640px){
+  body.compact.bowl-mode article:not(.batch-active) :is(.output-estimate,.batch-luck,[id^=stats-]){display:none}
+  body.compact.bowl-mode article:not(.batch-active) td{padding-block:1px}
+}
+@media(max-width:549px) and (max-height:640px) and (pointer:coarse){
+  body.compact.bowl-mode article:not(.batch-active) .limits{display:none}
 }
 /* Beside the ingredients there is room for the count alone. */
 @container(max-width:280px){
@@ -580,7 +590,7 @@ body.compact:not(:has(#footer-durability-warning:not(:empty),.alert-controls[ope
 .batch-left{display:none}
 .finish-time{display:none}
 /* Undo reset stands where the finish time was, for a few seconds. */
-.card-actions .card-timer .undo-reset{min-height:34px;margin-block:-7px -3px;padding:4px 12px;color:#20170a;background:#ffd27a;border-color:#ffd27a;font-weight:700}
+.card-actions .card-timer .undo-reset{min-height:34px;margin-block:-9px 2px;padding:4px 12px;color:#20170a;background:#ffd27a;border-color:#ffd27a;font-weight:700}
 body article:has(.undo-reset:not([hidden])) .finish-time{display:none}
 body.compact .undo-reset{flex:1 0 100%}
 @media(min-width:550px) and (max-height:540px),(min-width:800px) and (max-height:620px),(min-width:800px) and (max-height:699px) and (pointer:coarse){
@@ -2924,7 +2934,9 @@ function startPetShow() {
   const clock = card.querySelector('.card-timer output');
   const range = document.createRange();
   range.selectNodeContents(clock);
-  const digits = local(range.getBoundingClientRect());
+  let digits = local(range.getBoundingClientRect());
+  // The full view's small clock would vanish behind a pet, so the bowl's strip is the ledge there.
+  if (digits.bottom - digits.y < 48) digits = local(strip.getBoundingClientRect());
   const inset = (digits.bottom - digits.y) * 0.14;
   const pet = local(strip.querySelector('.bowl-pet').getBoundingClientRect());
   const size = clamp(area.width * 0.1, 34, 50);
@@ -3307,7 +3319,8 @@ function addBowlDrop(skill, strip) {
   clearTimeout(bowlDropEnds);
   bowlDropEnds = setTimeout(() => strip.classList.remove('bowl-drop', 'bowl-big'), 3000);
   if (have >= bowlNeeds) strip.querySelector('[data-bowl-undo]').focus();
-  element('completion-status').textContent = `${format(have)} of ${format(bowlNeeds)} ${bowlDrops[skill]}. ${bowlLuckText(skill)}`;
+  // Said, not shown: a line above the cards would move the button from under the next tap.
+  speak(`${format(have)} of ${format(bowlNeeds)} ${bowlDrops[skill]}. ${bowlLuckText(skill)}`);
   playDrop(big);
 }
 element('cards').addEventListener('click', event => {
@@ -3323,7 +3336,7 @@ element('cards').addEventListener('click', event => {
     bowlUndo = null;
     render();
     strip.querySelector('.bowl-add').focus();
-    element('completion-status').textContent = before.have === undefined ? 'Count cleared' : `Back to ${format(before.have)}`;
+    speak(before.have === undefined ? 'Count cleared' : `Back to ${format(before.have)}`);
   } else if (event.target.matches('[data-bowl-count]')) event.target.select();
 });
 element('cards').addEventListener('change', event => {
